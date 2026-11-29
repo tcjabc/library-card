@@ -506,6 +506,14 @@ img {
   justify-content: center;
 }
 
+/* Everything under the splash's header, one box so the launch intro can fade it in as one (1.28.0):
+   laid out as the page lays out its own children. */
+.splash__content {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
 .splash__scan {
   width: min(100%, 28rem);
   margin: 0 auto;

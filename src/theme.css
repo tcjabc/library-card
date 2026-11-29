@@ -474,12 +474,17 @@
   --duration-launch: 1.8s;
   --duration-launch-side: 250ms;
   --duration-launch-board: 180ms;
-  --duration-launch-drop: 420ms;
+  --duration-launch-drop: 380ms;
   --duration-launch-fade: 260ms;
-  --launch-boards-start: 150ms;
-  --launch-books-start: 350ms;
-  --launch-stagger: 60ms;
+  --launch-boards-start: 100ms;
+  --launch-books-start: 250ms;
+  --launch-stagger: 40ms;
   --launch-fade-stagger: 20ms;
+  /* The zoom out (1.28.0): the large shelf shrinks into its place while the splash's content fades in. */
+  --launch-zoom-start: 1150ms;
+  --duration-launch-zoom: 650ms;
+  --launch-content-start: 1350ms;
+  --duration-launch-content: 450ms;
 
   /* Layering */
   --z-sheet: 50;

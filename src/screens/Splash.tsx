@@ -9,6 +9,7 @@ import { fmt, strings } from '../strings';
 import { Sheet } from '../ui/Sheet';
 import { GrownUpSignIn } from './GrownUpSignIn';
 import { GrownUpsLink } from './GrownUpsLink';
+import { useLaunch } from '../launch/useLaunch';
 import { LaunchShelf } from './LaunchShelf';
 import { splashTiles, type SplashTile } from './splashTiles';
 
@@ -34,6 +35,8 @@ function ReaderPicker() {
   const { data: toCheck = 0 } = useDataQuery(toCheckQuery, ['read_events']);
   /** A grown-up's tile was tapped: the household PIN (or the gate) first. */
   const [signingIn, setSigningIn] = useState<SplashTile['reader'] | null>(null);
+  // The launch intro (docs/launch.md): while the shelf zooms out, the content waits, then fades in.
+  const launch = useLaunch();
 
   const open = (tile: SplashTile) => {
     if (tile.signIn === 'tap') setSigningIn(tile.reader);
@@ -41,53 +44,55 @@ function ReaderPicker() {
   };
 
   return (
-    <main className="page page--kid splash">
+    <main className={`page page--kid splash${launch.zoomed ? ' splash--launch-zoom' : ''}`}>
       <header className="splash__header">
-        <LaunchShelf />
+        <LaunchShelf shown={launch.shown} zoom={launch.zoomAllowed} onZoom={launch.onZoom} onEnd={launch.onEnd} />
         <h1 className="visually-hidden">{strings.app.name}</h1>
       </header>
-      <a className="btn btn--primary btn--big splash__scan" href={href('/scan')}>
-        <span aria-hidden="true">🪪</span> {t.title}
-      </a>
-      {tiles.length > 0 && (
-        <section className="stack" aria-labelledby="splash-readers">
-          <h2 className="splash__who" id="splash-readers">
-            {t.whoIsReading}
-          </h2>
-          <ul className="reader-tiles">
-            {tiles.map((tile) => (
-              <li key={tile.reader.id}>
-                <button
-                  type="button"
-                  className="reader-tile"
-                  aria-label={
-                    tile.signIn === 'card'
-                      ? fmt(t.tileCard, { name: tile.reader.display_name })
-                      : fmt(toCheck > 0 ? t.tileOpenWithCount : t.tileOpen, { name: tile.reader.display_name, count: toCheck })
-                  }
-                  onClick={() => open(tile)}
-                >
-                  <span className="reader-tile__avatar" aria-hidden="true">
-                    {tile.reader.avatar}
-                    {tile.signIn === 'card' && <span className="reader-tile__badge">💳</span>}
-                  </span>
-                  <span className="reader-tile__name" aria-hidden="true">
-                    {tile.reader.display_name}
-                  </span>
-                  {tile.signIn === 'tap' && toCheck > 0 && (
-                    <span className="reader-tile__to-check" aria-hidden="true">
-                      📝 {fmt(t.tileCount, { count: toCheck })}
+      <div className="splash__content">
+        <a className="btn btn--primary btn--big splash__scan" href={href('/scan')}>
+          <span aria-hidden="true">🪪</span> {t.title}
+        </a>
+        {tiles.length > 0 && (
+          <section className="stack" aria-labelledby="splash-readers">
+            <h2 className="splash__who" id="splash-readers">
+              {t.whoIsReading}
+            </h2>
+            <ul className="reader-tiles">
+              {tiles.map((tile) => (
+                <li key={tile.reader.id}>
+                  <button
+                    type="button"
+                    className="reader-tile"
+                    aria-label={
+                      tile.signIn === 'card'
+                        ? fmt(t.tileCard, { name: tile.reader.display_name })
+                        : fmt(toCheck > 0 ? t.tileOpenWithCount : t.tileOpen, { name: tile.reader.display_name, count: toCheck })
+                    }
+                    onClick={() => open(tile)}
+                  >
+                    <span className="reader-tile__avatar" aria-hidden="true">
+                      {tile.reader.avatar}
+                      {tile.signIn === 'card' && <span className="reader-tile__badge">💳</span>}
                     </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <footer className="splash__footer">
-        <GrownUpsLink />
-      </footer>
+                    <span className="reader-tile__name" aria-hidden="true">
+                      {tile.reader.display_name}
+                    </span>
+                    {tile.signIn === 'tap' && toCheck > 0 && (
+                      <span className="reader-tile__to-check" aria-hidden="true">
+                        📝 {fmt(t.tileCount, { count: toCheck })}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <footer className="splash__footer">
+          <GrownUpsLink />
+        </footer>
+      </div>
       {signingIn && (
         <Sheet title={fmt(strings.grownUpSignIn.title, { name: signingIn.display_name })} onClose={() => setSigningIn(null)}>
           <GrownUpSignIn

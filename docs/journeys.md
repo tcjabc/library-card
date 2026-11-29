@@ -106,7 +106,7 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
   waiting each get their finale, oldest first.
 - **Accessibility**: the title is in the dialog from the start (visually hidden during the finale);
   the dialog has the focus during the finale and "Next" once the card is up. The scene is decorative.
-- **Flourishes (1.28.0)**: each scene's default export takes `finale` (`SceneArtProps` in
+- **Flourishes (1.29.0)**: each scene's default export takes `finale` (`SceneArtProps` in
   `scenes/art.ts`; `JourneyFinale` passes it), unused for now. A theme's flourish elements go in its
   existing scene chunk, shown only with `finale`, styled under `.journey-scene--finale` in
   `journeyFinale.css`: one-shot animations on whole `<svg>`s or wrapping boxes, transform and opacity

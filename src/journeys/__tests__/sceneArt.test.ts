@@ -47,7 +47,7 @@ describe('the journey scenes', () => {
     expect(Object.keys(SCENE_ART).sort()).toEqual(Object.keys(SCENES).sort());
   });
 
-  it('drawn for the finale, every scene is the same art for now (the flourishes come in 1.28.0)', () => {
+  it('drawn for the finale, every scene is the same art for now (the flourishes come in 1.29.0)', () => {
     for (const [id, Art] of Object.entries(ART)) {
       for (const layer of SCENE_LAYERS) {
         expect(renderToStaticMarkup(createElement(Art, { layer, finale: true })), `${id} ${layer}`).toBe(renderToStaticMarkup(createElement(Art, { layer })));

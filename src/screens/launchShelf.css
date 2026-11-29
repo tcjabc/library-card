@@ -4,6 +4,8 @@
  * part runs one animation with fill-mode backwards, from where it starts to that layout, so
  * finishing early just removes the class. Only transform and opacity animate (the compositor runs
  * them, so the app's own start-up work doesn't stall them), and will-change only while it plays.
+ * The zoom out (1.28.0) is a Web Animations transform on the case (LaunchShelf.tsx); the content's
+ * fade is here, on the splash (.splash--launch-zoom, set by the splash while it zooms).
  * No viewport units, no newer-than-Chrome-103 features.
  */
 
@@ -141,6 +143,11 @@
   will-change: transform, opacity;
 }
 
+/* Full, while the shelf zooms out (1.28.0): the splash's content waits under it, then fades in as it settles. */
+.splash--launch-zoom .splash__content {
+  animation: launch-fade var(--duration-launch-content) ease-out var(--launch-content-start) backwards;
+}
+
 /* Reduced: a built shelf; the books fade in. */
 .launch-shelf--reduced .launch-shelf__book {
   animation: launch-fade var(--duration-launch-fade) ease-out backwards;
@@ -186,7 +193,8 @@
 /* Belt and braces: the shelf already shows finished with reduced motion (launchRule.ts). */
 @media (prefers-reduced-motion: reduce) {
   .launch-shelf.launch-shelf--full *,
-  .launch-shelf.launch-shelf--reduced * {
+  .launch-shelf.launch-shelf--reduced *,
+  .splash--launch-zoom .splash__content {
     animation: none;
   }
 }

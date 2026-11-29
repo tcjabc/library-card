@@ -1,7 +1,7 @@
 /*
  * The journey finale (JourneyFinale.tsx, src/journeys/finale.ts, docs/journeys.md "Finale"): the
  * finished journey's scene inside the celebration's dialog, behind its card. Every one-shot
- * animation here (and the 1.28.0 flourishes, `.journey-scene--finale .scene-finale--<kind>`) has
+ * animation here (and the 1.29.0 flourishes, `.journey-scene--finale .scene-finale--<kind>`) has
  * its finished state as the element's resting style and keyframes with only a `from`, so
  * `animation: none` (reduced motion, a skip) shows the finished picture.
  */

@@ -4,10 +4,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, describe, expect, it } from 'vitest';
 import { LaunchShelf } from '../../screens/LaunchShelf';
 import { LAUNCH_BOOKS, LAUNCH_PARTS } from '../launchRule';
+import { useLaunch } from '../useLaunch';
 
 // 1.22.0: the launch shelf's art (src/screens/LaunchShelf.tsx, launchShelf.css), as markup (Node).
 
 const css = readFileSync(new URL('../../screens/launchShelf.css', import.meta.url), 'utf8');
+const base = readFileSync(new URL('../../ui/base.css', import.meta.url), 'utf8');
+
+/** The shelf as the splash renders it, with the launch state (1.28.0: the splash holds it). */
+function Shelf() {
+  const launch = useLaunch();
+  return createElement(LaunchShelf, { shown: launch.shown, zoom: launch.zoomAllowed, onZoom: launch.onZoom, onEnd: launch.onEnd });
+}
 const theme = readFileSync(new URL('../../theme.css', import.meta.url), 'utf8');
 const darkAt = theme.indexOf('@media (prefers-color-scheme: dark)');
 const read = (text: string) => new Map([...text.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
@@ -26,12 +34,12 @@ function renderPlaying(): string {
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     sessionStorage: { getItem: () => null, setItem() {} },
   };
-  return renderToStaticMarkup(createElement(LaunchShelf));
+  return renderToStaticMarkup(createElement(Shelf));
 }
 
 describe('the launch shelf’s markup', () => {
   // Without a browser (and so on any page that isn't a cold start) it is the finished shelf.
-  const still = renderToStaticMarkup(createElement(LaunchShelf));
+  const still = renderToStaticMarkup(createElement(Shelf));
   const playing = renderPlaying();
 
   it('outside a cold start: the finished shelf, nothing animating', () => {
@@ -53,12 +61,14 @@ describe('the launch shelf’s markup', () => {
     expect(css).toMatch(/\.launch-shelf \{[^}]*pointer-events: none;/);
   });
 
-  it(`${LAUNCH_PARTS} structure parts and ${LAUNCH_BOOKS} books, at most 25 animated`, () => {
+  it(`${LAUNCH_PARTS} structure parts, ${LAUNCH_BOOKS} books and the case (the zoom): at most 25 animated`, () => {
     const books = (playing.match(/class="launch-shelf__book[ "]/g) ?? []).length;
     const parts = (playing.match(/class="launch-shelf__(back|side|board)[ "]/g) ?? []).length;
+    const cases = (playing.match(/class="launch-shelf__case"/g) ?? []).length;
     expect(books).toBe(LAUNCH_BOOKS);
     expect(parts).toBe(LAUNCH_PARTS);
-    expect(books + parts).toBeLessThanOrEqual(25);
+    expect(cases).toBe(1);
+    expect(books + parts + cases).toBeLessThanOrEqual(25);
     expect((playing.match(/<[a-z]+/g) ?? []).length).toBeLessThanOrEqual(45);
   });
 
@@ -105,14 +115,27 @@ describe('the launch shelf’s stylesheet', () => {
     }
   });
 
-  it('animations and will-change only while it plays (--full / --reduced); finishing just removes the class', () => {
+  it('animations and will-change only while it plays (--full / --reduced, or the splash zooming); finishing just removes the class', () => {
     for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const [, selector, body] = rule;
       if (!/\banimation:|will-change:/.test(body) || /^\s*(from|to|\d+%)/.test(selector)) continue;
       if (selector.includes('@media') || /animation: none/.test(body)) continue;
-      expect(selector, selector.trim()).toMatch(/\.launch-shelf--(full|reduced) /);
+      expect(selector, selector.trim()).toMatch(/\.launch-shelf--(full|reduced) |\.splash--launch-zoom /);
       if (/\banimation:/.test(body)) expect(body, selector.trim()).toMatch(/\bbackwards\b/);
     }
+  });
+
+  // 1.28.0: while the shelf zooms out, the splash's content waits (opacity 0) and fades in as it settles.
+  it('the content fades in with opacity only, fill backwards (its resting state is shown), from the content tokens', () => {
+    const rule = css.match(/\.splash--launch-zoom \.splash__content \{([^}]*)\}/);
+    expect(rule?.[1]).toMatch(/animation: launch-fade var\(--duration-launch-content\) ease-out var\(--launch-content-start\) backwards;/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.splash--launch-zoom \.splash__content \{\s*animation: none;/);
+    // No will-change on the case, and no zoom in the stylesheet: the Web Animation promotes it only while it runs.
+    expect(css).not.toMatch(/launch-shelf__case[^{]*\{[^}]*(will-change|animation)/);
+  });
+
+  it('the content is one box laid out as the page lays out its children (no layout change)', () => {
+    expect(base).toMatch(/\.splash__content \{\s*display: flex;\s*flex-direction: column;\s*gap: inherit;\s*\}/);
   });
 
   it('needs nothing newer than Chrome 103 / Safari 15: no viewport units, range queries, :has(), color-mix() or individual translate', () => {

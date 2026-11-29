@@ -1,9 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { launchBookColours } from '../launch/launchPalette';
-import { markLaunchShown, pageLaunchMode } from '../launch/launchPage';
-import { LAUNCH_BOOKS_PER_ROW, LAUNCH_TIMING, launchStep, type LaunchPhase } from '../launch/launchRule';
-import { useStackDecor } from '../staircase/decorSetting';
-import { useReducedMotion } from '../ui/useReducedMotion';
+import { LAUNCH_BOOKS_PER_ROW, LAUNCH_TIMING, launchZoom, launchZoomTransform, type LaunchZoom } from '../launch/launchRule';
+import type { LaunchShown } from '../launch/useLaunch';
 import './launchShelf.css';
 
 /** The books' sizes (% of their shelf's width and height): two rows of nine, varied. */
@@ -17,39 +15,78 @@ const hasBand = (index: number) => index % 3 === 1;
 
 /**
  * The splash's header (docs/launch.md): a bookcase that, on a cold start of the app, assembles and
- * fills with books (Full: about 1.8 s; Reduced: the books fade in, about 0.6 s), then stays as the
- * finished shelf. Any tap or key finishes it at once and still reaches its button. Decorative:
- * hidden from screen readers, never takes a tap, no text.
+ * fills with books (Full: about 1.3 s, large in the middle of the screen, then it zooms out into its
+ * place, all in 1.8 s; Reduced: the books fade in, about 0.6 s, no zoom), then stays as the finished
+ * shelf. The state is the splash's (useLaunch). Decorative: hidden from screen readers, never takes
+ * a tap, no text.
+ *
+ * The zoom (1.28.0): measured before the first paint (its finished box and the view, launchZoom),
+ * then one Web Animations transform on the case from large to its place, with fill backwards, so its
+ * resting style is the finished shelf and cancelling it is finishing it. No will-change of its own:
+ * the animation promotes the case only while it runs.
  */
-export function LaunchShelf({ colours = null }: { colours?: readonly string[] | null }) {
-  const decor = useStackDecor();
-  const reduced = useReducedMotion();
-  const [mode] = useState(() => pageLaunchMode(decor, reduced));
-  const [phase, setPhase] = useState<LaunchPhase>(() => launchStep('idle', { type: 'start', mode }));
-  const playing = phase === 'playing';
-
-  // On screen: later visits show it finished, and a play sets the session flag (launchPage.ts).
+export function LaunchShelf({
+  shown,
+  zoom = false,
+  onZoom,
+  onEnd,
+  colours = null,
+}: {
+  shown: LaunchShown;
+  /** Its animations have all finished (not called when they're cut short: a skip, a setting). */
+  onEnd?: () => void;
+  /** Whether it may zoom out (Full): it reports whether it does through onZoom, before the first paint. */
+  zoom?: boolean;
+  onZoom?: (zoom: LaunchZoom | null) => void;
+  colours?: readonly string[] | null;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const onZoomRef = useRef(onZoom);
+  const onEndRef = useRef(onEnd);
   useEffect(() => {
-    markLaunchShown(mode !== 'still');
-  }, [mode]);
+    onZoomRef.current = onZoom;
+    onEndRef.current = onEnd;
+  });
 
-  // While it plays: done at the end, or at once on any tap or key (which still reaches its target).
+  // While it plays: over when every animation in it has finished (they start with the first frame
+  // the browser shows, which on a slow cold start comes well after this effect).
   useEffect(() => {
-    if (!playing) return;
-    const skip = () => setPhase((p) => launchStep(p, { type: 'skip' }));
-    const end = window.setTimeout(() => setPhase((p) => launchStep(p, { type: 'end' })), LAUNCH_TIMING.total);
-    const options = { capture: true, passive: true } as const;
-    window.addEventListener('pointerdown', skip, options);
-    window.addEventListener('keydown', skip, options);
+    const el = root.current;
+    if (shown === 'done' || !el || typeof el.getAnimations !== 'function') return;
+    const animations = el.getAnimations({ subtree: true });
+    if (animations.length === 0) return;
+    let live = true;
+    Promise.all(animations.map((animation) => animation.finished)).then(
+      () => {
+        if (live) onEndRef.current?.();
+      },
+      () => {
+        // Cancelled (a skip, a setting): the splash has already finished it.
+      },
+    );
     return () => {
-      window.clearTimeout(end);
-      window.removeEventListener('pointerdown', skip, options);
-      window.removeEventListener('keydown', skip, options);
+      live = false;
     };
-  }, [playing]);
+  }, [shown]);
 
-  // Reduced motion or Sky decoration None turned on while it plays: the finished shelf at once.
-  const shown = playing && !reduced && decor !== 'none' ? mode : 'done';
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!zoom || !el || typeof el.animate !== 'function') return;
+    const root = document.documentElement;
+    const start = launchZoom(el.getBoundingClientRect(), { width: root.clientWidth, height: root.clientHeight });
+    onZoomRef.current?.(start);
+    if (!start) return;
+    const t = LAUNCH_TIMING;
+    const animation = el.animate([{ transform: launchZoomTransform(start) }, { transform: 'none' }], {
+      delay: t.zoomStart,
+      duration: t.zoom,
+      easing: 'ease-in-out',
+      fill: 'backwards',
+    });
+    return () => animation.cancel();
+  }, [zoom]);
+
   const bookColours = launchBookColours(colours);
   const books = (row: 0 | 1) =>
     BOOK_SIZES.slice(row * LAUNCH_BOOKS_PER_ROW, (row + 1) * LAUNCH_BOOKS_PER_ROW).map(([width, height], k) => {
@@ -64,8 +101,8 @@ export function LaunchShelf({ colours = null }: { colours?: readonly string[] | 
     });
 
   return (
-    <div className={`launch-shelf launch-shelf--${shown}`} data-launch={shown} aria-hidden="true">
-      <div className="launch-shelf__case">
+    <div ref={root} className={`launch-shelf launch-shelf--${shown}`} data-launch={shown} aria-hidden="true">
+      <div ref={box} className="launch-shelf__case">
         <span className="launch-shelf__back" />
         <span className="launch-shelf__side launch-shelf__side--left" />
         <span className="launch-shelf__side launch-shelf__side--right" />
