@@ -1,5 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
-import { Cloud } from './parts';
+import { Burst, Cloud, Flourish } from './parts';
 
 /**
  * Skyscraper (12 steps, climbing UP the tower): a city dawn, pale peach at the
@@ -11,7 +11,14 @@ import { Cloud } from './parts';
  * (bottom) end, past the edges, and a small cloud passing. Loops (Full decor
  * only): 7.
  */
-export default function SkyscraperScene({ layer }: SceneArtProps) {
+/** The finale's fireworks above the rooftop and antenna (1.29.0): left, top, width, colour. */
+const FIREWORKS: readonly (readonly [string, string, string, string])[] = [
+  ['calc(50% - 7rem)', '4.5rem', '3.6rem', 'tower-firework-a'],
+  ['calc(50% + 2.8rem)', '3rem', '3rem', 'tower-firework-b'],
+  ['calc(50% - 2.2rem)', '2rem', '2.6rem', 'tower-firework-c'],
+];
+
+export default function SkyscraperScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -60,6 +67,12 @@ export default function SkyscraperScene({ layer }: SceneArtProps) {
         <svg className="scene-art scene-loop scene-loop--blink" style={at({ left: 'calc(50% - 1.5rem)', top: '9rem', width: '3rem', height: '7rem' })} viewBox="0 0 30 70">
           <circle cx="15" cy="7" r="4" style={paint('tower-beacon')} />
         </svg>
+        {finale &&
+          FIREWORKS.map(([left, top, width, token], i) => (
+            <Flourish key={token} kind="burst" i={i} place={at({ left, top, width })} viewBox="0 0 40 40">
+              <Burst token={token} />
+            </Flourish>
+          ))}
         <svg className="scene-art scene-loop scene-loop--drift-back" style={at({ right: '8%', top: '30%', width: '3rem' })} viewBox="0 0 48 26">
           {/* A small helicopter. */}
           <ellipse cx="22" cy="15" rx="12" ry="8" style={paint('tower-heli')} />

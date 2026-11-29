@@ -1,4 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
+import { Flourish } from './parts';
 
 /**
  * Ocean Deep (5 steps, going DOWN: the start is at the top). Water in bands from
@@ -7,9 +8,9 @@ import { at, ink, paint, type SceneArtProps } from './art';
  * orange and a teal fish drifting, a pink jellyfish bobbing. Near: a sandy sea
  * floor at the finish (bottom) end, past the screen's edges, two swaying
  * seaweed strands, a treasure chest, and a big dark fish passing slowly.
- * Loops (Full decor only): 13.
+ * Loops (Full decor only): 13. Finale (1.29.0): the chest opens and coins rise out.
  */
-export default function OceanDeepScene({ layer }: SceneArtProps) {
+export default function OceanDeepScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -78,12 +79,16 @@ export default function OceanDeepScene({ layer }: SceneArtProps) {
       <svg className="scene-art scene-loop scene-loop--sway-back" style={at({ right: '8%', bottom: '4rem', width: '2rem', height: '5.5rem' })} viewBox="0 0 24 70" preserveAspectRatio="none">
         <path d="M12 70 C 2 56 20 44 10 30 C 2 18 16 8 12 0 L 16 2 C 20 12 8 20 16 32 C 24 46 8 56 18 70 Z" style={paint('ocean-weed')} />
       </svg>
-      <svg className="scene-art" style={at({ left: '60%', bottom: '4.2rem', width: '4.5rem' })} viewBox="0 0 60 44">
-        {/* A treasure chest: brown body, a lighter domed lid, a gold clasp. */}
-        <rect x="4" y="18" width="52" height="24" rx="3" style={paint('ocean-chest')} />
-        <path d="M4 20 C 4 6 56 6 56 20 Z" style={paint('ocean-chest-lid')} />
-        <rect x="26" y="16" width="8" height="10" rx="2" style={paint('ocean-clasp')} />
-      </svg>
+      {finale ? (
+        <OpenChest />
+      ) : (
+        <svg className="scene-art" style={at({ left: '60%', bottom: '4.2rem', width: '4.5rem' })} viewBox="0 0 60 44">
+          {/* A treasure chest: brown body, a lighter domed lid, a gold clasp. */}
+          <rect x="4" y="18" width="52" height="24" rx="3" style={paint('ocean-chest')} />
+          <path d="M4 20 C 4 6 56 6 56 20 Z" style={paint('ocean-chest-lid')} />
+          <rect x="26" y="16" width="8" height="10" rx="2" style={paint('ocean-clasp')} />
+        </svg>
+      )}
     </>
   );
 }
@@ -96,5 +101,39 @@ function Fish({ x, y, size, token, flip = false }: { x: number; y: number; size:
       <ellipse cx="32" cy="13" rx="22" ry="11" style={paint(token)} />
       <path d="M12 13 L 0 2 L 0 24 Z" style={paint(token)} />
     </g>
+  );
+}
+
+/** Where the finale's coins float above the open chest (left, bottom) and their order. */
+const COINS: readonly (readonly [string, string, number])[] = [
+  ['calc(60% + 0.9rem)', '7.6rem', 1],
+  ['calc(60% + 1.9rem)', '8.8rem', 2],
+  ['calc(60% + 2.9rem)', '7.9rem', 3],
+];
+
+/**
+ * The finale (1.29.0): the chest drawn as its body and its lid, so the lid can swing open on its
+ * left hinge; a soft gold glow behind it and three coins rising out.
+ */
+function OpenChest() {
+  const place = at({ left: '60%', bottom: '4.2rem', width: '4.5rem' });
+  return (
+    <>
+      <Flourish kind="glow" i={1} place={at({ left: 'calc(60% - 1.5rem)', bottom: '4.6rem', width: '7.5rem' })} viewBox="0 0 100 60">
+        <ellipse cx="50" cy="36" rx="48" ry="24" style={paint('ocean-glow')} />
+      </Flourish>
+      <svg className="scene-art" style={place} viewBox="0 0 60 44">
+        <rect x="4" y="18" width="52" height="24" rx="3" style={paint('ocean-chest')} />
+        <rect x="26" y="16" width="8" height="10" rx="2" style={paint('ocean-clasp')} />
+      </svg>
+      <Flourish kind="open" place={place} viewBox="0 0 60 44">
+        <path d="M4 20 C 4 6 56 6 56 20 Z" style={paint('ocean-chest-lid')} />
+      </Flourish>
+      {COINS.map(([left, bottom, i]) => (
+        <Flourish key={i} kind="coin" i={i} place={at({ left, bottom, width: '0.9rem' })} viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="9" style={paint('ocean-clasp')} />
+        </Flourish>
+      ))}
+    </>
   );
 }

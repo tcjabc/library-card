@@ -1,5 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
-import { Sparkle } from './parts';
+import { Flourish, Lifted, Sparkle } from './parts';
 
 /** Small stars in the dark part of the far sky (x, y in a 100 × 300 box; size 1 or 2). */
 const STARS: readonly (readonly [number, number, number])[] = [
@@ -19,7 +19,7 @@ const STARS: readonly (readonly [number, number, number])[] = [
  * with its horizon glow at the start (bottom) end, past the edges. Loops (Full
  * decor only): 11.
  */
-export default function RocketThroughSpaceScene({ layer }: SceneArtProps) {
+export default function RocketThroughSpaceScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -57,20 +57,24 @@ export default function RocketThroughSpaceScene({ layer }: SceneArtProps) {
   if (layer === 'mid') {
     return (
       <>
-        <div className="scene-art scene-loop scene-loop--bob" style={at({ right: '8%', top: '12rem', width: '3.6rem' })}>
-          {/* The rocket: white body, red nose and fins, a round blue window, and its flame in its own box so the flicker moves a whole element. */}
-          <svg className="scene-art scene-loop scene-loop--flicker" style={at({ left: '0', top: 'calc(100% - 0.4rem)', width: '100%' })} viewBox="0 70 40 22">
-            <path d="M14 70 Q 20 92 26 70 Z" style={paint('rocket-flame')} />
-            <path d="M16 70 Q 20 84 24 70 Z" style={paint('rocket-flame-core')} />
-          </svg>
-          <svg className="scene-rocket" viewBox="0 0 40 72">
-            <path d="M20 0 C 30 12 32 30 30 70 L 10 70 C 8 30 10 12 20 0 Z" style={paint('rocket-body')} />
-            <path d="M20 0 C 26 7 28 14 29 20 L 11 20 C 12 14 14 7 20 0 Z" style={paint('rocket-red')} />
-            <path d="M10 50 L 0 72 L 10 66 Z M30 50 L 40 72 L 30 66 Z" style={paint('rocket-red')} />
-            <circle cx="20" cy="36" r="6" style={paint('rocket-window')} />
-            <circle cx="20" cy="36" r="6" style={ink('rocket-red', 1.6)} />
-          </svg>
-        </div>
+        <Lifted finale={finale} place={at({ right: '8%', top: '12rem', width: '3.6rem' })} lift="var(--space-7)" extra={finale && <RocketTrail />}>
+          {(box) => (
+            <div className={`scene-art${box.inner} scene-loop scene-loop--bob`} style={box.style}>
+              {/* The rocket: white body, red nose and fins, a round blue window, and its flame in its own box so the flicker moves a whole element. */}
+              <svg className="scene-art scene-loop scene-loop--flicker" style={at({ left: '0', top: 'calc(100% - 0.4rem)', width: '100%' })} viewBox="0 70 40 22">
+                <path d="M14 70 Q 20 92 26 70 Z" style={paint('rocket-flame')} />
+                <path d="M16 70 Q 20 84 24 70 Z" style={paint('rocket-flame-core')} />
+              </svg>
+              <svg className="scene-rocket" viewBox="0 0 40 72">
+                <path d="M20 0 C 30 12 32 30 30 70 L 10 70 C 8 30 10 12 20 0 Z" style={paint('rocket-body')} />
+                <path d="M20 0 C 26 7 28 14 29 20 L 11 20 C 12 14 14 7 20 0 Z" style={paint('rocket-red')} />
+                <path d="M10 50 L 0 72 L 10 66 Z M30 50 L 40 72 L 30 66 Z" style={paint('rocket-red')} />
+                <circle cx="20" cy="36" r="6" style={paint('rocket-window')} />
+                <circle cx="20" cy="36" r="6" style={ink('rocket-red', 1.6)} />
+              </svg>
+            </div>
+          )}
+        </Lifted>
         <svg className="scene-art scene-loop scene-loop--drift" style={at({ left: '6%', top: '30%', width: '3rem' })} viewBox="0 0 48 20">
           <Satellite />
         </svg>
@@ -130,6 +134,21 @@ function Asteroid() {
       <path d="M6 10 Q 14 0 26 4 Q 38 8 36 20 Q 32 32 18 30 Q 2 28 6 10 Z" style={paint('rocket-asteroid')} />
       <circle cx="16" cy="14" r="3.5" style={paint('rocket-asteroid-dark')} />
       <circle cx="26" cy="22" r="2.5" style={paint('rocket-asteroid-dark')} />
+    </>
+  );
+}
+
+/** The finale (1.29.0): lift-off, the exhaust trail stretching down from the nozzle, two puffs. */
+function RocketTrail() {
+  return (
+    <>
+      <Flourish kind="trail" place={at({ left: '25%', top: 'calc(100% + 1.4rem)', width: '50%' })} viewBox="0 0 30 90">
+        <path d="M11 0 L 19 0 Q 27 55 22 90 L 8 90 Q 3 55 11 0 Z" style={paint('rocket-trail')} />
+      </Flourish>
+      <Flourish kind="pop" i={2} place={at({ left: '-15%', top: 'calc(100% + 5.8rem)', width: '130%' })} viewBox="0 0 60 24">
+        <circle cx="18" cy="12" r="10" style={paint('rocket-trail')} />
+        <circle cx="40" cy="12" r="11" style={paint('rocket-trail')} />
+      </Flourish>
     </>
   );
 }

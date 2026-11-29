@@ -34,6 +34,8 @@ export interface FinalePlan {
 
 /** The glide from the last stretch to the finish end (ms): the journey screen's settle. */
 export const FINALE_GLIDE_MS = 1200;
+/** When the theme's flourish starts (ms; --finale-flourish-start, 1.29.0): near the end of the glide. */
+export const FINALE_FLOURISH_START_MS = 900;
 /** When the party starts after a glide (ms). */
 export const FINALE_PARTY_AT_MS = 2400;
 /** How long the still finished picture shows first at Sky decoration None (ms). */

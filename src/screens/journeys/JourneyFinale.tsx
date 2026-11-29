@@ -1,5 +1,5 @@
 import { Component, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { FINALE_GLIDE_MS, finaleAfterSlow, type FinalePhase, type FinalePlan } from '../../journeys/finale';
+import { FINALE_FLOURISH_START_MS, FINALE_GLIDE_MS, finaleAfterSlow, type FinalePhase, type FinalePlan } from '../../journeys/finale';
 import { finaleGlide } from '../../journeys/finaleGlide';
 import type { ResolvedJourney } from '../../journeys/resolve';
 import { SCENE_LAYERS, layerTravel, sceneForJourney, stepShift, type SceneLayer } from '../../journeys/scene';
@@ -43,6 +43,8 @@ export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, o
   const layerBoxes = useRef<(HTMLDivElement | null)[]>([]);
   const inners = useRef<(HTMLDivElement | null)[]>([]);
   const [loopsOff, setLoopsOff] = useState(false);
+  // The theme's flourish (1.29.0) starts near the end of the glide (journeyFinale.css).
+  const [flourish, setFlourish] = useState(false);
   const onSlowRef = useRef(onSlow);
   useEffect(() => {
     onSlowRef.current = onSlow;
@@ -100,6 +102,12 @@ export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, o
     };
   }, [phase, glide]);
 
+  useEffect(() => {
+    if (phase !== 'playing' || !glide) return;
+    const timer = window.setTimeout(() => setFlourish(true), FINALE_FLOURISH_START_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, glide]);
+
   // The party (however the finale ended): the finished picture at once, nothing left moving.
   useEffect(() => {
     if (phase !== 'party') return;
@@ -140,7 +148,10 @@ export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, o
   if (missing) return null;
   const loops = plan.loops && !loopsOff && phase === 'playing';
   return (
-    <div className={`journey-finale${phase === 'waiting' ? ' journey-finale--waiting' : ' journey-finale--shown'}`} aria-hidden="true">
+    <div
+      className={`journey-finale${phase === 'waiting' ? ' journey-finale--waiting' : ' journey-finale--shown'}${flourish && phase === 'playing' ? ' journey-finale--flourish' : ''}${phase === 'party' ? ' journey-finale--party' : ''}${glide ? '' : ' journey-finale--still'}`}
+      aria-hidden="true"
+    >
       <div className={`journey-scene journey-scene--${theme} journey-scene--finale${loops ? ' journey-scene--loops' : ''}`} data-motion={loops ? 'full' : phase === 'playing' && glide ? 'reduced' : 'none'}>
         {SCENE_LAYERS.map((layer, i) => (
           <div

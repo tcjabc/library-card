@@ -1,7 +1,7 @@
 /*
  * The journey finale (JourneyFinale.tsx, src/journeys/finale.ts, docs/journeys.md "Finale"): the
  * finished journey's scene inside the celebration's dialog, behind its card. Every one-shot
- * animation here (and the 1.29.0 flourishes, `.journey-scene--finale .scene-finale--<kind>`) has
+ * animation here (and the 1.29.0 flourishes, `.scene-finale--<kind>`, below) has
  * its finished state as the element's resting style and keyframes with only a `from`, so
  * `animation: none` (reduced motion, a skip) shows the finished picture.
  */
@@ -33,14 +33,209 @@
   height: 100%;
 }
 
+/*
+ * A phone on its side (the app's one-row breakpoint): the finish-end art is placed in rem from the
+ * top, so in a view this short it (and its flourish) would run off the bottom. The finale draws the
+ * scene at --finale-compact-scale instead, still filling the dialog (1.29.0). The journey screen
+ * scrolls, so it keeps its size there.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .journey-finale .journey-scene {
+    width: calc(100% / var(--finale-compact-scale));
+    height: calc(100% / var(--finale-compact-scale));
+    transform: scale(var(--finale-compact-scale));
+    transform-origin: 0 0;
+  }
+}
+
 @keyframes finale-in {
   from {
     opacity: 0;
   }
 }
 
+/*
+ * The flourishes (1.29.0): pieces each scene draws only for the finale (`finale`, parts.tsx
+ * Flourish and Lifted), one per theme's finish end. Their resting styles below are the finished
+ * state; each animation runs once, from its `from` keyframe to that resting style. They start when
+ * the finale reaches --finale-flourish-start (0.9 s: .journey-finale--flourish), each after its order
+ * (--i) × --finale-flourish-stagger, all done by 2.2 s. At the party (skipped, ended, slow frames down
+ * to None) and when the finale is still (Sky decoration None, reduced motion) they show finished.
+ */
+.scene-finale {
+  pointer-events: none;
+}
+
+/* A piece the finale lifts (Lifted): the art fills its box, which moves. */
+.scene-art.scene-finale__inner {
+  position: relative;
+  width: 100%;
+}
+
+.scene-finale--lift {
+  transform: translateY(calc(var(--lift, var(--space-6)) * -1));
+}
+
+.scene-finale--unfurl,
+.scene-finale--trail {
+  transform-origin: 50% 0;
+}
+
+/* The chest's lid, open on its left hinge. */
+.scene-finale--open {
+  transform-origin: 7% 45%;
+  transform: rotate(-35deg);
+}
+
+/* The lighthouse beam, from the lamp at its left end. */
+.scene-finale--sweep {
+  transform-origin: 0 50%;
+  transform: rotate(12deg);
+}
+
+.journey-finale--flourish .scene-finale--lift {
+  animation: finale-lift var(--duration-finale-lift) ease-in-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--unfurl {
+  animation: finale-unfurl var(--duration-finale-unfurl) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--pop {
+  animation: finale-pop var(--duration-finale-pop) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--open {
+  animation: finale-open var(--duration-finale-open) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--glow {
+  animation: finale-glow var(--duration-finale-glow) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--coin {
+  animation: finale-coin var(--duration-finale-coin) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--fly {
+  animation: finale-fly var(--duration-finale-fly) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--sweep {
+  animation: finale-sweep var(--duration-finale-sweep) ease-in-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--burst {
+  animation: finale-burst var(--duration-finale-burst) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--raise {
+  animation: finale-raise var(--duration-finale-raise) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+.journey-finale--flourish .scene-finale--trail {
+  animation: finale-trail var(--duration-finale-trail) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
+}
+
+/*
+ * Before the flourish starts (JourneyFinale adds .journey-finale--flourish at
+ * --finale-flourish-start, 0.9 s): the pieces that are part of the art stay as the art (the
+ * balloon and rocket not yet lifted, the chest shut), and the rest wait unseen, so the browser has
+ * nothing extra to draw while the scene glides in.
+ */
+.journey-finale--shown:not(.journey-finale--flourish):not(.journey-finale--party):not(.journey-finale--still) .scene-finale {
+  visibility: hidden;
+}
+
+.journey-finale--shown:not(.journey-finale--flourish):not(.journey-finale--party):not(.journey-finale--still) .scene-finale--lift,
+.journey-finale--shown:not(.journey-finale--flourish):not(.journey-finale--party):not(.journey-finale--still) .scene-finale--open {
+  visibility: visible;
+  transform: none;
+}
+
+.journey-finale--party .scene-finale,
+.journey-finale--still .scene-finale {
+  animation: none;
+}
+
+@keyframes finale-lift {
+  from {
+    transform: translateY(0);
+  }
+}
+
+@keyframes finale-unfurl {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+@keyframes finale-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes finale-open {
+  from {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes finale-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes finale-coin {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-5)) scale(0.5);
+  }
+}
+
+@keyframes finale-fly {
+  from {
+    opacity: 0;
+    transform: translate(var(--space-7), calc(var(--space-6) * -1));
+  }
+}
+
+@keyframes finale-sweep {
+  from {
+    opacity: 0;
+    transform: rotate(-55deg);
+  }
+}
+
+@keyframes finale-burst {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+}
+
+@keyframes finale-raise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
+
+@keyframes finale-trail {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .journey-finale--shown {
+  .journey-finale--shown,
+  .journey-finale .scene-finale {
     animation: none;
   }
 }

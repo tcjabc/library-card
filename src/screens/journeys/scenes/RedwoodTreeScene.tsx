@@ -1,4 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
+import { Flourish, Sparkle } from './parts';
 
 /**
  * Redwood Tree (8 steps, climbing UP the trunk): a forest-morning sky, pale
@@ -9,7 +10,7 @@ import { at, ink, paint, type SceneArtProps } from './art';
  * big needle clusters from both edges, ferns and the forest floor at the start
  * (bottom) end, past the edges. Loops (Full decor only): 8.
  */
-export default function RedwoodTreeScene({ layer }: SceneArtProps) {
+export default function RedwoodTreeScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -66,6 +67,7 @@ export default function RedwoodTreeScene({ layer }: SceneArtProps) {
           <ellipse cx="310" cy="96" rx="90" ry="44" style={paint('redwood-canopy')} />
           <ellipse cx="200" cy="120" rx="110" ry="34" style={paint('redwood-needles')} />
         </svg>
+        {finale && <RobinLanding />}
       </>
     );
   }
@@ -114,6 +116,34 @@ function Fern() {
     <>
       <path d="M10 60 C 30 40 60 22 96 14" style={ink('redwood-fern', 3)} />
       <path d="M24 48 l -6 -12 M36 40 l -4 -14 M50 32 l -2 -14 M64 26 l 0 -12 M78 20 l 2 -10 M30 44 l 10 8 M44 36 l 12 8 M58 30 l 12 6 M72 24 l 12 4" style={ink('redwood-fern', 3)} />
+    </>
+  );
+}
+
+/** Where the finale's sparkles twinkle over the canopy (left, top, width). */
+const CANOPY_SPARKLES: readonly (readonly [string, string, string])[] = [
+  ['28%', '2.5rem', '1rem'],
+  ['52%', '1.2rem', '0.8rem'],
+  ['64%', '6.5rem', '0.9rem'],
+];
+
+/**
+ * The finale (1.29.0): a robin flies in and lands on top of the canopy's right side (the tree has
+ * no branch at its very top: the canopy is the finish end), and a few sparkles twinkle.
+ */
+function RobinLanding() {
+  return (
+    <>
+      <Flourish kind="fly" place={at({ left: '76%', top: '3.9rem', width: '1.8rem' })} viewBox="0 0 24 20">
+        <ellipse cx="11" cy="12" rx="8" ry="6" style={paint('redwood-robin')} />
+        <circle cx="17" cy="7" r="4" style={paint('redwood-robin')} />
+        <path d="M20 7 L 24 8 L 20 9 Z" style={paint('redwood-beak')} />
+      </Flourish>
+      {CANOPY_SPARKLES.map(([left, top, width], k) => (
+        <Flourish key={left} kind="pop" i={k + 1} place={at({ left, top, width })} viewBox="0 0 20 20">
+          <Sparkle token="redwood-sparkle" />
+        </Flourish>
+      ))}
     </>
   );
 }

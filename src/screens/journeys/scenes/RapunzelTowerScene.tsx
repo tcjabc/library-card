@@ -1,5 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
-import { Cloud } from './parts';
+import { Cloud, Flourish, Sparkle } from './parts';
 
 /**
  * Rapunzel's Tower (15 steps, climbing UP the tower): a storybook dawn, peach
@@ -11,7 +11,7 @@ import { Cloud } from './parts';
  * flowers at the start (bottom) end, falling petals and a small cloud passing.
  * Loops (Full decor only): 10.
  */
-export default function RapunzelTowerScene({ layer }: SceneArtProps) {
+export default function RapunzelTowerScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -48,10 +48,14 @@ export default function RapunzelTowerScene({ layer }: SceneArtProps) {
           <path d="M0 84 L 62 0 L 124 84 Z" style={paint('rapunzel-roof')} />
           <path d="M14 84 L 62 18 M110 84 L 62 18" style={ink('rapunzel-roof-line', 2)} />
         </svg>
-        <svg className="scene-art scene-loop scene-loop--sway" style={at({ left: 'calc(50% - 0.1rem)', top: '6rem', width: '2rem', height: '2.4rem' })} viewBox="0 0 20 24">
-          <path d="M1 24 L 1 0" style={ink('rapunzel-roof-line', 2)} />
-          <path d="M2 1 L 18 5 L 2 10 Z" style={paint('rapunzel-flag')} />
-        </svg>
+        {finale ? (
+          <RaisedFlag />
+        ) : (
+          <svg className="scene-art scene-loop scene-loop--sway" style={at({ left: 'calc(50% - 0.1rem)', top: '6rem', width: '2rem', height: '2.4rem' })} viewBox="0 0 20 24">
+            <path d="M1 24 L 1 0" style={ink('rapunzel-roof-line', 2)} />
+            <path d="M2 1 L 18 5 L 2 10 Z" style={paint('rapunzel-flag')} />
+          </svg>
+        )}
         {/* The window at the top with the long golden braid. */}
         <svg className="scene-art" style={at({ left: 'calc(50% + 1rem)', top: '17rem', width: '2.2rem', height: '14rem' })} viewBox="0 0 22 140" preserveAspectRatio="none">
           <path d="M2 22 L 2 8 Q 11 -2 20 8 L 20 22 Z" style={paint('rapunzel-window')} />
@@ -63,6 +67,7 @@ export default function RapunzelTowerScene({ layer }: SceneArtProps) {
         <svg className="scene-art scene-loop scene-loop--drift" style={at({ left: '8%', top: '30%', width: '2.2rem' })} viewBox="0 0 40 16">
           <path d="M2 10 Q 10 0 20 8 Q 30 0 38 10" style={ink('rapunzel-bird', 2.4)} />
         </svg>
+        {finale && <WindowSparkles />}
       </>
     );
   }
@@ -123,6 +128,40 @@ function Branch() {
       <ellipse cx="36" cy="30" rx="30" ry="18" style={paint('rapunzel-leaves')} />
       <ellipse cx="76" cy="46" rx="28" ry="16" style={paint('rapunzel-leaves-dark')} />
       <ellipse cx="100" cy="32" rx="18" ry="11" style={paint('rapunzel-leaves')} />
+    </>
+  );
+}
+
+/** The finale (1.29.0): a taller pole on the roof, and a bigger flag rising up it. */
+function RaisedFlag() {
+  const place = at({ left: 'calc(50% - 0.1rem)', top: '4rem', width: '2.6rem', height: '4.4rem' });
+  return (
+    <>
+      <svg className="scene-art" style={place} viewBox="0 0 26 44">
+        <path d="M1 44 L 1 0" style={ink('rapunzel-roof-line', 2)} />
+      </svg>
+      <Flourish kind="raise" place={place} viewBox="0 0 26 44">
+        <path d="M2 1 L 24 7 L 2 14 Z" style={paint('rapunzel-flag')} />
+      </Flourish>
+    </>
+  );
+}
+
+/** Where the finale's sparkles twinkle by the braid window (left, top, width). */
+const WINDOW_SPARKLES: readonly (readonly [string, string, string])[] = [
+  ['calc(50% + 3.4rem)', '16.4rem', '0.9rem'],
+  ['calc(50% - 0.6rem)', '17.6rem', '0.8rem'],
+  ['calc(50% + 2.6rem)', '19.2rem', '0.7rem'],
+];
+
+function WindowSparkles() {
+  return (
+    <>
+      {WINDOW_SPARKLES.map(([left, top, width], k) => (
+        <Flourish key={left} kind="pop" i={k + 1} place={at({ left, top, width })} viewBox="0 0 20 20">
+          <Sparkle token="rapunzel-sparkle" />
+        </Flourish>
+      ))}
     </>
   );
 }

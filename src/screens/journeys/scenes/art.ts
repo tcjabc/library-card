@@ -18,8 +18,12 @@ export const at = (place: { left?: string; right?: string; top?: string; bottom?
 export interface SceneArtProps {
   layer: SceneLayer;
   /**
-   * Drawn for the finale (1.27.0): the hook for each theme's flourish elements (1.29.0), which
-   * only the finale shows. Nothing uses it yet: the art is the same either way.
+   * Drawn for the finale (1.27.0): with it, each scene adds its flourish (1.29.0, parts.tsx
+   * Flourish and Lifted), which only the finale shows. Without it, the art is the journey screen's.
    */
   finale?: boolean;
 }
+
+/** The finale flourishes' kinds (1.29.0): each has its one-shot animation in journeyFinale.css. */
+export const FLOURISH_KINDS = ['lift', 'unfurl', 'pop', 'open', 'glow', 'coin', 'fly', 'sweep', 'burst', 'raise', 'trail'] as const;
+export type FlourishKind = (typeof FLOURISH_KINDS)[number];

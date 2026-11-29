@@ -1,5 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
-import { Cloud, Sparkle } from './parts';
+import { Cloud, Flourish, Sparkle } from './parts';
 
 /** The start-end hill's height: taller on tall screens, so it clears a browser toolbar over the bottom. */
 const HILL = 'max(12rem, 18vh)';
@@ -24,7 +24,14 @@ const STARS: readonly (readonly [number, number, number])[] = [
  * edges, two big bright stars glimmering, and rooftops on a hill at the start
  * (bottom) end. Loops (Full decor only): 11.
  */
-export default function LadderToTheMoonScene({ layer }: SceneArtProps) {
+/** The finale's sparkles round the moon (1.29.0): right, top, width. */
+const MOON_SPARKLES: readonly (readonly [string, string, string])[] = [
+  ['calc(8% + 8rem)', '10rem', '1.1rem'],
+  ['calc(8% - 0.6rem)', '9.4rem', '0.9rem'],
+  ['calc(8% + 6.8rem)', '18rem', '0.8rem'],
+];
+
+export default function LadderToTheMoonScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -46,6 +53,11 @@ export default function LadderToTheMoonScene({ layer }: SceneArtProps) {
             <Sparkle token="ladder-star" />
           </svg>
         ))}
+        {finale && (
+          <Flourish kind="glow" place={at({ right: 'calc(8% - 1.5rem)', top: '9.5rem', width: '10.5rem' })} viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="50" style={paint('ladder-halo')} />
+          </Flourish>
+        )}
         <svg className="scene-art" style={at({ right: '8%', top: '11rem', width: '7.5rem' })} viewBox="0 0 60 60">
           {/* The moon with soft craters. */}
           <circle cx="30" cy="30" r="28" style={paint('ladder-moon-glow')} />
@@ -54,6 +66,12 @@ export default function LadderToTheMoonScene({ layer }: SceneArtProps) {
           <circle cx="36" cy="36" r="5" style={paint('ladder-crater')} />
           <circle cx="34" cy="20" r="2.5" style={paint('ladder-crater')} />
         </svg>
+        {finale &&
+          MOON_SPARKLES.map(([right, top, width], k) => (
+            <Flourish key={right} kind="pop" i={k + 1} place={at({ right, top, width })} viewBox="0 0 20 20">
+              <Sparkle token="ladder-star" />
+            </Flourish>
+          ))}
         <svg className="scene-art scene-art--faint" style={at({ left: '12%', top: '46%', width: '1.6rem' })} viewBox="0 0 20 20">
           <circle cx="10" cy="10" r="8" style={paint('ladder-planet')} />
         </svg>

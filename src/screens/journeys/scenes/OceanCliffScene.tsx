@@ -1,5 +1,5 @@
 import { at, ink, paint, type SceneArtProps } from './art';
-import { Cloud } from './parts';
+import { Cloud, Flourish } from './parts';
 
 /**
  * Ocean Cliff (10 steps, climbing UP a cliff from the sea): a warm light-blue
@@ -10,7 +10,7 @@ import { Cloud } from './parts';
  * (bottom) end, a rock outcrop on the left edge, rising spray and a big cloud
  * passing. Loops (Full decor only): 9.
  */
-export default function OceanCliffScene({ layer }: SceneArtProps) {
+export default function OceanCliffScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -55,6 +55,7 @@ export default function OceanCliffScene({ layer }: SceneArtProps) {
         <svg className="scene-art scene-loop scene-loop--glimmer" style={at({ left: '22%', top: '11rem', width: '2.6rem' })} viewBox="0 0 30 72">
           <circle cx="15" cy="15" r="4" style={paint('cliff-lamp')} />
         </svg>
+        {finale && <LighthouseBeam />}
         <svg className="scene-art scene-loop scene-loop--drift" style={at({ left: '58%', top: '22%', width: '2.4rem' })} viewBox="0 0 40 16">
           <Gull />
         </svg>
@@ -96,4 +97,21 @@ export default function OceanCliffScene({ layer }: SceneArtProps) {
 /** A gull gliding: two curved wings. */
 function Gull() {
   return <path d="M2 10 Q 10 0 20 8 Q 30 0 38 10" style={ink('cliff-gull', 2.4)} />;
+}
+
+/**
+ * The finale (1.29.0): the lamp glows and its beam sweeps once across the sky from the lamp (the
+ * beam turns about its left end, at the lamp's centre: 22% + 1.3 rem, 12.3 rem).
+ */
+function LighthouseBeam() {
+  return (
+    <>
+      <Flourish kind="glow" place={at({ left: 'calc(22% + 0.3rem)', top: '11.3rem', width: '2rem' })} viewBox="0 0 20 20">
+        <circle cx="10" cy="10" r="10" style={paint('cliff-beam')} />
+      </Flourish>
+      <Flourish kind="sweep" place={at({ left: 'calc(22% + 1.3rem)', top: '10.8rem', width: '12rem' })} viewBox="0 0 160 40">
+        <path d="M0 18 L 160 0 L 160 40 L 0 22 Z" style={paint('cliff-beam')} />
+      </Flourish>
+    </>
+  );
 }

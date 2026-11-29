@@ -106,13 +106,48 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
   waiting each get their finale, oldest first.
 - **Accessibility**: the title is in the dialog from the start (visually hidden during the finale);
   the dialog has the focus during the finale and "Next" once the card is up. The scene is decorative.
-- **Flourishes (1.29.0)**: each scene's default export takes `finale` (`SceneArtProps` in
-  `scenes/art.ts`; `JourneyFinale` passes it), unused for now. A theme's flourish elements go in its
-  existing scene chunk, shown only with `finale`, styled under `.journey-scene--finale` in
-  `journeyFinale.css`: one-shot animations on whole `<svg>`s or wrapping boxes, transform and opacity
-  only, with the element's finished state as its resting style and keyframes with only a `from`, so
-  `animation: none` (reduced motion, a skip) shows the finished picture. Colours from
-  `--journey-scene-*` tokens with light and dark values.
+- **Flourishes (since 1.29.0)**: each theme's finish end does one thing while the scene glides in,
+  drawn only for the finale (each scene's default export takes `finale`, `SceneArtProps` in
+  `scenes/art.ts`; without it the art is the journey screen's, byte for byte, and a test pins its
+  1.28.0 markup). In the scene's own lazy chunk, 4–10 extra elements each (at most 15, tested):
+  | Journey | Flourish | Pieces (kinds) |
+  |---|---|---|
+  | Hot-Air Balloon | the finish balloon lifts 2 rem; a banner on two ropes unfurls beneath the basket | the balloon in a lifting box (`lift`), the banner (`unfurl`) |
+  | Ocean Deep (down) | the chest's lid swings open on its left hinge; a gold glow; three coins rise out | the chest drawn as body and lid (`open`), glow (`glow`), coins (`coin`) |
+  | Redwood Tree | a robin flies in and lands on the canopy's right side; three sparkles | robin (`fly`), sparkles (`pop`). The tree has no branch at its very top (the canopy is the finish end), so the robin lands on the canopy |
+  | Ocean Cliff | the lamp glows and its beam sweeps once across the sky, about the lamp | glow (`glow`), beam (`sweep`) |
+  | Skyscraper | three fireworks burst above the rooftop and antenna | bursts (`burst`, `Burst` in `parts.tsx`) |
+  | Rapunzel's Tower | a bigger flag rises up a taller pole on the roof; three sparkles by the braid window | pole, flag (`raise`; it takes the swaying flag's place), sparkles (`pop`) |
+  | Ladder to the Moon | a soft halo grows round the moon; three sparkles | halo (`glow`), sparkles (`pop`) |
+  | Rocket Through Space | lift-off: the rocket rises 3 rem; the exhaust trail stretches down; two puffs | the rocket in a lifting box (`lift`, `--lift`), trail (`trail`), puffs (`pop`) |
+  - **Rules**: `Flourish` (one piece: a whole `<svg>` with `scene-finale scene-finale--<kind>`) and
+    `Lifted` (an existing piece the finale lifts: without `finale` it is drawn exactly as before) in
+    `parts.tsx`. Each kind has one rule in `journeyFinale.css`, only under `.journey-finale--shown`:
+    one animation, transform and opacity only, from a `from`-only keyframe to the element's resting
+    style, which is the finished state (the lid open, the beam at its last angle, the balloon up).
+    At the party (skipped, ended, slow frames down to None, the tab hidden) and when the finale is
+    still (Sky decoration None, reduced motion: `.journey-finale--still`) they have `animation: none`
+    and show finished; with reduced motion too. A flourish never loops; the scene's own loops (Full)
+    stop at the party as before. Colours from `--journey-scene-*` tokens with light and dark values
+    (new: `balloon-banner`, `balloon-banner-shade`, `ocean-glow`, `redwood-sparkle`, `cliff-beam`,
+    `tower-firework-a`–`c`, `rapunzel-sparkle`, `ladder-halo`, `rocket-trail`); distances from
+    `--space-*`.
+  - **Timing**: the flourish starts at `--finale-flourish-start` (0.9 s, `FINALE_FLOURISH_START_MS`:
+    `JourneyFinale` adds `journey-finale--flourish`); each piece starts its order (`--i`) ×
+    `--finale-flourish-stagger` (150 ms) after that and runs its kind's `--duration-finale-<kind>`;
+    all are done by 2.2 s (tested), before the card at 2.4 s. The glide runs 0–1.2 s as before.
+    Before 0.9 s the lifted pieces and the chest's lid are drawn as the art was (not lifted, shut)
+    and the other pieces aren't drawn at all (nothing waits out a delay as a hidden layer).
+  - **Cost**: the visible pieces are what costs (on the Chrome 103 phone emulator, which draws in
+    software, the finale ran about 5–7 ms a frame slower than 1.28.0's glide-only one, and the same as
+    1.28.0 with the pieces hidden); large translucent shapes cost the most there, so the lighthouse
+    beam is 12 rem long. Slow devices step down as before (Reduced keeps the flourish; None ends the
+    finale with it finished).
+  - **Motion levels**: Full: glide, flourish and loops; Reduced: glide and flourish; None or reduced
+    motion: the still finished picture, flourish included. A slow-frame step down to Reduced keeps
+    the flourish; down to None ends the finale with it finished.
+  - The card is an opaque journey-colour card above the scene, so its text and "Next" read the same
+    over any flourish, light or dark.
 - **Developer tools → Journey finale → "Play finale"**: plays a pretend finished journey (a journey,
   and a length: its own plays the built-in, any other a pretend custom journey) over the developer
   tools, through `finalePreview.ts` and `CelebrationHost`. Nothing is read or written, and "Next" only

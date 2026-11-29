@@ -1,14 +1,15 @@
 import { at, ink, paint, type SceneArtProps } from './art';
-import { Cloud } from './parts';
+import { Cloud, Flourish, Lifted } from './parts';
 
 /**
  * Hot-Air Balloon (20 steps, rising): a sky in three bands, pale at the bottom
  * to deeper blue at the top. Far: small faint clouds and a tiny distant
  * balloon. Mid: the finish balloon at the top end of the track, bobbing, and two
  * clouds drifting. Near: two big clouds and green hills at the start (bottom)
- * end, wider than the screen, with a tiny tree. Loops (Full decor only): 7.
+ * end, wider than the screen, with a tiny tree. Loops (Full decor only): 7. Finale (1.29.0): the
+ * balloon lifts higher and a banner unfurls beneath it.
  */
-export default function HotAirBalloonScene({ layer }: SceneArtProps) {
+export default function HotAirBalloonScene({ layer, finale = false }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
@@ -32,14 +33,18 @@ export default function HotAirBalloonScene({ layer }: SceneArtProps) {
   if (layer === 'mid') {
     return (
       <>
-        <svg className="scene-art scene-loop scene-loop--bob" style={at({ right: '5%', top: '15rem', width: '6.5rem' })} viewBox="0 0 100 140">
-          {/* The finish balloon: envelope with a yellow band and a red centre stripe, two ropes, a basket. */}
-          <path d="M50 4 C 18 4 4 28 4 50 C 4 74 30 92 42 104 L 58 104 C 70 92 96 74 96 50 C 96 28 82 4 50 4 Z" style={paint('balloon-red')} />
-          <path d="M8 60 C 30 66 70 66 92 60 L 90 70 C 68 76 32 76 10 70 Z" style={paint('balloon-yellow')} />
-          <path d="M44 6 C 38 40 38 80 44 104 L 56 104 C 62 80 62 40 56 6 Z" style={paint('balloon-stripe')} />
-          <path d="M42 104 L 40 120 M58 104 L 60 120" style={ink('balloon-rope', 2)} />
-          <rect x="36" y="118" width="28" height="18" rx="3" style={paint('balloon-basket')} />
-        </svg>
+        <Lifted finale={finale} place={at({ right: '5%', top: '15rem', width: '6.5rem' })} extra={finale && <BalloonBanner />}>
+          {(box) => (
+            <svg className={`scene-art${box.inner} scene-loop scene-loop--bob`} style={box.style} viewBox="0 0 100 140">
+              {/* The finish balloon: envelope with a yellow band and a red centre stripe, two ropes, a basket. */}
+              <path d="M50 4 C 18 4 4 28 4 50 C 4 74 30 92 42 104 L 58 104 C 70 92 96 74 96 50 C 96 28 82 4 50 4 Z" style={paint('balloon-red')} />
+              <path d="M8 60 C 30 66 70 66 92 60 L 90 70 C 68 76 32 76 10 70 Z" style={paint('balloon-yellow')} />
+              <path d="M44 6 C 38 40 38 80 44 104 L 56 104 C 62 80 62 40 56 6 Z" style={paint('balloon-stripe')} />
+              <path d="M42 104 L 40 120 M58 104 L 60 120" style={ink('balloon-rope', 2)} />
+              <rect x="36" y="118" width="28" height="18" rx="3" style={paint('balloon-basket')} />
+            </svg>
+          )}
+        </Lifted>
         <svg className="scene-art scene-loop scene-loop--drift" style={at({ left: '3%', top: '24%', width: '8rem' })} viewBox="0 0 120 50">
           <Cloud x={6} y={8} scale={1} />
         </svg>
@@ -67,5 +72,16 @@ export default function HotAirBalloonScene({ layer }: SceneArtProps) {
         <circle cx="10" cy="12" r="9" style={paint('balloon-tree')} />
       </svg>
     </>
+  );
+}
+
+/** The finale (1.29.0): a banner on two ropes from the basket, unfurling as the balloon lifts. */
+function BalloonBanner() {
+  return (
+    <Flourish kind="unfurl" i={3} place={at({ left: '-10%', top: '96%', width: '120%' })} viewBox="0 0 120 40">
+      <path d="M46 0 L 16 10 M74 0 L 104 10" style={ink('balloon-rope', 1.5)} />
+      <path d="M16 10 L 6 20 L 16 30 Z M104 10 L 114 20 L 104 30 Z" style={paint('balloon-banner-shade')} />
+      <path d="M16 10 Q 60 16 104 10 L 104 30 Q 60 36 16 30 Z" style={paint('balloon-banner')} />
+    </Flourish>
   );
 }
