@@ -356,6 +356,9 @@
   align-items: center;
   gap: var(--space-5);
   max-width: var(--content-max);
+  /* Centred by its margins, not the grid: taller than the view (a phone on its side), it starts at
+     the top and scrolls, instead of being pushed above the top where it can't be reached. */
+  margin: auto;
 }
 
 /* After a journey's finale (1.27.0): the same text on a journey-colour card over its scene. */
@@ -400,6 +403,32 @@
   from {
     transform: scale(0.3) rotate(-12deg);
     opacity: 0;
+  }
+}
+
+/* A phone on its side (after the rules above, so it wins): the journey celebration and the trophy
+   fit the short view, a smaller badge and title and tighter gaps. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .celebration {
+    padding-block: var(--space-3);
+  }
+
+  .celebration__body {
+    gap: var(--space-2);
+  }
+
+  .celebration__body--card {
+    padding: var(--space-3) var(--space-5);
+  }
+
+  .celebration__badge {
+    width: calc(var(--avatar-size-lg) * 0.8);
+    height: calc(var(--avatar-size-lg) * 0.8);
+    font-size: var(--text-2xl);
+  }
+
+  .celebration__title {
+    font-size: var(--text-xl);
   }
 }
 
