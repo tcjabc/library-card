@@ -73,6 +73,22 @@ export function resolveJourney(id: string, customs: readonly CustomJourney[]): R
   return custom ? customJourneyDefinition(custom) : undefined;
 }
 
+/**
+ * resolveJourney for a screen that must not show a half-resolved journey (the celebration): a
+ * built-in id is ready at once; a custom one only once `customs` has been read (undefined: still
+ * loading), then its definition, or undefined if this device doesn't have it (or its theme).
+ */
+export function resolveWhenLoaded(
+  id: string,
+  customs: readonly CustomJourney[] | undefined,
+): { ready: true; journey: ResolvedJourney | undefined } | { ready: false } {
+  const builtIn = getJourney(id);
+  if (builtIn) return { ready: true, journey: builtIn };
+  if (!customJourneyIdOf(id)) return { ready: true, journey: undefined };
+  if (customs === undefined) return { ready: false };
+  return { ready: true, journey: resolveJourney(id, customs) };
+}
+
 /** resolveJourney from storage: a built-in id needs no read at all; a custom one reads its record. */
 export async function loadJourney(store: Pick<DataStore, 'getCustomJourney'>, id: string): Promise<ResolvedJourney | undefined> {
   const builtIn = getJourney(id);

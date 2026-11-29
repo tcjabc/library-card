@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { JOURNEY_THEMES, type CustomJourney } from '../../data';
 import { strings } from '../../strings';
 import { getJourney, JOURNEYS } from '../journeys';
-import { customJourneyDefinition, loadJourney, resolveJourney, scaleStages } from '../resolve';
+import { customJourneyDefinition, loadJourney, resolveJourney, resolveWhenLoaded, scaleStages } from '../resolve';
 
 // 1.25.0: one resolver for built-in and custom journeys (src/journeys/resolve.ts).
 
@@ -110,5 +110,30 @@ describe('scaleStages', () => {
         expect(stages[0].step).toBeGreaterThanOrEqual(1);
       }
     }
+  });
+});
+
+// 1.27.0 (fix): the celebration's first paint for a custom journey used to see an empty list (🏆 and the
+// brand colour) before the custom journeys had been read. It now waits for them.
+describe('resolveWhenLoaded (the celebration waits for custom journeys)', () => {
+  it('a built-in is ready at once, before the custom journeys are read', () => {
+    for (const journey of JOURNEYS) expect(resolveWhenLoaded(journey.id, undefined)).toEqual({ ready: true, journey });
+  });
+
+  it('a custom journey is not ready while the custom journeys are still being read', () => {
+    expect(resolveWhenLoaded(ref(custom()), undefined)).toEqual({ ready: false });
+  });
+
+  it('once read: its own definition (name, colour, length), archived ones too', () => {
+    const c = custom({ name: 'Space race', steps: 7, archived_at: '2026-02-01T00:00:00.000Z' });
+    const resolved = resolveWhenLoaded(ref(c), [c]);
+    expect(resolved.ready).toBe(true);
+    if (!resolved.ready) return;
+    expect(resolved.journey).toMatchObject({ id: ref(c), title: 'Space race', steps: 7, theme: 'rocket_through_space', emoji: getJourney('rocket_through_space')!.emoji });
+  });
+
+  it('once read but missing on this device (not synced yet), or an unknown id: ready, with no journey (the plain 🏆 celebration)', () => {
+    expect(resolveWhenLoaded(ref(custom()), [])).toEqual({ ready: true, journey: undefined });
+    expect(resolveWhenLoaded('no_such_journey', undefined)).toEqual({ ready: true, journey: undefined });
   });
 });

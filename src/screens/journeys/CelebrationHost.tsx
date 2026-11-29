@@ -5,8 +5,8 @@ import { dueNote, firstReadMoments, journeyMoments } from '../../notes/due';
 import { isGuarded, markShown, pruneGuard } from '../../notes/guard';
 import { isGrownUpPath } from '../../grownups/session';
 import { ensureCelebrationList, markCelebrated, nextCelebration, useCelebrationList } from '../../journeys/celebration';
-import { resolveJourney } from '../../journeys/resolve';
-import { useCustomJourneys } from '../../journeys/useCustomJourneys';
+import { resolveWhenLoaded, type ResolvedJourney } from '../../journeys/resolve';
+import { useCustomJourneyList } from '../../journeys/useCustomJourneys';
 import { navigate, useHashPath } from '../../router';
 import { useActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
@@ -66,9 +66,16 @@ export function CelebrationHost() {
     if (recorded !== undefined) pruneGuard(new Set(recorded ? recorded.split('|') : []));
   }, [recorded]);
 
+  // A custom journey's celebration waits for the custom journeys, so its first paint is already right.
+  const customs = useCustomJourneyList();
+
   if (!readerId || path === '/' || isGrownUpPath(path) || paused) return null;
   const due = celebrated && history ? nextCelebration(history, celebrated) : null;
-  if (due) return <Celebration key={due.id} readerJourneyId={due.id} journeyId={due.journey_id} />;
+  if (due) {
+    const resolved = resolveWhenLoaded(due.journey_id, customs);
+    if (!resolved.ready) return null;
+    return <Celebration key={due.id} readerJourneyId={due.id} journey={resolved.journey} />;
+  }
   const trophy = trophies && earned ? earned.find((t) => !trophies.has(t.key)) : undefined;
   if (trophy) return <TrophyCelebration key={trophy.key} trophyKey={trophy.key} title={trophy.title} />;
   const note = noteData?.note;
@@ -197,9 +204,8 @@ function TrophyCelebration({ trophyKey, title }: { trophyKey: string; title: str
   );
 }
 
-function Celebration({ readerJourneyId, journeyId }: { readerJourneyId: string; journeyId: string }) {
+function Celebration({ readerJourneyId, journey }: { readerJourneyId: string; journey: ResolvedJourney | undefined }) {
   const t = strings.journey;
-  const journey = resolveJourney(journeyId, useCustomJourneys());
   const titleId = useId();
   const button = useRef<HTMLButtonElement>(null);
 

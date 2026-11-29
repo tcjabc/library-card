@@ -44,6 +44,11 @@ screen opens and again after every change to reads or journeys, from this tab, a
 grown-up confirming a read elsewhere, a sync). So the journey screen never sits at "0 more books to go!": the
 completion sends the reader to the gallery with the celebration. Checks never overlap.
 
+The celebration of a custom journey waits until the custom journeys have been read
+(`resolveWhenLoaded` in `src/journeys/resolve.ts`, `useCustomJourneyList`), so its first paint already
+has the journey's emoji, colour and name; before 1.27.0 it flashed 🏆 and the brand colour first. A
+custom journey this device doesn't have yet (not synced) still celebrates, with the plain 🏆.
+
 ## Scenes (since 1.18.0)
 
 Journeys with a scene show flat art behind the track instead of the plain tinted track. Since 1.20.0 all eight
