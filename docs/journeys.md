@@ -42,12 +42,81 @@ layer factors; built-ins keep their own.
 the hub, the gallery or the journey screen is open (`useCompletionCheck` → `watchJourneyCompletion`): when the
 screen opens and again after every change to reads or journeys, from this tab, another tab or another device (a
 grown-up confirming a read elsewhere, a sync). So the journey screen never sits at "0 more books to go!": the
-completion sends the reader to the gallery with the celebration. Checks never overlap.
+completion sends the reader to the gallery with the celebration (its finale first, see "Finale"). Checks never
+overlap.
 
 The celebration of a custom journey waits until the custom journeys have been read
 (`resolveWhenLoaded` in `src/journeys/resolve.ts`, `useCustomJourneyList`), so its first paint already
 has the journey's emoji, colour and name; before 1.27.0 it flashed 🏆 and the brand colour first. A
 custom journey this device doesn't have yet (not synced) still celebrates, with the plain 🏆.
+
+## Finale (since 1.27.0)
+
+A finished journey's celebration starts with a short finale: the journey's scene, filling the
+screen, glides the last stretch to its finish end; then the celebration (the title and "N new books")
+shows on a journey-colour card over the scene, with the confetti; then "Next" goes to the gallery, as
+before. It is keyed by the journey's `theme` through the resolver, so custom journeys of any length
+(3–30, either direction) get it for free.
+
+- **Where**: `src/journeys/finale.ts` (pure, unit-tested: the plan, the phases, the guard; in the
+  startup bundle, since a celebration can show on any screen), `src/journeys/finaleGlide.ts` (the
+  glide's offsets), `src/screens/journeys/CelebrationHost.tsx` (`JourneyCelebration`: the phases, the
+  timers, skip, focus, confetti), `src/screens/journeys/JourneyFinale.tsx` (the scene in the dialog:
+  its own lazy chunk) with `journeyFinale.css`, and `sceneArt.ts` (the scenes' lazy art, shared with
+  the journey screen, so both load the same chunk).
+- **Which journey**: the completed record's `journey_id` (`nextCelebration`), never the reader's
+  active journey, so a journey finished on another device while the reader started a new one still
+  shows its own scene.
+- **Phases**: `waiting` (the scene's art loading, or the tab hidden) → `playing` → `party` (the card).
+  It starts only once the art has rendered and the tab is visible. With no art within
+  `FINALE_ART_WAIT_MS` (800 ms) of the tab being visible, a chunk that can't load, or no resolved
+  journey (a custom one not synced yet: the plain 🏆), it goes straight to the party without the scene:
+  the celebration as before 1.27.0. A tab hidden while the finale plays goes to the party; the confetti
+  waits until the tab is visible again.
+- **The glide**: the journey screen's settle (`settleOffsets`) from `FINALE_APPROACH_STEPS` (3) before
+  the finish (or the start of a shorter journey) to the finish end (`stepShift` of the last step), over
+  `--duration-finale-glide` (1.2 s, `FINALE_GLIDE_MS`, the settle's time): a transform on each layer's
+  inner box, on layers that already have their own compositor layer. About 60–100 px on the near layer
+  at any length. The scene fades in over `--duration-finale-in`; the card comes in over
+  `--duration-finale-card`. The party starts at `FINALE_PARTY_AT_MS` (2.4 s).
+- **The scene fills the dialog** (`height: 100%`), not the large viewport the journey screen uses
+  (`100lvh`): the celebration never scrolls, so an iPhone's toolbar never covers the finish-end art at
+  the bottom (Ocean Deep's sea floor).
+- **Motion levels**:
+  - Full: the glide, with the scene's ambient loops (they stop when the party starts);
+  - Reduced: the glide, no loops;
+  - None (Sky decoration): the still finished picture for `FINALE_STILL_MS` (1.5 s), then the party;
+  - the system's reduced motion: the still finished picture with the card at once and no confetti.
+  - Slow devices: frames are measured while the finale plays, with the journey screen's rule
+    (`sceneFrame`; Developer tools → "Pretend slow frames on journey screens" counts here too). A
+    verdict down to Reduced only drops the loops; one down to None ends the finale at once, the scene
+    in its finished state (never frozen half-way).
+- **Skipping**: a tap anywhere, Enter, Space, Escape or Back during the finale shows the card at once.
+  None of them finishes the celebration. Back on Chrome 103 changes the page behind (the dialog stays;
+  going all the way back to the card screen hides it until the reader is active again); newer Android
+  Chrome can close the dialog itself, which the dialog undoes and treats as Escape. The app's own
+  redirects (the journey screen sending the reader to the gallery as the journey completes) don't skip:
+  `navigate()` tells the router which hash changes are the app's (`navigationTracker` in
+  `src/router.ts`).
+- **Once only**: as before, only "Next" (or Escape on the card) marks the journey celebrated on this
+  device (`markCelebrated`, the device-local list), and neither works in the first
+  `FINALE_NEXT_GUARD_MS` (500 ms) after the card appears, so the tap that skipped the finale can't
+  also finish it. A reload, a hidden tab or the grown-up area mid-finale marks nothing: it plays again
+  from the start next time. Every device plays it once (sync is unchanged). Several finished journeys
+  waiting each get their finale, oldest first.
+- **Accessibility**: the title is in the dialog from the start (visually hidden during the finale);
+  the dialog has the focus during the finale and "Next" once the card is up. The scene is decorative.
+- **Flourishes (1.28.0)**: each scene's default export takes `finale` (`SceneArtProps` in
+  `scenes/art.ts`; `JourneyFinale` passes it), unused for now. A theme's flourish elements go in its
+  existing scene chunk, shown only with `finale`, styled under `.journey-scene--finale` in
+  `journeyFinale.css`: one-shot animations on whole `<svg>`s or wrapping boxes, transform and opacity
+  only, with the element's finished state as its resting style and keyframes with only a `from`, so
+  `animation: none` (reduced motion, a skip) shows the finished picture. Colours from
+  `--journey-scene-*` tokens with light and dark values.
+- **Developer tools → Journey finale → "Play finale"**: plays a pretend finished journey (a journey,
+  and a length: its own plays the built-in, any other a pretend custom journey) over the developer
+  tools, through `finalePreview.ts` and `CelebrationHost`. Nothing is read or written, and "Next" only
+  closes it.
 
 ## Scenes (since 1.18.0)
 
@@ -154,7 +223,8 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
 
 1. Add the journey to `SCENES` in `src/journeys/scene.ts`: its travel (px, ≤ 640: longer journeys usually want more)
    and the three factors (far < mid < near; 0.2 / 0.5–0.6 / 1 so far).
-2. Write `src/screens/journeys/scenes/<Name>Scene.tsx`: a default-exported component taking `{ layer }` and
+2. Write `src/screens/journeys/scenes/<Name>Scene.tsx`: a default-exported component taking `SceneArtProps`
+   (`{ layer, finale }`, `scenes/art.ts`; `finale` is for its finale flourish, see "Finale") and
    returning that layer's SVG, every colour through `paint` / `ink`, positions through `at` (top/bottom % of the
    layer's height; things at the track's top end near the top of their layer, at the bottom end near its bottom).
    Mark looping pieces `scene-loop scene-loop--<kind>` (bob, bob-slow, drift, drift-back, drift-slow, rise,
@@ -162,7 +232,8 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
    the class on a whole `<svg>` (or a wrapping box), not on a shape inside one: that keeps each loop a transform
    or opacity change the browser can composite. `flicker` stretches an element from its top edge (the rocket's
    flame); a test checks every kind used has its CSS.
-3. Add its lazy import to `ART` in `JourneyScene.tsx`, and its tokens (light and dark) to `src/theme.css`, plus a
+3. Add its lazy import to `SCENE_ART` in `src/screens/journeys/sceneArt.ts` (the journey screen and the finale
+   share it), and its tokens (light and dark) to `src/theme.css`, plus a
    background colour for `.journey-scene--<id>` in `journeyScene.css` (shown while the art loads).
 4. Add it to `ART` in `src/journeys/__tests__/sceneArt.test.ts` (loops, tokens only, both theme values).
 5. Check it on a phone and a tablet, portrait and landscape, light and dark, at the start, middle and finish, with

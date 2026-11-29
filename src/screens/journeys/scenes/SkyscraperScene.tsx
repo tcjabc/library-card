@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 import { Cloud } from './parts';
 
 /**
@@ -12,7 +11,7 @@ import { Cloud } from './parts';
  * (bottom) end, past the edges, and a small cloud passing. Loops (Full decor
  * only): 7.
  */
-export default function SkyscraperScene({ layer }: { layer: SceneLayer }) {
+export default function SkyscraperScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

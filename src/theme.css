@@ -464,6 +464,11 @@
   --duration-scene-blink: 1.2s;
   --duration-scene-fall: 9s;
   --duration-scene-flicker: 0.9s;
+  /* The journey finale (src/journeys/finale.ts, docs/journeys.md "Finale"): the scene fading in, its
+     glide to the finish end (FINALE_GLIDE_MS, the journey screen's settle) and the card appearing. */
+  --duration-finale-in: 400ms;
+  --duration-finale-glide: 1.2s;
+  --duration-finale-card: 360ms;
 
   /* The launch shelf (src/screens/launchShelf.css, docs/launch.md): timing, mirrored by LAUNCH_TIMING. */
   --duration-launch: 1.8s;

@@ -44,9 +44,43 @@ export function href(path: string): string {
   return `#${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/**
+ * Which hash changes the app made itself (navigate(): a redirect, a button) rather than the reader
+ * (Back, Forward, a typed address), so the journey finale can skip on Back but not on a redirect
+ * (1.27.0). `expect` is called just before the app changes the hash; `heard` on every hashchange,
+ * first (the router's own listener is added before any screen's).
+ */
+export function navigationTracker() {
+  let expected: string | null = null;
+  let last = false;
+  return {
+    expect(hash: string): void {
+      expected = hash;
+    },
+    heard(hash: string): boolean {
+      last = expected !== null && hash === expected;
+      expected = null;
+      return last;
+    },
+    /** Whether the latest hash change was the app's own. */
+    get lastFromApp(): boolean {
+      return last;
+    },
+  };
+}
+
+const tracker = navigationTracker();
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('hashchange', () => tracker.heard(window.location.hash));
+}
+
+/** In a hashchange listener: whether this change came from navigate() (not Back / Forward). */
+export const lastHashChangeFromApp = (): boolean => tracker.lastFromApp;
+
 /** Go to an in-app path. `replace` swaps the history entry (for redirects). */
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   const target = href(path);
+  tracker.expect(target);
   if (options.replace) window.location.replace(target);
   else window.location.hash = target;
 }

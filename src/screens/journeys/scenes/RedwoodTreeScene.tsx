@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 
 /**
  * Redwood Tree (8 steps, climbing UP the trunk): a forest-morning sky, pale
@@ -10,7 +9,7 @@ import { at, ink, paint } from './art';
  * big needle clusters from both edges, ferns and the forest floor at the start
  * (bottom) end, past the edges. Loops (Full decor only): 8.
  */
-export default function RedwoodTreeScene({ layer }: { layer: SceneLayer }) {
+export default function RedwoodTreeScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

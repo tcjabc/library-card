@@ -608,6 +608,13 @@ export const en = {
     journeyStep: '{from} → {to} after {seconds} s',
     journeyNoSteps: 'Not lowered',
 
+    finaleHeading: 'Journey finale',
+    finaleIntro: 'Plays a finished journey’s finale and celebration here, as this device would show it (Sky decoration, reduced motion, “Pretend slow frames”). Nothing is saved and nothing is marked celebrated.',
+    finaleJourney: 'Journey',
+    finaleLength: 'Books',
+    finaleLengthNote: 'Its own length plays the built-in journey; any other (3–30) plays it as a custom journey of that length.',
+    finalePlay: 'Play finale',
+
     stackHeading: 'Book stack prototype',
     stackIntro: 'The staircase as a pile of pretend books that turn to face you as you scroll, drawn on a canvas, to check it scrolls smoothly on our tablets and phones. The old CSS 3D and flat modes are still there to compare. Pretend books only; nothing is saved.',
     stackOpen: 'Open the book stack',

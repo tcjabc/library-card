@@ -1,28 +1,15 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type LazyExoticComponent, type RefObject } from 'react';
-import type { JourneyId } from '../../journeys/journeys';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { ResolvedJourney } from '../../journeys/resolve';
 import { readSeenStep, settleFrom, writeSeenStep } from '../../journeys/journeySeen';
-import { SCENE_LAYERS, SETTLE_MS, layerTravel, sceneForJourney, sceneMotion, settleOffsets, stepShift, type SceneLayer } from '../../journeys/scene';
+import { SCENE_LAYERS, SETTLE_MS, layerTravel, sceneForJourney, sceneMotion, settleOffsets, stepShift } from '../../journeys/scene';
 import { FRESH_SCENE_BUDGET, OPEN_SAMPLE_MS, SCROLL_SAMPLE_MS, SETTLE_SAMPLE_EXTRA_MS, sceneFrame, sceneLevel, type SceneBudget } from '../../journeys/sceneBudget';
 import { useStackDecor } from '../../staircase/decorSetting';
 import { decorRank, minDecor, type Decor } from '../../staircase/drawBudget';
 import './journeyScene.css';
+import { SCENE_ART } from './sceneArt';
 import { browserFrameHost, frameSampler, type FrameSampler } from './sceneFrames';
 import { publishSceneMotion, useJourneySlow, type SceneStep } from './sceneMotionDev';
 import { browserScrollHost, layerDriver } from './sceneScroll';
-
-/** One scene's art for one depth layer (src/screens/journeys/scenes/*), loaded on demand: one chunk per scene. */
-type SceneArt = ComponentType<{ layer: SceneLayer }>;
-const ART: Partial<Record<JourneyId, LazyExoticComponent<SceneArt>>> = {
-  hot_air_balloon: lazy(() => import('./scenes/HotAirBalloonScene')),
-  ocean_deep: lazy(() => import('./scenes/OceanDeepScene')),
-  redwood_tree: lazy(() => import('./scenes/RedwoodTreeScene')),
-  ocean_cliff: lazy(() => import('./scenes/OceanCliffScene')),
-  skyscraper: lazy(() => import('./scenes/SkyscraperScene')),
-  rapunzel_tower: lazy(() => import('./scenes/RapunzelTowerScene')),
-  ladder_to_the_moon: lazy(() => import('./scenes/LadderToTheMoonScene')),
-  rocket_through_space: lazy(() => import('./scenes/RocketThroughSpaceScene')),
-};
 
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -76,7 +63,7 @@ export function JourneyScene({ journey, progress, readerId, recordId, trackRef }
   // length, so the effects below don't restart on every render.
   const { theme, steps: journeySteps, isCustom } = journey;
   const config = useMemo(() => sceneForJourney({ theme, steps: journeySteps, isCustom }), [theme, journeySteps, isCustom]);
-  const Art = ART[theme];
+  const Art = SCENE_ART[theme];
   const decor = useStackDecor();
   const reduced = useReducedMotion();
   const pretendSlow = useJourneySlow();

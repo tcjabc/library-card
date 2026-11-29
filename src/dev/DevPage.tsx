@@ -4,6 +4,7 @@ import { tabPath } from '../grownups/helpers';
 import { getPretendToday, setPretendToday, useToday } from '../lib/clock';
 import { href } from '../router';
 import { fmt, strings } from '../strings';
+import { FinalePanel } from './FinalePanel';
 import { JourneyMotionPanel } from './JourneyMotionPanel';
 import { SelfTestPanel } from './SelfTestPanel';
 import { StaircasePanel } from './StaircasePanel';
@@ -51,6 +52,7 @@ export default function DevPage() {
         </div>
       </section>
       <JourneyMotionPanel />
+      <FinalePanel />
       <SelfTestPanel />
     </main>
   );

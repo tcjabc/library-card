@@ -5,6 +5,7 @@
 - The oldest browsers we support are Chrome / Edge 103 and Safari 15.4 (iOS / iPadOS 15.4). Safari 15.0–15.3 can't run the app: every sheet and celebration opens with `HTMLDialogElement.showModal()`, and sync uses `structuredClone` and `Object.hasOwn`, all new in 15.4 (checked for 1.27.0). The production CSS targets those browsers (`CSS_TARGETS`, `build.cssTarget` in `vite.config.ts`; it says `safari15`, a little older than needed, which is harmless). Don't remove it: Vite's default target lets the minifier drop the `vh` fallback before every `dvh`/`lvh`/`svh` and rewrite media queries into range syntax (`width>=48rem`), which Chrome 103 ignores (1.21.1: the journey scenes were 0 px tall there).
 - Write a newer viewport unit with a fallback first (`height: 100vh; height: 100lvh;`) or inside `@supports`. `src/__tests__/cssFallbacks.test.ts` builds the app and fails if a fallback or a min-/max- media query goes missing.
 - The dev server doesn't minify, so check old-browser CSS on the production build (`vite preview`), not on `npm run dev`.
+- The app has no error boundary: a lazy chunk that fails to load throws while rendering and blanks the app. A lazy part of something every screen can show (the journey finale) catches its own failure (`import(...).catch`, or a small boundary round it) and carries on without it.
 
 ## Git workflow
 

@@ -102,9 +102,9 @@ length of 3 to 30 books and an optional name.
   - `JourneyScreen` redirects to `/journeys` (`JourneyScreen.tsx:36-39`).
 - **`CelebrationHost`** picks by record id (`celebration.ts:65-78`) and shows the definition's
   emoji, colour, title and book count. It needs the resolver for a custom title and length.
-- **There's no finale animation yet**; the celebration is 6 confetti bursts
-  (`CelebrationHost.tsx:16-17`). Build the finale after custom journeys, on the resolver and keyed
-  by theme, so it covers custom journeys for free.
+- **The finale was built in 1.27.0** (docs/journeys.md, "Finale"), after custom journeys, on the
+  resolver and keyed by theme, so it covers custom journeys for free. Before it, the celebration was
+  6 confetti bursts.
 
 ### Data and sync
 

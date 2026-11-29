@@ -124,6 +124,8 @@
   flex-direction: column;
   gap: var(--space-2);
   border-radius: var(--radius-xl);
+  /* color-mix() needs Chrome 111 / Safari 16.2: older browsers keep the plain surface. */
+  background: var(--color-surface);
   background: color-mix(in srgb, var(--journey-color) 14%, var(--color-surface));
 }
 
@@ -356,6 +358,24 @@
   max-width: var(--content-max);
 }
 
+/* After a journey's finale (1.27.0): the same text on a journey-colour card over its scene. */
+.celebration__body--card {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--journey-color, var(--color-brand));
+  box-shadow: var(--shadow-raised);
+  animation: celebration-card-in var(--duration-finale-card) ease-out both;
+}
+
+@keyframes celebration-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-5)) scale(0.96);
+  }
+}
+
 .celebration__badge {
   display: grid;
   place-items: center;
@@ -491,7 +511,8 @@
   .journey-card,
   .journey-avatar,
   .stair__avatar,
-  .celebration__badge {
+  .celebration__badge,
+  .celebration__body--card {
     animation: none;
     transition: none;
   }

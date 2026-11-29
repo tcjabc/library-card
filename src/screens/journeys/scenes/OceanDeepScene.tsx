@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 
 /**
  * Ocean Deep (5 steps, going DOWN: the start is at the top). Water in bands from
@@ -10,7 +9,7 @@ import { at, ink, paint } from './art';
  * seaweed strands, a treasure chest, and a big dark fish passing slowly.
  * Loops (Full decor only): 13.
  */
-export default function OceanDeepScene({ layer }: { layer: SceneLayer }) {
+export default function OceanDeepScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

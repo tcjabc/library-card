@@ -117,6 +117,57 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
   });
 });
 
+// 1.27.0: no CSS our oldest browsers (Chrome / Edge 103, Safari 15.4) misread. `:modal` in a
+// selector (in JS) once blanked every celebration on Chrome 103 (1.26.0). Individual transform
+// properties (`translate:` and friends, Chrome 104), `@container` and `:has()` (Chrome 105),
+// `@property` (Safari 16.4), `color-mix()` (Chrome 111) and `animation-composition` (Chrome 112)
+// are all newer. The two older uses are allowed by name: the Family Staircase's
+// `:root:has(.family-stack)` only stops the page's overscroll where it's understood, and a
+// `color-mix()` background has a plain one before it.
+describe('the production CSS uses nothing newer than Chrome 103 and Safari 15.4', () => {
+  const ALLOWED_HAS = /^:root:has\(\.family-stack\)(?: body)?$/;
+
+  it('no :modal, @container, @property, animation-composition or individual transform properties', () => {
+    for (const { name, css } of files) {
+      expect(css, name).not.toContain(':modal');
+      expect(css, name).not.toContain('@container');
+      expect(css, name).not.toContain('@property');
+      expect(css, name).not.toContain('animation-composition');
+      for (const d of declarations(css)) expect(d.property, `${name}: ${d.where}`).not.toMatch(/^(?:translate|rotate|scale)$/);
+    }
+  });
+
+  it(':has() only in the Family Staircase’s overscroll rule', () => {
+    for (const { name, css } of files) {
+      for (const d of declarations(css)) {
+        if (!d.where.includes(':has(')) continue;
+        const selectors = (d.where.split(' > ').pop() ?? '').split(',').map((s) => s.trim());
+        for (const selector of selectors) expect(selector, `${name}: ${d.where}`).toMatch(ALLOWED_HAS);
+      }
+    }
+  });
+
+  it('every color-mix() has a plain value for the same property before it', () => {
+    let seen = 0;
+    for (const { name, css } of files) {
+      for (const d of declarations(css)) {
+        if (!d.value.includes('color-mix(')) continue;
+        seen += 1;
+        expect(
+          d.before.some((b) => b.property === d.property && !b.value.includes('color-mix(')),
+          `no fallback before ${d.where} { ${d.property}: ${d.value} } in ${name}`,
+        ).toBe(true);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('the finale scene fills its dialog (100%), not the large viewport', () => {
+    const scene = files.flatMap(({ css }) => declarations(css)).filter((d) => d.where === '.journey-finale .journey-scene');
+    expect(scene.map((d) => `${d.property}:${d.value}`)).toEqual(expect.arrayContaining(['position:absolute', 'height:100%']));
+  });
+});
+
 // 1.23.0: the shared print rules (src/ui/print/print.css) and the poster sheet come through the
 // production build intact, scoped to a print job, with no global page rule (printJob.ts adds the A4
 // page rule only while a job prints).

@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 import { Cloud } from './parts';
 
 /**
@@ -12,7 +11,7 @@ import { Cloud } from './parts';
  * flowers at the start (bottom) end, falling petals and a small cloud passing.
  * Loops (Full decor only): 10.
  */
-export default function RapunzelTowerScene({ layer }: { layer: SceneLayer }) {
+export default function RapunzelTowerScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 import { Sparkle } from './parts';
 
 /** Small stars in the dark part of the far sky (x, y in a 100 × 300 box; size 1 or 2). */
@@ -20,7 +19,7 @@ const STARS: readonly (readonly [number, number, number])[] = [
  * with its horizon glow at the start (bottom) end, past the edges. Loops (Full
  * decor only): 11.
  */
-export default function RocketThroughSpaceScene({ layer }: { layer: SceneLayer }) {
+export default function RocketThroughSpaceScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

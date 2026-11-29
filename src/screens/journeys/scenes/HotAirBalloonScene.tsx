@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 import { Cloud } from './parts';
 
 /**
@@ -9,7 +8,7 @@ import { Cloud } from './parts';
  * clouds drifting. Near: two big clouds and green hills at the start (bottom)
  * end, wider than the screen, with a tiny tree. Loops (Full decor only): 7.
  */
-export default function HotAirBalloonScene({ layer }: { layer: SceneLayer }) {
+export default function HotAirBalloonScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

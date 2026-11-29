@@ -1,0 +1,46 @@
+/*
+ * The journey finale (JourneyFinale.tsx, src/journeys/finale.ts, docs/journeys.md "Finale"): the
+ * finished journey's scene inside the celebration's dialog, behind its card. Every one-shot
+ * animation here (and the 1.28.0 flourishes, `.journey-scene--finale .scene-finale--<kind>`) has
+ * its finished state as the element's resting style and keyframes with only a `from`, so
+ * `animation: none` (reduced motion, a skip) shows the finished picture.
+ */
+
+.journey-finale {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Waiting for the art, or for the tab to be visible: laid out (so it can draw ahead), not shown. */
+.journey-finale--waiting {
+  visibility: hidden;
+}
+
+.journey-finale--shown {
+  animation: finale-in var(--duration-finale-in) ease-out both;
+}
+
+/*
+ * The scene fills the dialog, not the large viewport (the journey screen's 100lvh): the
+ * celebration never scrolls the page, so a browser toolbar never slides over its bottom (iPhone
+ * Safari), and the finish-end art at the bottom (Ocean Deep's sea floor) stays in view.
+ */
+.journey-finale .journey-scene {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+@keyframes finale-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-finale--shown {
+    animation: none;
+  }
+}

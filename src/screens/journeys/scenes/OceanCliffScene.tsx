@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 import { Cloud } from './parts';
 
 /**
@@ -11,7 +10,7 @@ import { Cloud } from './parts';
  * (bottom) end, a rock outcrop on the left edge, rising spray and a big cloud
  * passing. Loops (Full decor only): 9.
  */
-export default function OceanCliffScene({ layer }: { layer: SceneLayer }) {
+export default function OceanCliffScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>

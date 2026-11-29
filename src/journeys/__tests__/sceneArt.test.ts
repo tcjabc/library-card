@@ -10,12 +10,13 @@ import RapunzelTowerScene from '../../screens/journeys/scenes/RapunzelTowerScene
 import RedwoodTreeScene from '../../screens/journeys/scenes/RedwoodTreeScene';
 import RocketThroughSpaceScene from '../../screens/journeys/scenes/RocketThroughSpaceScene';
 import SkyscraperScene from '../../screens/journeys/scenes/SkyscraperScene';
+import { SCENE_ART } from '../../screens/journeys/sceneArt';
 import { getJourney } from '../journeys';
 import { MAX_LOOPS, SCENES, SCENE_LAYERS, type SceneLayer } from '../scene';
 
 // The scenes' art (src/screens/journeys/scenes), rendered as markup (tests run in Node).
 
-const ART: Record<string, ComponentType<{ layer: SceneLayer }>> = {
+const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>> = {
   hot_air_balloon: HotAirBalloonScene,
   ocean_deep: OceanDeepScene,
   redwood_tree: RedwoodTreeScene,
@@ -39,6 +40,19 @@ function themeTokens(): { light: Map<string, string>; dark: Map<string, string> 
 describe('the journey scenes', () => {
   it('every journey with a scene config has its art, and the reverse', () => {
     expect(Object.keys(ART).sort()).toEqual(Object.keys(SCENES).sort());
+  });
+
+  // 1.27.0: the journey screen and the finale share one map of lazy art (sceneArt.ts).
+  it('the shared lazy art map (journey screen and finale) has every scene, and only those', () => {
+    expect(Object.keys(SCENE_ART).sort()).toEqual(Object.keys(SCENES).sort());
+  });
+
+  it('drawn for the finale, every scene is the same art for now (the flourishes come in 1.28.0)', () => {
+    for (const [id, Art] of Object.entries(ART)) {
+      for (const layer of SCENE_LAYERS) {
+        expect(renderToStaticMarkup(createElement(Art, { layer, finale: true })), `${id} ${layer}`).toBe(renderToStaticMarkup(createElement(Art, { layer })));
+      }
+    }
   });
 
   for (const id of Object.keys(ART)) {

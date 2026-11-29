@@ -1,5 +1,4 @@
-import type { SceneLayer } from '../../../journeys/scene';
-import { at, ink, paint } from './art';
+import { at, ink, paint, type SceneArtProps } from './art';
 import { Cloud, Sparkle } from './parts';
 
 /** The start-end hill's height: taller on tall screens, so it clears a browser toolbar over the bottom. */
@@ -25,7 +24,7 @@ const STARS: readonly (readonly [number, number, number])[] = [
  * edges, two big bright stars glimmering, and rooftops on a hill at the start
  * (bottom) end. Loops (Full decor only): 11.
  */
-export default function LadderToTheMoonScene({ layer }: { layer: SceneLayer }) {
+export default function LadderToTheMoonScene({ layer }: SceneArtProps) {
   if (layer === 'far') {
     return (
       <>
