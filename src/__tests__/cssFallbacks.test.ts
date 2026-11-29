@@ -9,8 +9,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // minifier dropped the `100vh` line before each one (Chrome 103 got no height at all: the journey
 // scene was 0 px tall), and it rewrote min-width/max-width queries into range syntax
 // (`width>=48rem`), which Chrome only reads from 104. The fix is build.cssTarget in vite.config.ts
-// (Chrome / Edge 103, Safari 15). This runs the real production build (vite build, with that
-// config) into a temp folder and reads every CSS file it writes.
+// (Chrome / Edge 103, Safari 15; the app's real Safari minimum is 15.4, for <dialog> showModal(),
+// structuredClone and Object.hasOwn: see CLAUDE.md "Build"). This runs the real production build
+// (vite build, with that config) into a temp folder and reads every CSS file it writes.
 
 /** Units newer than our oldest browsers: each needs a fallback first, or an @supports guard. */
 const NEW_UNIT = /\d(?:dvh|lvh|svh|dvw|lvw|svw|dvb|lvb|svb|dvi|lvi|svi|dvmin|lvmin|svmin|dvmax|lvmax|svmax)\b/;

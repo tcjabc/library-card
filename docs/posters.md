@@ -64,7 +64,7 @@ Cards and posters print through one shared print root (`src/ui/print`):
   tap or key press on the page (`createPrintJobs`, with tests for the desktop and Android
   sequences). Without that, Android's preview showed the cards instead of the poster.
 
-Old browsers (Chrome 103, Safari 15): sizes are in mm, each poster sheet has
+Old browsers (Chrome 103, Safari 15.4): sizes are in mm, each poster sheet has
 `break-after: page` plus `page-break-after: always`, and nothing newer is used. The build test
 (`cssFallbacks.test.ts`) checks these print rules survive the minifier.
 

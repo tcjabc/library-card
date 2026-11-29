@@ -114,7 +114,12 @@ export default defineConfig(({ mode }) => {
   };
 });
 
-/** The oldest browsers the app supports: Chrome / Edge 103 (our test tablets and emulators) and Safari 15. */
+/**
+ * The oldest browsers the app supports: Chrome / Edge 103 (our test tablets and emulators) and Safari 15.4.
+ * `safari15` is a little older than that on purpose (harmless for CSS); the real Safari minimum is 15.4,
+ * because sheets and celebrations use <dialog> showModal() and sync uses structuredClone and
+ * Object.hasOwn, all new in Safari 15.4 (see CLAUDE.md "Build").
+ */
 const CSS_TARGETS = ['chrome103', 'edge103', 'safari15'];
 
 function normaliseBase(value: string): string {

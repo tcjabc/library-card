@@ -56,6 +56,9 @@ have one (a unit test checks every journey id). The plain track with the journey
 code (`JourneyScreen.tsx`, for a journey without a scene config) but is now unused; it is kept for the next journey.
 The gallery, the hub tile and the celebration are unchanged.
 
+**Oldest browsers:** Chrome / Edge 103 and Safari 15.4 (CLAUDE.md, "Build"). Safari 15.0–15.3 can't run
+the app at all: the celebration, like every sheet, is a `<dialog>` opened with `showModal()`, new in 15.4.
+
 | Journey | Since | Steps | Travel (px) | Factors far / mid / near | Loops | Far | Mid | Near |
 |---|---|---|---|---|---|---|---|---|
 | Ocean Deep (down) | 1.18.0 | 5 | 200 | 0.2 / 0.5 / 1 | 13 | water bands, wave line, rays, faint fish | bubbles, two fish, a jellyfish | sea floor, seaweed, treasure chest, a big fish passing |

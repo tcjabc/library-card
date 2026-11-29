@@ -49,8 +49,9 @@ export function confettiBurst(from: Element | { x: number; y: number }, options:
 
   // A modal dialog (a sheet, a celebration) sits above the page in the top layer: confetti for a
   // tap inside one goes inside the topmost one, or it would be hidden behind it.
+  // (Plain indexing, not Array.prototype.at: one fewer API that needs Safari 15.4.)
   const modals = [...document.querySelectorAll('dialog[open]')].filter(isModal);
-  (modals.at(-1) ?? document.body).appendChild(layer);
+  (modals[modals.length - 1] ?? document.body).appendChild(layer);
   setTimeout(() => layer.remove(), DURATION_MS + 100);
 }
 
