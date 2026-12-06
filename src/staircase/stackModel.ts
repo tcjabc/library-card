@@ -230,6 +230,7 @@ export function fakeStackItems(entries: readonly StackEntry[], seed: string): St
   return entries.map((e) => ({
     key: String(e.step),
     step: e.step,
+    householdStep: e.step,
     isbn: e.isbn,
     title: e.title,
     readerId: e.readerId,

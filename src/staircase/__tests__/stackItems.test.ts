@@ -50,7 +50,7 @@ const items = (reads: ReturnType<typeof read>[]) => stackItems(reads, readers, (
 
 /** Stack books with just the dates set, for the month helpers. */
 const dated = (...isos: string[]): StackItem[] =>
-  isos.map((iso, i) => ({ key: String(i + 1), step: i + 1, isbn: `x${i}`, title: 't', readerId: 'r', avatar: 'a', readerColour: 1, firstReadAt: iso }));
+  isos.map((iso, i) => ({ key: String(i + 1), step: i + 1, householdStep: i + 1, isbn: `x${i}`, title: 't', readerId: 'r', avatar: 'a', readerColour: 1, firstReadAt: iso }));
 
 describe('stackItems', () => {
   it('orders like the old staircase: first read, then reader id, then ISBN, numbering steps from 1', () => {

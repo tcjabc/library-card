@@ -17,8 +17,13 @@ export const READER_COLOURS = 8;
 export interface StackItem {
   /** Reader id + ISBN: the same stack book on every load and device. */
   key: string;
-  /** 1 = the household's first confirmed first read (the bottom of the pile). */
+  /**
+   * The book's number on the pile drawn: 1 = its bottom. On the whole household's pile it is the
+   * household's Nth confirmed first read; in a filtered view (stackFilter.ts) the Nth of that view.
+   */
   step: number;
+  /** The household's Nth confirmed first read, whatever view it is shown in. */
+  householdStep: number;
   isbn: string;
   title: string;
   readerId: string;
@@ -64,6 +69,7 @@ export function stackItems(
     return {
       key: stackKey(read.reader_id, read.isbn),
       step: i + 1,
+      householdStep: i + 1,
       isbn: read.isbn,
       title: title || placeholder.title,
       readerId: read.reader_id,
