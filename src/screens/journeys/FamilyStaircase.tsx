@@ -69,7 +69,7 @@ export function FamilyStaircase({ reader }: { reader: Reader }) {
       <BackToHub />
       <header className="center-stack">
         <h1 className="kid-title">
-          <span aria-hidden="true">🪜</span> {t.title}
+          <span aria-hidden="true">🪜</span> {t.oldTitle}
         </h1>
         {data && (
           <p className="kid-stat">
@@ -171,7 +171,7 @@ function Stairs({ stairs, books, readerById, colours, avatarsAt, novelties }: St
         ref={box}
         className="stairs"
         style={{ height: stepHeight ? count * stepHeight : undefined }}
-        aria-label={strings.staircase.title}
+        aria-label={strings.staircase.oldTitle}
       >
         {stepHeight > 0 && rows}
       </ol>

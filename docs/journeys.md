@@ -219,14 +219,14 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
 - **The seen step** (`journeySeen.ts`): localStorage `library-card:journey-seen:<readerId>:<journeyRecordId>`, the
   step the reader last saw for that journey (a new journey starts fresh). Device-local: not synced, not in backups,
   cleared by "Reset this device" with the app's other `library-card:` keys. Decided while rendering by reading only,
-  written in an effect (the Family Staircase's `stackSeen.ts` pattern).
+  written in an effect (the Bookstack's `stackSeen.ts` pattern).
 - **Motion** (`sceneMotion`), from Grown-ups → Settings → Sky decoration (`library-card:stack-decor`, shared with
-  the Family Staircase's clouds): Full = gentle ambient loops (bob, drift, rise, sway, glimmer, fall, blink, flicker: CSS animations only,
+  the Bookstack's clouds): Full = gentle ambient loops (bob, drift, rise, sway, glimmer, fall, blink, flicker: CSS animations only,
   at most `MAX_LOOPS` 15 per scene) and parallax; Reduced = parallax and the settle, no loops; None = a still
   picture at the reader's step. The system's reduced motion is always still: no loops, no parallax, no settle (and
   the avatar stops bouncing, as before).
 - **Slow devices** (since 1.21.0, `src/journeys/sceneBudget.ts`, `src/screens/journeys/sceneFrames.ts`): the
-  Family Staircase's per-visit drop-out rule, shared from `drawBudget.ts` (`budgetDue`, `nextBudget`,
+  Bookstack's per-visit drop-out rule, shared from `drawBudget.ts` (`budgetDue`, `nextBudget`,
   `SLOW_FRAME_MS`; see docs/staircase.md, "Decor level and the drop-out rule"). After about a second of measured
   frames (at least 1 s over at least 30 frames, so a device under 30 frames a second still gets a verdict),
   frames averaging over 22 ms lower the scene a level for the rest of the visit: Full → Reduced (the ambient

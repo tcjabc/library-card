@@ -6,8 +6,8 @@ A reading tracker for kids, built as an installable web app (PWA).
 - Two libraries: **Home** (books you own, with a per-child "I read this!") and
   **Borrowed** (library loans with an optional due date).
 - Reads drive **Reading Journeys** (each reader picks one and climbs it until
-  it's done) and a shared **Family Staircase** (an endless staircase of
-  everyone's reads).
+  it's done) and a shared **Bookstack** (one pile of everyone's reads,
+  newest on top).
 
 The repo has no personal data, accounts or seed content. By default
 everything is stored on the device in IndexedDB.
@@ -15,7 +15,7 @@ everything is stored on the device in IndexedDB.
 > **Status: Phase 4.** Library-card sign-in, the kid hub, My Bookshelf,
 > Library Books (borrow by scanning the book and the library sticker, renew,
 > return, re-read), Reading Journeys with a celebration at the finish, and the
-> Family Staircase. Grown-up tools (readers and cards, books, libraries, loans)
+> Bookstack. Grown-up tools (readers and cards, books, libraries, loans)
 > live on a gated page at `#/dev` until the full grown-up area arrives.
 
 ## Quick start (zero config)

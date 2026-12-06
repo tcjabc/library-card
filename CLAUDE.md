@@ -1,5 +1,7 @@
 # Library Card
 
+Bookstack is the name users see for src/staircase and #/staircase.
+
 ## Build
 
 - The oldest browsers we support are Chrome / Edge 103 and Safari 15.4 (iOS / iPadOS 15.4). Safari 15.0–15.3 can't run the app: every sheet and celebration opens with `HTMLDialogElement.showModal()`, and sync uses `structuredClone` and `Object.hasOwn`, all new in 15.4 (checked for 1.27.0). The production CSS targets those browsers (`CSS_TARGETS`, `build.cssTarget` in `vite.config.ts`; it says `safari15`, a little older than needed, which is harmless). Don't remove it: Vite's default target lets the minifier drop the `vh` fallback before every `dvh`/`lvh`/`svh` and rewrite media queries into range syntax (`width>=48rem`), which Chrome 103 ignores (1.21.1: the journey scenes were 0 px tall there).

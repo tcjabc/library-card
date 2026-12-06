@@ -82,7 +82,7 @@ shelf); every tap after that works as usual. The plan and the measurements behin
 `launchBookColours(given)` takes an optional list of `#rrggbb` colours and uses them first, the
 palette for the rest, so the shelf can show the household's own covers without other changes:
 
-1. Read `library-card:cover-colours` (localStorage, written by the Family Staircase:
+1. Read `library-card:cover-colours` (localStorage, written by the Bookstack:
    `parseColours` in `src/staircase/coverColour.ts`; at most 2,000 entries, newest last, parsed in
    well under a millisecond on a desktop). Skip the empty entries.
 2. Take the newest 18 and run each through `spineColours()` (same file) so they look like spines.

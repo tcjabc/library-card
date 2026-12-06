@@ -1,7 +1,11 @@
-# The Family Staircase
+# The Bookstack
 
-The hub's **Family Staircase** tile opens `#/staircase`: one pile of books for the whole household,
+The hub's **Bookstack** tile opens `#/staircase`: one pile of books for the whole household,
 newest on top. The screen opens on the newest book; scrolling down goes back in time.
+
+"Bookstack" is the name people see (1.30.0; it was the Family Staircase). The route, the code (`src/staircase`,
+`FamilyStack.tsx`, `CanvasStack.tsx`), the CSS classes and the storage keys keep their old names. The old zig-zag
+page keeps its own title, "Family Staircase", and Developer tools still call it the "Old staircase".
 
 Code: `src/screens/journeys/FamilyStack.tsx` (the screen, loaded on its own), `src/staircase/CanvasStack.tsx`
 (the canvas renderer, shared with the developer tools' pretend piles at `#/dev/stack`) and the pure helpers in
@@ -176,7 +180,7 @@ Developer tools → Book stack: "Clouds" (on unless switched off, `library-card:
 (on unless switched off, `library-card:stack-clouds-fg`), the decor level (Full / Reduced / None, the same setting as
 Grown-ups → Settings → Sky decoration) and "Pretend slow frames" (off unless switched on, `library-card:stack-slow`:
 every moving frame counts as at least `PRETEND_SLOW_FRAME_MS`, 40 ms, for the budget only, so the drop-out can be
-seen on a fast device). All apply on the Family Staircase on this device too. The readout shows the decor drawn and
+seen on a fast device). All apply on the Bookstack on this device too. The readout shows the decor drawn and
 why (the setting, this visit's cap, reduced motion), and the clouds behind the pile and the foreground wisps drawn
 at the latest frame.
 
@@ -350,7 +354,7 @@ them). Nothing changes in the data, sync or backups: the covers are the books' o
   was in 1.10.0. The book stack page gives its pretend piles pretend covers while it's on, so the benchmark
   measures them; a benchmark result says whether covers were on, and the page's readout shows the cover pictures
   kept and their memory ("Cover pictures kept").
-- **Cover diagnostics** (Developer tools → Book stack, 1.13.1): the Family Staircase's pile as it was when it was
+- **Cover diagnostics** (Developer tools → Book stack, 1.13.1): the Bookstack's pile as it was when it was
   last open on this device, newest first: for each book its title and key, where its cover comes from (photo /
   Open Library / Google img, with why Open Library didn't give it / none), its state (not requested, loading,
   ready, failed with the reason and tries, backoff until when), whether this device has its colour and shape
@@ -379,7 +383,7 @@ The pile follows new reads as they happen (also from another tab or device, thro
 
 ## New books since your last visit
 
-Each time a reader opens the Family Staircase, the books added since **their** last visit on **this** device fall
+Each time a reader opens the Bookstack, the books added since **their** last visit on **this** device fall
 onto the top of the pile, one after another, with weight. Code: `src/staircase/stackSeen.ts` (the rule and the
 count), `src/staircase/dropMotion.ts` (every constant and the physics, pure and unit-tested), `dropSound.ts` (the
 thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, sync or the fan model.
@@ -426,11 +430,11 @@ thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, 
   (600 ms) and the count is recorded.
 - **Developer tools → Book stack**: "Replay new-book drop" (1–50) replays the newest books falling on that page's
   pile (now with 7- and 40-book piles too); "Pretend I've been away" sets the open card's reader's count back by
-  that many, so their next visit to the Family Staircase drops them.
+  that many, so their next visit to the Bookstack drops them.
 
 ## Accessibility
 
-- Screen readers get a hidden list of every book, newest first: "Step N, title, read by reader, date".
+- Screen readers get a hidden list of every book, newest first: "Book #N, title, read by reader, date".
 - Arrow Up and Down step one book (with the same ease); the pile shows a focus ring when focused from the keyboard.
 - With reduced motion, the camera moves without easing, and new books appear with an outline pulse instead of
   falling (no spring, dust or sound).
@@ -470,7 +474,7 @@ and unit-tested in `src/staircase/sheetState.ts` (states), `src/staircase/bookFa
      on) and their first confirmed read of it, the same pile book as "Book #N". When two readers have read the
      same title, each one's pile book names them, not whoever read the title first. The date is in the
      household's time zone.
-   - "Book #N on the Family Staircase": the stack item's own step.
+   - "Book #N on the Bookstack": the stack item's own step.
    - "Read N times", with every reader's avatar and count (earliest reader first): the read summaries, which only
      count confirmed reads.
    - A home book ("A home book, on your shelf"), and any loan out now (not returned): the library's name, who
