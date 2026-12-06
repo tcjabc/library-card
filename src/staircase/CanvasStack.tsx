@@ -9,6 +9,7 @@ import {
   startPosition,
   stepCamera,
   stepTarget,
+  viewStart,
 } from './camera';
 import { LruCache, backingSize, canvasScale, cssDuration, cssLength, fitWithEllipsis, graphemes } from './canvasHelpers';
 import { CoverArt, type CoverFade, type CoverWish } from './coverArt';
@@ -101,7 +102,7 @@ import {
   type PageLines,
   type StackOverrides,
 } from './drawBudget';
-import { READER_COLOURS, atNewest, firstMarkerFrom, followPile, markerTop, type LabelPart, type StackItem, type StackMarkers } from './stackItems';
+import { READER_COLOURS, firstMarkerFrom, followPile, liveDrop, markerTop, pileChange, type LabelPart, type StackItem, type StackMarkers } from './stackItems';
 import { BIGGEST_BOOK, BOOK_DEPTHS, BOOK_WIDTHS, spineHue, type BookShape } from './stackModel';
 import {
   FAN_CAMERA,
@@ -196,6 +197,9 @@ import './canvasStack.css';
  *
  * When the books change (a new read), the camera keeps the reader's book in front of them, or
  * moves up to the new newest book if they were looking at the newest (stackItems.followPile).
+ * Another `view` of the books (the Bookstack's filters, stackFilter.ts) is a different pile, not
+ * an update: any drop or highlight stops, nothing falls or thuds, and the camera opens it as a new
+ * pile is opened (camera.viewStart). An empty pile draws the sky and the ground only.
  * Resizing or turning the screen keeps the reader's book.
  * Arrow Up and Down step one book, with the same ease.
  */
@@ -341,6 +345,10 @@ export interface CanvasStackProps {
   drop?: StackDrop | null;
   /** Books arriving at the top while the camera follows the newest fall too (highlighted with reduced motion). */
   liveDrops?: boolean;
+  /** Which view of the books this is (stackFilter.viewKey). A new one opens afresh (no drop, no thud). */
+  view?: string;
+  /** Where a new view opens: a book index, or null for the resting rule (camera.viewStart). */
+  viewStart?: number | null;
   /** A falling book landed (its first landing): for the thud and the vibration. */
   onLanding?: (landing: { mass: number; impulse: number }) => void;
   /** A drop or highlight finished (or was cut short by the pile changing). */
@@ -1165,6 +1173,8 @@ function CanvasStack({
   pretendSlow = false,
   drop = null,
   liveDrops = false,
+  view = '',
+  viewStart: openAt = null,
   onLanding,
   onDropEnd,
   onScroller,
@@ -1303,6 +1313,7 @@ function CanvasStack({
     onDraw,
     drop,
     liveDrops,
+    openAt,
     onLanding,
     onDropEnd,
     coverShapes,
@@ -1331,6 +1342,7 @@ function CanvasStack({
       onDraw,
       drop,
       liveDrops,
+      openAt,
       onLanding,
       onDropEnd,
       coverShapes,
@@ -2219,10 +2231,13 @@ function CanvasStack({
   // New books (or fewer): keep the reader's book in front of them, stay on the base book, or
   // follow the newest book up if that's where they were (stackItems.followPile), without a jump.
   const keys = useRef<string[] | null>(null);
+  const shownView = useRef(view);
   useLayoutEffect(() => {
     const next = items.map((item) => item.key);
     const prev = keys.current;
+    const viewChanged = shownView.current !== view;
     keys.current = next;
+    shownView.current = view;
     const c = cam.current;
     if (!prev) return;
     // Titles, colours or covers may have changed even when the books haven't: tell onCentre
@@ -2231,12 +2246,25 @@ function CanvasStack({
     c.tag = null;
     c.coverAsk = '';
     const el = scroller.current;
-    const same = prev.length === next.length && prev.every((key, i) => key === next[i]);
-    if (same || !el) {
+    const change = pileChange(prev, next, viewChanged);
+    if (change === 'same' || !el) {
       if (!c.raf) draw(true);
       return;
     }
-    const grown = next.length > prev.length && prev.every((key, i) => key === next[i]);
+    if (change === 'view') {
+      // Another view of the books: a different pile, opened afresh. A drop or highlight stops
+      // where it is (the screen records the household's pile as seen); nothing falls.
+      const greeting = c.drop !== null || c.highlight !== null;
+      cancelAnimationFrame(c.dropRaf);
+      c.dropRaf = 0;
+      c.drop = null;
+      c.highlight = null;
+      if (greeting) scene.current.onDropEnd?.();
+      if (sizer.current) sizer.current.style.height = `${scrollHeight(next.length, size.current.height)}px`;
+      jumpTo(positionToScroll(viewStart(next.length, c.k, scene.current.openAt), next.length));
+      return;
+    }
+    const grown = change === 'grown';
     if (c.drop && !grown) {
       // The pile changed under a drop: stop it, books where they are.
       cancelAnimationFrame(c.dropRaf);
@@ -2244,7 +2272,7 @@ function CanvasStack({
       c.drop = null;
       scene.current.onDropEnd?.();
     }
-    if (grown && scene.current.liveDrops && atNewest(c.target, prev.length)) {
+    if (liveDrop(change, scene.current.liveDrops, c.target, prev.length)) {
       // New books at the top while following the newest: they fall (or are highlighted).
       if (sizer.current) sizer.current.style.height = `${scrollHeight(next.length, size.current.height)}px`;
       window.clearTimeout(c.settleTimer);
@@ -2278,7 +2306,7 @@ function CanvasStack({
     if (c.raf) return;
     if (moved.target === moved.shown) draw(true);
     else run();
-  }, [items, draw, run]);
+  }, [items, view, draw, run, jumpTo]);
 
   /** Arrow Up and Down: one book up (newer) or down (older), with the ease. */
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

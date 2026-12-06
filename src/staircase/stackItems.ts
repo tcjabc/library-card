@@ -307,6 +307,29 @@ export function followUpdate(
 }
 
 /**
+ * What a new list of stack books is to the pile on screen. "view": another view of the books (a
+ * filter changed: stackFilter.ts), so the pile opens afresh, whatever the books; never a live
+ * update, so never a drop or a thud. "same": the same books. "grown": the same books with new
+ * ones on top (a new read). "changed": anything else (a read confirmed into the middle, an undo).
+ */
+export type PileChange = 'same' | 'view' | 'grown' | 'changed';
+
+export function pileChange(prevKeys: readonly string[], nextKeys: readonly string[], viewChanged: boolean): PileChange {
+  if (viewChanged) return 'view';
+  const prefix = prevKeys.every((key, i) => key === nextKeys[i]);
+  if (prefix && prevKeys.length === nextKeys.length) return 'same';
+  return prefix && nextKeys.length > prevKeys.length ? 'grown' : 'changed';
+}
+
+/**
+ * Whether the new books fall onto the pile (with their thud): only books growing the same view,
+ * while the camera follows the newest book of a pile that had books (`liveDrops` on).
+ */
+export function liveDrop(change: PileChange, liveDrops: boolean, target: number, prevCount: number): boolean {
+  return change === 'grown' && liveDrops && atNewest(target, prevCount);
+}
+
+/**
  * followUpdate for the pile as the screen uses it. A one-book pile opens on its base book, so
  * as it grows the camera stays on that book; otherwise followUpdate's rules apply: on the base
  * book it stays there, at the newest it follows the newest, anywhere else the reader's book stays

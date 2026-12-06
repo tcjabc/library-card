@@ -11,6 +11,7 @@ import {
   startPosition,
   stepCamera,
   stepTarget,
+  viewStart,
 } from '../camera';
 import {
   READER_COLOURS,
@@ -20,6 +21,8 @@ import {
   flagIndexes,
   followPile,
   followUpdate,
+  liveDrop,
+  pileChange,
   isStackFlag,
   markerTop,
   monthIn,
@@ -482,5 +485,62 @@ describe('covers on the pile’s books', () => {
     const withCovers = stackItems(reads, readers, (isbn) => titles[isbn], placeholder, (isbn) => covers[isbn]);
     expect(withCovers.map((i) => i.cover)).toEqual([covers['111'], null]);
     expect(stackItems(reads, readers, (isbn) => titles[isbn], placeholder).every((i) => !('cover' in i))).toBe(true);
+  });
+});
+
+describe('pileChange and liveDrop: what a new list is to the pile on screen', () => {
+  const a = ['a', 'b', 'c'];
+
+  it('a view change is never a live drop, even when the new view starts with the old one', () => {
+    // Mine -> Family when everyone else's books are newer than the reader's: the list "grows".
+    const mine = ['kid|1', 'kid|2'];
+    const family = ['kid|1', 'kid|2', 'sib|3', 'sib|4'];
+    expect(pileChange(mine, family, true)).toBe('view');
+    expect(liveDrop(pileChange(mine, family, true), true, 1, mine.length)).toBe(false);
+    // The same keys in another view (one reader: Family and Mine are the same books) still open afresh.
+    expect(pileChange(a, a, true)).toBe('view');
+    // From an empty view, or to one.
+    expect(pileChange([], a, true)).toBe('view');
+    expect(liveDrop('view', true, 0, 0)).toBe(false);
+  });
+
+  it('new books on top of the same view fall while the camera follows the newest', () => {
+    expect(pileChange(a, [...a, 'd'], false)).toBe('grown');
+    expect(liveDrop('grown', true, 2, a.length)).toBe(true);
+    // Not following the newest, or live drops off: no fall.
+    expect(liveDrop('grown', true, 0, a.length)).toBe(false);
+    expect(liveDrop('grown', false, 2, a.length)).toBe(false);
+  });
+
+  it('the same books, a book in the middle, or fewer books are no drop', () => {
+    expect(pileChange(a, [...a], false)).toBe('same');
+    expect(pileChange(a, ['a', 'x', 'b', 'c'], false)).toBe('changed');
+    // A month rolling over: the view shrinks (to nothing), without a thud.
+    expect(pileChange(a, [], false)).toBe('changed');
+    expect(pileChange(a, ['a', 'b'], false)).toBe('changed');
+    expect(liveDrop('changed', true, 2, a.length)).toBe(false);
+    // An empty view gaining its first book: it appears (nothing was being followed), no fall.
+    expect(liveDrop(pileChange([], ['a'], false), true, 0, 0)).toBe(false);
+  });
+
+  it('a filtered view: a sibling’s read changes nothing, the reader’s own read grows it', () => {
+    expect(pileChange(['kid|1', 'kid|2'], ['kid|1', 'kid|2'], false)).toBe('same');
+    expect(liveDrop(pileChange(['kid|1', 'kid|2'], ['kid|1', 'kid|2', 'kid|3'], false), true, 1, 2)).toBe(true);
+  });
+});
+
+describe('viewStart: where another view of the books opens', () => {
+  it('by the resting rule: a short pile on its base book, a tall one on the newest', () => {
+    expect(viewStart(5, 10)).toBe(0);
+    expect(viewStart(40, 10)).toBe(39);
+    expect(viewStart(0, 10)).toBe(0);
+    expect(viewStart(1, 10)).toBe(0);
+  });
+
+  it('or at a given book, clamped to the pile (a later compare view: the same book number)', () => {
+    expect(viewStart(200, 10, 131)).toBe(131);
+    expect(viewStart(100, 10, 131)).toBe(99);
+    expect(viewStart(100, 10, 12.4)).toBe(12);
+    expect(viewStart(100, 10, null)).toBe(99);
   });
 });

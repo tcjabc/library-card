@@ -86,3 +86,12 @@ export function startPosition(count: number, k: number): number {
   const last = Math.max(0, Math.floor(count) - 1);
   return pileFits(count, k) ? 0 : last;
 }
+
+/**
+ * Where the camera goes when another view of the books opens (a filter changed): by the resting
+ * rule (startPosition), or at book index `start` when one is given (on the pile, a whole book).
+ */
+export function viewStart(count: number, k: number, start: number | null = null): number {
+  if (start === null || !Number.isFinite(start)) return startPosition(count, k);
+  return settleTarget(start, count);
+}
