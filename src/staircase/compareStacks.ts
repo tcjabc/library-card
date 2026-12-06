@@ -38,6 +38,15 @@ export interface CompareStack {
 }
 
 /**
+ * The household's stacks in order (the overview's, and the swipe's between stacks): the family's,
+ * then `me` (if they are in `readers`), then the other readers in the order given.
+ */
+export function stackOrder(readers: readonly { id: string }[], me: string | null): StackWho[] {
+  const mine = me ? readers.find((r) => r.id === me) : undefined;
+  return [FAMILY, ...(mine ? [mine.id] : []), ...readers.filter((r) => r.id !== mine?.id).map((r) => r.id)];
+}
+
+/**
  * The overview's stacks for `period`: the family's, then `me` (if they are in `readers`), then
  * the other readers in the order given. Every listed reader gets a stack, with no books or many.
  */
@@ -52,18 +61,12 @@ export function compareStacks(
     readers.map((r) => r.id),
     READER_COLOURS,
   );
-  const stack = (id: string): CompareStack => ({
-    who: id,
-    me: id === me,
-    colour: (colours.get(id) ?? 0) + 1,
-    items: viewItems(all, id, period, zone),
-  });
-  const mine = me ? readers.find((r) => r.id === me) : undefined;
-  return [
-    { who: FAMILY, me: false, colour: 0, items: viewItems(all, FAMILY, period, zone) },
-    ...(mine ? [stack(mine.id)] : []),
-    ...readers.filter((r) => r.id !== me).map((r) => stack(r.id)),
-  ];
+  return stackOrder(readers, me).map((who) => ({
+    who,
+    me: who !== FAMILY && who === me,
+    colour: who === FAMILY ? 0 : (colours.get(who) ?? 0) + 1,
+    items: viewItems(all, who, period, zone),
+  }));
 }
 
 /**
