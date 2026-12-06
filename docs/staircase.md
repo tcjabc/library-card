@@ -1,7 +1,8 @@
 # The Bookstack
 
 The hub's **Bookstack** tile opens `#/staircase`: one pile of books for the whole household,
-newest on top. The screen opens on the newest book; scrolling down goes back in time.
+newest on top. The screen opens on the newest book; scrolling down goes back in time. Two filters above the pile
+show the whole family's books or the reader's own, of all time, this year or this month (see "Filters" below).
 
 "Bookstack" is the name people see (1.30.0; it was the Family Staircase). The route, the code (`src/staircase`,
 `FamilyStack.tsx`, `CanvasStack.tsx`), the CSS classes and the storage keys keep their old names. The old zig-zag
@@ -10,7 +11,8 @@ page keeps its own title, "Family Staircase", and Developer tools still call it 
 Code: `src/screens/journeys/FamilyStack.tsx` (the screen, loaded on its own), `src/staircase/CanvasStack.tsx`
 (the canvas renderer, shared with the developer tools' pretend piles at `#/dev/stack`) and the pure helpers in
 `src/staircase/stackItems.ts` (unit-tested). The bar under the pile opens the book sheet
-(`src/screens/journeys/BookDetailsSheet.tsx`; see "The book sheet" below). The old zig-zag staircase is still at `#/staircase/old`, linked from
+(`src/screens/journeys/BookDetailsSheet.tsx`; see "The book sheet" below). The filters are `src/staircase/stackFilter.ts`
+(pure, unit-tested) and `src/ui/Segmented.tsx`. The old zig-zag staircase is still at `#/staircase/old`, linked from
 Developer tools, until it's retired.
 
 ## What's on the pile
@@ -27,6 +29,46 @@ Developer tools, until it's retired.
 - **Spines**: the colour comes from a hash of the ISBN; the band and avatar are the reader's (the reader colours
   `--reader-1` … `--reader-8`, assigned as on the old staircase). A missing title shows "A book"; covers aren't used.
 - Counting elsewhere (milestones, the hub's total, journeys) is unchanged: no data, DataStore or sync changes.
+
+## Filters
+
+Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts` (pure, unit-tested):
+
+- **Family | Mine**: the whole household's books, or only the signed-in reader's own (their first confirmed read
+  of each book; a child's or a grown-up's). A book a brother read first is still on Mine for its reader. The route
+  always has a reader signed in; without one the row would be hidden and the pile would show the family.
+- **All time | Year | Month**: every book, or the books read this calendar year or this calendar month. A book's
+  time is its `first_read_at` (when the child read it, not when a grown-up confirmed it) **in the household's
+  time zone**, and "this year" and "this month" come from today's date in that zone or the pretend date (the same
+  `useToday` as the due dates). So a book always sits under the month line of the month it's counted in.
+  `stackPeriod(when, today, back)` gives a concrete period (all, a year, a year and month), so a later view can
+  step back through years and months.
+- **Defaults**: Family and All time on every visit. The choice is plain React state: never stored, synced or
+  backed up.
+- **A view is numbered on its own** (`filterStack`): its oldest book is 1, so the flags (#1, 10, 50, 100…), the
+  header count ("9 books!", "1 book!"), the book sheet's "Book #N on the Bookstack", the screen reader list ("Book
+  #N") and the pile's label all count within the view. Each book keeps `householdStep`, the household's number.
+  The facing twist, the camera and the month lines work on the view's own list, as they did on the household's.
+  The book sheet's "Who read it" still counts every reader's reads.
+- **A filter change is another pile, not new books**: `CanvasStack` gets a `view` name (`viewKey`), and a new name
+  (`stackItems.pileChange` → "view") stops any drop or highlight, never makes books fall or thud, and opens the
+  pile by the usual rule (`camera.viewStart`: a pile that fits on its base book, a taller one on the newest). The
+  pile isn't remounted, so the covers, the spine labels and the slow-device fallback carry on. `viewStart` also
+  takes a book index, for a later view that keeps the same book number.
+- **New books while filtered**: a new read in the view grows it and falls as usual when the camera is at the
+  newest (`stackItems.liveDrop`); a read outside the view (a sibling's, under Mine) changes nothing; the month
+  rolling over (the view's period changes) is a view change, so the pile empties or reopens without a thud.
+- **"Since your last visit" is always the household's** (`stackCounts`): the greeting, the count recorded when the
+  drop ends, and the count recorded on leaving or hiding the screen all use the whole household's pile, so
+  leaving on Month never stores a filtered count. The greeting's drop runs on the default view (Family, All time).
+- **An empty view** (and a household with no books yet): the pile stays mounted with no books (the sky and the
+  ground), the header says "0 books", a card says "No books here yet. Read one!", and the book sheet is hidden and
+  goes back to collapsed.
+- **Layout**: portrait has the two rows (48 px choices, `--segmented-height`, a little under the 56 px kid target
+  so the pile keeps its room) under the header, side by side from 40rem wide. A phone on its side
+  (`(orientation: landscape) and (max-height: 30rem)`) has a rail on the left (`--stack-rail-width`, 13rem: the
+  header, the count and both rows, All time | Year | Month one under another, 44 px choices), the pile in the rest
+  at full height and the bar under the pile only. The rail scrolls if the screen is too short for it.
 
 ## Where the pile sits
 
@@ -434,7 +476,9 @@ thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, 
 
 ## Accessibility
 
-- Screen readers get a hidden list of every book, newest first: "Book #N, title, read by reader, date".
+- Screen readers get a hidden list of every book in the view, newest first: "Book #N, title, read by reader, date".
+- The filter rows are groups of buttons ("Whose books", "When they were read") with `aria-pressed`, like the
+  Shelf's chips; the pile's label says which view it is ("Your own pile of 9 books from this month…").
 - Arrow Up and Down step one book (with the same ease); the pile shows a focus ring when focused from the keyboard.
 - With reduced motion, the camera moves without easing, and new books appear with an outline pulse instead of
   falling (no spring, dust or sound).
@@ -474,7 +518,7 @@ and unit-tested in `src/staircase/sheetState.ts` (states), `src/staircase/bookFa
      on) and their first confirmed read of it, the same pile book as "Book #N". When two readers have read the
      same title, each one's pile book names them, not whoever read the title first. The date is in the
      household's time zone.
-   - "Book #N on the Bookstack": the stack item's own step.
+   - "Book #N on the Bookstack": the stack item's own step, its number in the view shown.
    - "Read N times", with every reader's avatar and count (earliest reader first): the read summaries, which only
      count confirmed reads.
    - A home book ("A home book, on your shelf"), and any loan out now (not returned): the library's name, who

@@ -445,7 +445,7 @@
   --stair-step: 5rem;
   --stair-width: 62%;
   --stair-cover: 2.25rem;
-  /* The Family Staircase's book sheet: the bar under the pile (a drag handle over a 56px tap
+  /* The Bookstack's book sheet: the bar under the pile (a drag handle over a 56px tap
      target), its handle, the bigger cover, the least the half state shows over the bar, and how
      many lines of a description show before "Read more". */
   --stack-bar-height: 4.75rem;
@@ -457,6 +457,14 @@
   --stack-sheet-description-fade: 3em;
   /* The last, shorter line of the "Looking for more…" placeholder. */
   --stack-sheet-skeleton-short: 60%;
+  /* Segmented rows (ui/Segmented.tsx): 48px choices, a little under the 56px kid target so the
+     Bookstack's two filter rows leave the pile its room; 44px in the phone-landscape rail. Their
+     colours are the chips' (--color-chip, --color-chip-active, --color-on-chip-active), light and dark. */
+  --segmented-height: 3rem;
+  --segmented-height-compact: 2.75rem;
+  /* The Bookstack on a phone on its side: the rail beside the pile (header, count, filters), wide
+     enough for the title and the count on one line, so the rail fits a 289px-tall Chrome view. */
+  --stack-rail-width: 15rem;
 
   /* Motion */
   --duration-fast: 120ms;

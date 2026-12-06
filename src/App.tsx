@@ -99,7 +99,7 @@ function Routes() {
         <RequireReader>
           {(reader) => (
             <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
-              <FamilyStack reader={reader} />
+              <FamilyStack key={reader.id} reader={reader} />
             </Suspense>
           )}
         </RequireReader>

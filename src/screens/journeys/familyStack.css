@@ -1,7 +1,8 @@
-/* The Family Staircase's pile of books (FamilyStack.tsx). Every rule is under .family-stack. */
+/* The Bookstack's pile of books (FamilyStack.tsx). Every rule is under .family-stack. */
 
 /*
- * The page fills the screen: the header, the pile (which scrolls inside itself), then the bar.
+ * The page fills the screen: the header and the filters (the rail), the pile (which scrolls inside
+ * itself), then the bar. On a phone on its side the rail moves to the left of the pile.
  * It is pinned to the viewport, so the page behind it has nothing to scroll; vertical drags only
  * drive the pile's own scroller, and neither it nor the page bounces (iOS would otherwise pull the
  * whole page, header and all, up and down at the ends of the pile).
@@ -24,7 +25,12 @@
   overscroll-behavior: none;
 }
 
-/* Drags on the header don't pan anything (taps still work); the book sheet's bar takes its own. */
+/* Drags on the header and filters don't pan anything (taps still work); the book sheet's bar takes its own. */
+.family-stack__rail {
+  flex: none;
+  touch-action: none;
+}
+
 .family-stack__header {
   touch-action: none;
 }
@@ -71,9 +77,60 @@
   font-size: var(--text-xl);
 }
 
-.family-stack__message,
-.family-stack__empty {
+.family-stack__message {
   margin: var(--space-4);
+}
+
+/* The filters: Family | Mine above All time | Year | Month, side by side on a wider screen. */
+.family-stack__filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4) var(--space-2);
+}
+
+@media (min-width: 40rem) {
+  .family-stack__filters {
+    flex-direction: row;
+  }
+
+  .family-stack__who {
+    flex: 2 1 0;
+  }
+
+  .family-stack__when {
+    flex: 3 1 0;
+  }
+}
+
+/* The pile's place: the pile itself, and the message over it when the view has no books. */
+.family-stack__stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.family-stack__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.family-stack__empty-card {
+  max-width: var(--content-max);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  text-align: center;
 }
 
 /*
@@ -83,4 +140,79 @@
 .family-stack__dock {
   flex: none;
   height: calc(var(--stack-bar-height) + env(safe-area-inset-bottom));
+  /* As the collapsed bar looks, for a view with no books (the sheet isn't shown then). */
+  border-top: var(--border-thin) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/*
+ * A phone on its side: the rail on the left (header, count, then the filters, All time | Year |
+ * Month one under another), the pile in the rest at full height, the bar under the pile only. It
+ * fits a 289px-tall view (Chrome on a phone, its toolbar showing); the rail scrolls on anything
+ * shorter (a bigger text size).
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .family-stack {
+    display: grid;
+    grid-template-columns: var(--stack-rail-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .family-stack__rail {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    min-height: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: var(--border-thin) solid var(--color-border);
+    touch-action: pan-y;
+  }
+
+  .family-stack__header {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-3) 0;
+    touch-action: pan-y;
+  }
+
+  /* The title and the count on one line under Back and the sound button. */
+  .family-stack__title {
+    order: 1;
+    flex-basis: 100%;
+    font-size: var(--text-md);
+  }
+
+  .family-stack__total {
+    font-size: var(--text-lg);
+  }
+
+  .family-stack__filters {
+    flex-direction: column;
+    padding: 0 var(--space-3) var(--space-1);
+  }
+
+  .family-stack__when {
+    flex-direction: column;
+    border-radius: var(--radius-xl);
+  }
+
+  .family-stack .segmented__option {
+    min-height: var(--segmented-height-compact);
+  }
+
+  .family-stack__stage,
+  .family-stack__message {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .family-stack__dock {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .family-stack .stack-sheet {
+    left: var(--stack-rail-width);
+  }
 }

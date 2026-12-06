@@ -21,21 +21,28 @@ import { useStackSlow } from '../../staircase/slowSetting';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } from '../../staircase/stackSeen';
 import { isExpanded, sheetBook, sheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
+import { FAMILY, STACK_WHENS, filterStack, stackCounts, stackPeriod, viewKey, type StackWho, type StackWhen } from '../../staircase/stackFilter';
 import { stackItems, stackListText, stackMarkers, type StackItem } from '../../staircase/stackItems';
 import { BIGGEST_BOOK } from '../../staircase/stackModel';
 import { eyeLineReach } from '../../staircase/stackProjection';
 import { fmt, strings } from '../../strings';
+import { Segmented } from '../../ui/Segmented';
 import { BackToHub } from '../BackToHub';
 import { BookDetailsSheet, BookSheetContent } from './BookDetailsSheet';
 import './familyStack.css';
 
 /**
- * #/staircase — the Family Staircase: every book anyone in the household has read (each reader's
- * first confirmed read of it) is a book on one pile, newest on top. The screen opens on the newest
+ * #/staircase — the Bookstack: every book anyone in the household has read (each reader's first
+ * confirmed read of it) is a book on one pile, newest on top. The screen opens on the newest
  * book; scrolling down goes back in time, past a dashed line where each month starts and flags at
  * book numbers 1, 10, 50, 100 and every 100. The bar at the bottom names the book in the middle,
  * and opens into a sheet about it (BookDetailsSheet.tsx): the family's own data first, then the
  * web's details. The sheet lies over the pile, so the pile never changes size.
+ *
+ * Two filters above the pile (stackFilter.ts): Family or Mine (the reader's own books), and All
+ * time, this Year or this Month. They start on Family, All time on every visit and are never
+ * stored. A filtered pile is numbered on its own (flags, the count, the sheet's "Book #N"); "since
+ * your last visit" always counts the whole household's pile, whatever the filters show.
  *
  * New books since the reader's last visit on this device (stackSeen.ts) fall onto the pile when
  * it opens (dropMotion.ts), with a thud and a tiny vibration unless "Stack sounds" is off (the
@@ -130,7 +137,8 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const pretendSlow = useStackSlow();
   const sounds = useStackSounds();
 
-  const items = useMemo(
+  // The household's whole pile (oldest first), then the view the filters pick from it.
+  const all = useMemo(
     () =>
       data
         ? stackItems(
@@ -143,10 +151,20 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
         : [],
     [data],
   );
+  // Mine needs someone signed in; the route always has a reader, but never show "Mine" without one.
+  const canMine = Boolean(reader.id);
+  const [whoChoice, setWho] = useState<'family' | 'mine'>('family');
+  const [when, setWhen] = useState<StackWhen>('all');
+  const who: StackWho = canMine && whoChoice === 'mine' ? reader.id : FAMILY;
+  const period = useMemo(() => stackPeriod(when, today), [when, today]);
+  const items = useMemo(() => filterStack(all, who, period, zone), [all, who, period, zone]);
+  const view = viewKey(who, period);
   const byKey = useMemo(() => new Map(items.map((item) => [item.key, item])), [items]);
   const markers = useMemo(() => stackMarkers(items, zone, { locale, first: t.stackFlagFirst, number: t.stackFlagNumber }), [items, zone]);
   const names = useMemo(() => new Map((data?.readers ?? []).map((r) => [r.id, r.display_name])), [data]);
-  const count = items.length;
+  // `count` is the whole household's pile (the seen count, the greeting); `shown` is the view's.
+  const { seen: count, shown: shownCount } = stackCounts(all, items);
+  const empty = shownCount === 0;
 
   // Since the last visit: decided once, when the pile first loads (reading only; the count is
   // written in effects). Books that fall start the pile where it was without them.
@@ -217,6 +235,19 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     sheetNow.current = next;
     setSheet(next);
   }, []);
+
+  // A view with no books: no book at the eye line, and the sheet closes (it isn't shown then).
+  const [wasEmpty, setWasEmpty] = useState(empty);
+  if (wasEmpty !== empty) {
+    setWasEmpty(empty);
+    if (empty) setSheet('collapsed');
+  }
+  useLayoutEffect(() => {
+    sheetNow.current = sheet;
+  }, [sheet]);
+  useLayoutEffect(() => {
+    if (empty) centre.current = null;
+  }, [empty]);
 
   const expanded = isExpanded(sheet);
   const shown = expanded && shownKey ? (byKey.get(shownKey) ?? null) : null;
@@ -289,89 +320,128 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     return () => resize.disconnect();
   }, [scroller, coverShapes]);
 
-  const label = count === 1 ? t.stackLabelOne : fmt(t.stackLabel, { count: count.toLocaleString(locale) });
+  const whose = who === FAMILY ? t.stackWhoFamily : t.stackWhoMine;
+  const during = when === 'year' ? t.stackWhenYear : when === 'month' ? t.stackWhenMonth : t.stackWhenAll;
+  const label =
+    shownCount === 0
+      ? fmt(t.stackLabelNone, { who: whose, when: during })
+      : fmt(shownCount === 1 ? t.stackLabelOne : t.stackLabel, { who: whose, when: during, count: shownCount.toLocaleString(locale) });
+  const totalText =
+    shownCount === 0 ? t.stackTotalNone : shownCount === 1 ? t.stackTotalOne : fmt(t.stackTotal, { count: shownCount.toLocaleString(locale) });
+  const whenLabels: Record<StackWhen, string> = { all: t.filterAllTime, year: t.filterYear, month: t.filterMonth };
 
   return (
     <main ref={page} className="page--kid family-stack">
-      <header className="family-stack__header">
-        <BackToHub />
-        <h1 className="family-stack__title">
-          <span>{t.title}</span>
-          {count > 0 && (
-            <span className="family-stack__total">{count === 1 ? t.stackTotalOne : fmt(t.stackTotal, { count: count.toLocaleString(locale) })}</span>
-          )}
-        </h1>
-        <button
-          type="button"
-          className="btn btn--quiet family-stack__sound"
-          aria-pressed={sounds}
-          aria-label={t.stackSounds}
-          title={sounds ? t.stackSoundsOnHint : t.stackSoundsOffHint}
-          onClick={() => writeStackSounds(!sounds)}
-        >
-          <span aria-hidden="true">{sounds ? '🔊' : '🔇'}</span>
-        </button>
-      </header>
+      <div className="family-stack__rail">
+        <header className="family-stack__header">
+          <BackToHub />
+          <h1 className="family-stack__title">
+            <span>{t.title}</span>
+            {data && <span className="family-stack__total">{totalText}</span>}
+          </h1>
+          <button
+            type="button"
+            className="btn btn--quiet family-stack__sound"
+            aria-pressed={sounds}
+            aria-label={t.stackSounds}
+            title={sounds ? t.stackSoundsOnHint : t.stackSoundsOffHint}
+            onClick={() => writeStackSounds(!sounds)}
+          >
+            <span aria-hidden="true">{sounds ? '🔊' : '🔇'}</span>
+          </button>
+        </header>
+        {data && (
+          <div className="family-stack__filters">
+            {canMine && (
+              <Segmented
+                className="family-stack__who"
+                label={t.filterWhoLabel}
+                options={[
+                  { value: 'family', label: t.filterFamily },
+                  { value: 'mine', label: t.filterMine },
+                ]}
+                value={whoChoice}
+                onChange={setWho}
+              />
+            )}
+            <Segmented
+              className="family-stack__when"
+              label={t.filterWhenLabel}
+              options={STACK_WHENS.map((value) => ({ value, label: whenLabels[value] }))}
+              value={when}
+              onChange={setWhen}
+            />
+          </div>
+        )}
+      </div>
       <p className="visually-hidden" role="status" aria-live="polite">
         {announce}
       </p>
 
       {loading || !data ? (
         <p className="muted family-stack__message">{strings.common.loading}</p>
-      ) : count === 0 ? (
-        <div className="empty-state family-stack__empty">
-          <p className="kid-emoji" aria-hidden="true">
-            📚
-          </p>
-          <p className="kid-lead">{t.stackEmpty}</p>
-        </div>
       ) : (
         <>
-          <CanvasStack
-            items={items}
-            markers={markers}
-            seed={reader.household_id}
-            label={label}
-            onCentre={onCentre}
-            onScroller={setScroller}
-            paused={sheet === 'full'}
-            covers={covers}
-            reportCovers
-            coverShapes={coverShapes}
-            gap={gap}
-            sky={sky}
-            ground={ground}
-            clouds={clouds}
-            foreground={foreground}
-            decor={decor}
-            pretendSlow={pretendSlow}
-            drop={greeted?.drop ?? null}
-            liveDrops
-            onLanding={landed}
-            onDropEnd={onDropEnd}
-          />
-          <div ref={dock} className="family-stack__dock" aria-hidden="true" />
-          <BookDetailsSheet
-            state={sheet}
-            heights={heights}
-            onChange={changeSheet}
-            barAvatar={barAvatar}
-            barTitle={barTitle}
-            label={fmt(t.sheetLabel, { title: shown?.title ?? '' })}
-          >
-            {shown && family && (
-              <BookSheetContent
-                key={shown.key}
-                item={shown}
-                book={data.books.get(shown.isbn)}
-                family={family}
-                status={status}
-                retry={retry}
-                zone={zone}
-                today={today}
-              />
+          <div className="family-stack__stage">
+            <CanvasStack
+              items={items}
+              view={view}
+              markers={markers}
+              seed={reader.household_id}
+              label={label}
+              onCentre={onCentre}
+              onScroller={setScroller}
+              paused={sheet === 'full'}
+              covers={covers}
+              reportCovers
+              coverShapes={coverShapes}
+              gap={gap}
+              sky={sky}
+              ground={ground}
+              clouds={clouds}
+              foreground={foreground}
+              decor={decor}
+              pretendSlow={pretendSlow}
+              drop={greeted?.drop ?? null}
+              liveDrops
+              onLanding={landed}
+              onDropEnd={onDropEnd}
+            />
+            {empty && (
+              <div className="family-stack__empty">
+                <div className="family-stack__empty-card">
+                  <p className="kid-emoji" aria-hidden="true">
+                    📚
+                  </p>
+                  <p className="kid-lead">{t.stackEmpty}</p>
+                </div>
+              </div>
             )}
-          </BookDetailsSheet>
+          </div>
+          <div ref={dock} className="family-stack__dock" aria-hidden="true" />
+          {!empty && (
+            <BookDetailsSheet
+              state={sheet}
+              heights={heights}
+              onChange={changeSheet}
+              barAvatar={barAvatar}
+              barTitle={barTitle}
+              label={fmt(t.sheetLabel, { title: shown?.title ?? '' })}
+            >
+              {shown && family && (
+                <BookSheetContent
+                  key={shown.key}
+                  item={shown}
+                  book={data.books.get(shown.isbn)}
+                  family={family}
+                  status={status}
+                  retry={retry}
+                  zone={zone}
+                  today={today}
+                />
+              )}
+            </BookDetailsSheet>
+          )}
           <ol className="visually-hidden" aria-label={t.stackListLabel}>
             {[...items].reverse().map((item) => (
               <li key={item.key}>{stackListText(item, names.get(item.readerId) ?? t.someone, zone, { locale, template: t.stackListItem })}</li>
