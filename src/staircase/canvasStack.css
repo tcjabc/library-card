@@ -74,3 +74,8 @@
   box-shadow: var(--shadow-card);
   pointer-events: none;
 }
+
+/* Put away (the Bookstack's overview shows instead): still laid out, so its size is kept, but unseen and untouchable. */
+.canvas-stack--away {
+  visibility: hidden;
+}

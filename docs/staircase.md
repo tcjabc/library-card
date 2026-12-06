@@ -3,6 +3,7 @@
 The hub's **Bookstack** tile opens `#/staircase`: one pile of books for the whole household,
 newest on top. The screen opens on the newest book; scrolling down goes back in time. Two filters above the pile
 show the whole family's books or the reader's own, of all time, this year or this month (see "Filters" below).
+"All stacks" in the header shows every reader's stack side by side instead (see "Overview" below).
 
 "Bookstack" is the name people see (1.30.0; it was the Family Staircase). The route, the code (`src/staircase`,
 `FamilyStack.tsx`, `CanvasStack.tsx`), the CSS classes and the storage keys keep their old names. The old zig-zag
@@ -12,7 +13,8 @@ Code: `src/screens/journeys/FamilyStack.tsx` (the screen, loaded on its own), `s
 (the canvas renderer, shared with the developer tools' pretend piles at `#/dev/stack`) and the pure helpers in
 `src/staircase/stackItems.ts` (unit-tested). The bar under the pile opens the book sheet
 (`src/screens/journeys/BookDetailsSheet.tsx`; see "The book sheet" below). The filters are `src/staircase/stackFilter.ts`
-(pure, unit-tested) and `src/ui/Segmented.tsx`. The old zig-zag staircase is still at `#/staircase/old`, linked from
+(pure, unit-tested) and `src/ui/Segmented.tsx`; the overview is `src/staircase/compareStacks.ts` (pure,
+unit-tested) and `src/staircase/StackOverview.tsx`. The old zig-zag staircase is still at `#/staircase/old`, linked from
 Developer tools, until it's retired.
 
 ## What's on the pile
@@ -37,6 +39,8 @@ Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts
 - **Family | Mine**: the whole household's books, or only the signed-in reader's own (their first confirmed read
   of each book; a child's or a grown-up's). A book a brother read first is still on Mine for its reader. The route
   always has a reader signed in; without one the row would be hidden and the pile would show the family.
+  Another reader's stack opened from the overview adds their name as a third choice (Family | Mine | Bo), on
+  until Family or Mine is pressed.
 - **All time | Year | Month**: every book, or the books read this calendar year or this calendar month. A book's
   time is its `first_read_at` (when the child read it, not when a grown-up confirmed it) **in the household's
   time zone**, and "this year" and "this month" come from today's date in that zone or the pretend date (the same
@@ -66,9 +70,60 @@ Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts
   goes back to collapsed.
 - **Layout**: portrait has the two rows (48 px choices, `--segmented-height`, a little under the 56 px kid target
   so the pile keeps its room) under the header, side by side from 40rem wide. A phone on its side
-  (`(orientation: landscape) and (max-height: 30rem)`) has a rail on the left (`--stack-rail-width`, 13rem: the
+  (`(orientation: landscape) and (max-height: 30rem)`) has a rail on the left (`--stack-rail-width`, 15rem: the
   header, the count and both rows, All time | Year | Month one under another, 44 px choices), the pile in the rest
   at full height and the bar under the pile only. The rail scrolls if the screen is too short for it.
+
+## Overview
+
+"All stacks" in the header (1.31.0) swaps the pile for an overview of every stack side by side; "Back to stack"
+(the same button) swaps back. It is a mode of the same screen: no route of its own, never stored, and it starts
+off on every visit. Header Back still leaves the screen from either mode. Phase 2 of the compare work, step 1 of 4.
+
+- **The stacks, in order** (`compareStacks.ts`): the family's, then the signed-in reader's (labelled "Me", its
+  name on the brand-coloured pill), then everyone else in their usual order (`listReaders`: by name), grown-ups
+  included. Only listed readers get a stack: readers can't be archived, and a deleted reader's reads are deleted
+  with them; reads of a reader who isn't listed still count in the family's stack. A reader with no books in the
+  period has a stack too, a flat base, so the row keeps its shape.
+- **One period for all**: the All time | Year | Month row stays and works (this year, this month); the Family |
+  Mine row is hidden. Each stack is exactly the 3D view's filter for the same WHO and WHEN (`viewItems`, which is
+  `filterStack`), so its books and their numbers agree with the pile it opens.
+- **Relative heights** (`overviewSlabs`): the tallest stack in the view gets one slab per book up to
+  `OVERVIEW_MAX_SLABS` (40), the others in proportion, and any stack with books at least one slab, so it always
+  stands above a flat base. One slab thickness for every stack (`slabSize`), so heights compare; the tallest
+  fits the area, and a short pile's slabs are at most a fifth of the book width (a few books, not a tower). Books
+  are 78% of their column's width, at most `--stack-overview-book-max` (5.5rem), so wide columns don't draw planks. The
+  slabs show books spread evenly over the stack, oldest at the bottom (`slabPicks`). No counts are drawn; each
+  stack's button tells screen readers ("Family, 72 books, tap to open"; "Me, Pip, 29 books, tap to open").
+- **Drawing** (`StackOverview.tsx`): flat 2D, one small canvas per stack, drawn before the first paint and again
+  on a resize or a light/dark change; nothing moves (reduced motion needs nothing). Each book is a spine in its
+  ISBN's colour (`spineHue`, the pile's `--book-spine-*` tokens) or, with "Covers on the stack", the colour this
+  device already took from its cover (the colour cache, read once per opening), with the reader's band
+  (`--reader-N`) and a shade line under it. Each lies a little off-centre, narrower or tilted (`slabLook`,
+  seeded by the household and the book's key with `mixedHash`, so it is the same every time). No covers, no
+  images, no pixel reads. The sky and the meadow behind them are the pile's own colours (`--stack-sky-*`,
+  `--stack-horizon`, `--stack-ground*`) as a CSS gradient; the names sit on pills on the meadow.
+- **Layout**: the overview covers the pile's place and the bar's (the bar and the book sheet are hidden while it
+  shows). Each stack's column is at least `--stack-overview-column` (3.75rem: about six fit a phone) and the row
+  scrolls sideways (native `overflow-x`) when they don't all fit; the meadow under them is
+  `--stack-overview-ground`. A phone on its side keeps the rail on the left; the overview fills the rest. The
+  header stays one row on a 360px phone: the mode button's words take two short lines (`--line-height-tight`)
+  and the title and count are a size smaller below 24rem wide, so the pile's height doesn't change.
+- **Opening a stack**: each stack is a button (the whole column: at least 60 px wide and most of the height).
+  Tapping one opens its pile in the 3D view: WHO becomes that reader (or Family), WHEN stays, and the pile opens
+  afresh by the usual rule (each opening is a view of its own, even on the stack it was showing) with no drop
+  and no thud. The keyboard focus moves to the pile.
+- **The 3D pile while the overview shows** stays mounted, never remounted with a key: `CanvasStack`'s `away`
+  hides it (`visibility: hidden`, so it keeps its size, its camera, the covers and spine labels it has, and its
+  slow-device steps), takes it out of the tab order and the accessibility tree, and draws nothing (as `paused`).
+  A drop or highlight in progress ends where it is (`onDropEnd`, which records the household's count as seen),
+  and new books while away are added where they belong, never dropped. "Back to stack" shows it as it was.
+  "Since your last visit" is untouched: the seen count is always the household's, and leaving the screen from
+  the overview records it as from the pile.
+- **An empty period or household**: the stacks are flat bases and the card says "No books here yet. Read one!".
+- **Next** (not built yet): swiping between stacks at the same book number (`viewStart` with a book index),
+  stepping the period back through years and months (`stackPeriod`'s `back`), then pinching between the pile
+  and the overview.
 
 ## Where the pile sits
 

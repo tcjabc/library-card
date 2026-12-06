@@ -51,6 +51,7 @@
 .family-stack__header > .back-link {
   align-self: center;
   flex: none;
+  padding: 0 var(--space-2);
 }
 
 .family-stack__title {
@@ -63,11 +64,25 @@
   font-size: var(--text-lg);
 }
 
-/* Sounds on or off: a square tap target at the end of the header row. */
+/*
+ * "All stacks" / "Back to stack", then sounds on or off (a square tap target) at the end of the
+ * header row. The mode button's words take two short lines if they must, so the header stays one
+ * row (and the pile keeps its height) on a 360px-wide phone.
+ */
+.family-stack__mode {
+  flex: none;
+  max-width: calc(var(--tap-target) + var(--space-3));
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  color: var(--color-brand);
+  font-size: var(--text-sm);
+  line-height: var(--line-height-tight);
+  text-align: center;
+}
+
 .family-stack__sound {
   flex: none;
   width: var(--tap-target);
-  margin-left: auto;
   padding: 0;
   font-size: var(--text-xl);
 }
@@ -75,6 +90,21 @@
 .family-stack__total {
   color: var(--color-brand);
   font-size: var(--text-xl);
+}
+
+/* A narrow phone: the title and the count a size smaller, so they fit beside the mode button. */
+@media (max-width: 24rem) {
+  .family-stack__header {
+    gap: var(--space-1);
+  }
+
+  .family-stack__title {
+    font-size: var(--text-md);
+  }
+
+  .family-stack__total {
+    font-size: var(--text-lg);
+  }
 }
 
 .family-stack__message {
@@ -133,6 +163,11 @@
   text-align: center;
 }
 
+/* The overview (staircase/StackOverview.tsx) covers the pile and the bar's place under it. */
+.family-stack__stage > .stack-overview {
+  bottom: calc(-1 * (var(--stack-bar-height) + env(safe-area-inset-bottom)));
+}
+
 /*
  * The bar's place under the pile. The bar itself is the book sheet's (bookDetailsSheet.css),
  * which lies over the page, so the pile keeps this size whether the sheet is open or not.
@@ -170,10 +205,16 @@
     touch-action: pan-y;
   }
 
+  /* Back, the mode button and the sound button on one row (the rail is 15rem wide). */
   .family-stack__header {
     flex-wrap: wrap;
+    gap: 0 var(--space-1);
     padding: var(--space-2) var(--space-3) 0;
     touch-action: pan-y;
+  }
+
+  .family-stack__header > .back-link {
+    padding: 0 var(--space-1);
   }
 
   /* The title and the count on one line under Back and the sound button. */

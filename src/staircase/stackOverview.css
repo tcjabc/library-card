@@ -1,0 +1,126 @@
+/* The Bookstack's overview (StackOverview.tsx). Every rule is under .stack-overview. */
+
+/*
+ * It lies over the pile's place (the 3D pile stays under it, put away). Under the stacks the
+ * meadow runs on into the safe area; the row of stacks scrolls sideways when they don't all fit.
+ */
+.stack-overview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--stack-ground);
+}
+
+/* The sky down to the horizon, then the meadow the names sit on (fixed while the row scrolls). */
+.stack-overview__row {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  background: linear-gradient(
+    to bottom,
+    var(--stack-sky-high) 0,
+    var(--stack-sky-low) calc(100% - var(--stack-overview-ground) - var(--space-4)),
+    var(--stack-horizon) calc(100% - var(--stack-overview-ground) - var(--space-2)),
+    var(--stack-ground-far) calc(100% - var(--stack-overview-ground) - var(--space-2)),
+    var(--stack-ground) 100%
+  );
+}
+
+.stack-overview__item {
+  display: flex;
+  flex: 1 0 var(--stack-overview-column);
+}
+
+/* A whole column is the stack's button: its pile and its name. */
+.stack-overview__stack {
+  appearance: none;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: var(--tap-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stack-overview__stack:focus-visible {
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--border-thick));
+}
+
+/* Full width in the button (explicitly: Chrome 103 doesn't stretch a button's flex items). */
+.stack-overview__pile {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+.stack-overview__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stack-overview__name {
+  display: flex;
+  flex: none;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: center;
+  height: var(--stack-overview-ground);
+  padding: 0 var(--space-1);
+}
+
+/* The name on a pill (readable on the meadow in both themes), with the reader's colour. */
+.stack-overview__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-card);
+}
+
+.stack-overview__stack--me .stack-overview__tag {
+  background: var(--color-chip-active);
+  color: var(--color-on-chip-active);
+}
+
+.stack-overview__dot {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 var(--border-thin) var(--color-surface);
+}
+
+.stack-overview__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

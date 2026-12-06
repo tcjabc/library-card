@@ -172,12 +172,13 @@ export const en = {
     stackTotalNone: '0 books',
     /** A view with no books (the household's first visit, or a filter with nothing in it). */
     stackEmpty: 'No books here yet. Read one!',
-    /** The pile's label: {who} is stackWhoFamily or stackWhoMine, {when} one of stackWhen*. */
+    /** The pile's label: {who} is stackWhoFamily, stackWhoMine or stackWhoReader, {when} one of stackWhen*. */
     stackLabel: '{who} of {count} books{when}, newest on top. The arrow keys move one book up or down.',
     stackLabelOne: '{who} with one book{when}. Read more to make it grow!',
     stackLabelNone: '{who}{when} has no books yet.',
     stackWhoFamily: 'Your family’s pile',
     stackWhoMine: 'Your own pile',
+    stackWhoReader: '{name}’s pile',
     stackWhenAll: '',
     stackWhenYear: ' from this year',
     stackWhenMonth: ' from this month',
@@ -191,6 +192,21 @@ export const en = {
     filterAllTime: 'All time',
     filterYear: 'Year',
     filterMonth: 'Month',
+    // The overview: every stack side by side (the header's button switches to it and back).
+    overviewOpen: 'All stacks',
+    overviewOpenLabel: 'All stacks, side by side',
+    overviewClose: 'Back to stack',
+    overviewCloseLabel: 'Back to the stack',
+    /** The overview's name for screen readers; {when} is one of stackWhen*. */
+    overviewLabel: 'Everyone’s stacks{when}, side by side',
+    overviewFamily: 'Family',
+    overviewMe: 'Me',
+    /** A stack's button: {name} is overviewFamily, overviewMeNamed or a reader's name; {count} one of overviewCount*. */
+    overviewStack: '{name}, {count}, tap to open',
+    overviewMeNamed: 'Me, {name}',
+    overviewCountNone: 'no books',
+    overviewCountOne: '1 book',
+    overviewCountMany: '{count} books',
     stackUntitled: 'A book',
     stackNoAvatar: '📖',
     stackFlagFirst: 'First book!',

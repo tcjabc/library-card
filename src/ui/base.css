@@ -792,7 +792,11 @@ img {
   color: var(--color-text);
   font: inherit;
   font-weight: var(--weight-bold);
-  line-height: 1.1;
+  line-height: var(--line-height-tight);
+  /* One line: a long choice (a reader's name) ends in an ellipsis rather than spilling out. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 

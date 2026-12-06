@@ -21,10 +21,12 @@ import { useStackSlow } from '../../staircase/slowSetting';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } from '../../staircase/stackSeen';
 import { isExpanded, sheetBook, sheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
-import { FAMILY, STACK_WHENS, filterStack, stackCounts, stackPeriod, viewKey, type StackWho, type StackWhen } from '../../staircase/stackFilter';
+import { compareStacks, viewItems } from '../../staircase/compareStacks';
+import { FAMILY, STACK_WHENS, stackCounts, stackPeriod, viewKey, type StackWho, type StackWhen } from '../../staircase/stackFilter';
 import { stackItems, stackListText, stackMarkers, type StackItem } from '../../staircase/stackItems';
 import { BIGGEST_BOOK } from '../../staircase/stackModel';
 import { eyeLineReach } from '../../staircase/stackProjection';
+import StackOverview, { type OverviewStack } from '../../staircase/StackOverview';
 import { fmt, strings } from '../../strings';
 import { Segmented } from '../../ui/Segmented';
 import { BackToHub } from '../BackToHub';
@@ -43,6 +45,12 @@ import './familyStack.css';
  * time, this Year or this Month. They start on Family, All time on every visit and are never
  * stored. A filtered pile is numbered on its own (flags, the count, the sheet's "Book #N"); "since
  * your last visit" always counts the whole household's pile, whatever the filters show.
+ *
+ * "All stacks" in the header shows the overview instead of the pile (StackOverview.tsx): every
+ * stack side by side for the same All time | Year | Month, the family's, the reader's own ("Me")
+ * and everyone else's. Tapping one opens it here (another reader's adds their name to the Family |
+ * Mine row). Meanwhile the pile stays mounted but put away (CanvasStack's `away`): no drawing, a
+ * drop in progress ends where it is, nothing falls; it is never remounted. Not stored either.
  *
  * New books since the reader's last visit on this device (stackSeen.ts) fall onto the pile when
  * it opens (dropMotion.ts), with a thud and a tiny vibration unless "Stack sounds" is off (the
@@ -153,15 +161,33 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   );
   // Mine needs someone signed in; the route always has a reader, but never show "Mine" without one.
   const canMine = Boolean(reader.id);
-  const [whoChoice, setWho] = useState<'family' | 'mine'>('family');
+  // Whose pile: the family's or one reader's (the reader's own, or another's from the overview).
+  const [chosen, setChosen] = useState<StackWho>(FAMILY);
   const [when, setWhen] = useState<StackWhen>('all');
-  const who: StackWho = canMine && whoChoice === 'mine' ? reader.id : FAMILY;
+  const who: StackWho = chosen === FAMILY || (chosen === reader.id && !canMine) ? FAMILY : chosen;
+  const whoChoice: 'family' | 'mine' | 'other' = who === FAMILY ? 'family' : who === reader.id ? 'mine' : 'other';
   const period = useMemo(() => stackPeriod(when, today), [when, today]);
-  const items = useMemo(() => filterStack(all, who, period, zone), [all, who, period, zone]);
-  const view = viewKey(who, period);
+  const items = useMemo(() => viewItems(all, who, period, zone), [all, who, period, zone]);
+  // The overview instead of the pile, and how many times a stack was opened from it: each opening
+  // is a view of its own, so the pile opens afresh even on the stack it was showing.
+  const [overview, setOverview] = useState(false);
+  const [opened, setOpened] = useState(0);
+  const view = `${viewKey(who, period)}|${opened}`;
   const byKey = useMemo(() => new Map(items.map((item) => [item.key, item])), [items]);
   const markers = useMemo(() => stackMarkers(items, zone, { locale, first: t.stackFlagFirst, number: t.stackFlagNumber }), [items, zone]);
   const names = useMemo(() => new Map((data?.readers ?? []).map((r) => [r.id, r.display_name])), [data]);
+  // The overview's stacks for the period (worked out only while it shows).
+  const stacks = useMemo<OverviewStack[]>(() => {
+    if (!overview || !data) return [];
+    const count = (n: number) =>
+      n === 0 ? t.overviewCountNone : n === 1 ? t.overviewCountOne : fmt(t.overviewCountMany, { count: n.toLocaleString(locale) });
+    return compareStacks(all, data.readers, canMine ? reader.id : null, period, zone).map((stack) => {
+      const own = names.get(stack.who) ?? t.someone;
+      const name = stack.who === FAMILY ? t.overviewFamily : stack.me ? t.overviewMe : own;
+      const spoken = stack.me ? fmt(t.overviewMeNamed, { name: own }) : name;
+      return { ...stack, name, label: fmt(t.overviewStack, { name: spoken, count: count(stack.items.length) }) };
+    });
+  }, [overview, data, all, canMine, reader.id, period, zone, names]);
   // `count` is the whole household's pile (the seen count, the greeting); `shown` is the view's.
   const { seen: count, shown: shownCount } = stackCounts(all, items);
   const empty = shownCount === 0;
@@ -234,6 +260,20 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     if (!isExpanded(sheetNow.current) && isExpanded(next)) setShownKey(centre.current?.key ?? null);
     sheetNow.current = next;
     setSheet(next);
+  }, []);
+
+  // The overview: the sheet closes as it opens (it isn't shown over the overview).
+  const showOverview = useCallback(() => {
+    changeSheet('collapsed');
+    setOverview(true);
+  }, [changeSheet]);
+  // A stack tapped: its pile, opened afresh in the same period, with the keyboard focus on it.
+  const focusPile = useRef(false);
+  const openStack = useCallback((next: StackWho) => {
+    setChosen(next);
+    setOpened((n) => n + 1);
+    setOverview(false);
+    focusPile.current = true;
   }, []);
 
   // A view with no books: no book at the eye line, and the sheet closes (it isn't shown then).
@@ -320,7 +360,14 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     return () => resize.disconnect();
   }, [scroller, coverShapes]);
 
-  const whose = who === FAMILY ? t.stackWhoFamily : t.stackWhoMine;
+  useEffect(() => {
+    if (overview || !focusPile.current) return;
+    focusPile.current = false;
+    scroller?.focus({ preventScroll: true });
+  }, [overview, scroller]);
+
+  const otherName = whoChoice === 'other' ? (names.get(who) ?? t.someone) : '';
+  const whose = who === FAMILY ? t.stackWhoFamily : whoChoice === 'mine' ? t.stackWhoMine : fmt(t.stackWhoReader, { name: otherName });
   const during = when === 'year' ? t.stackWhenYear : when === 'month' ? t.stackWhenMonth : t.stackWhenAll;
   const label =
     shownCount === 0
@@ -337,8 +384,18 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
           <BackToHub />
           <h1 className="family-stack__title">
             <span>{t.title}</span>
-            {data && <span className="family-stack__total">{totalText}</span>}
+            {data && !overview && <span className="family-stack__total">{totalText}</span>}
           </h1>
+          {data && (
+            <button
+              type="button"
+              className="btn family-stack__mode"
+              aria-label={overview ? t.overviewCloseLabel : t.overviewOpenLabel}
+              onClick={overview ? () => setOverview(false) : showOverview}
+            >
+              {overview ? t.overviewClose : t.overviewOpen}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn--quiet family-stack__sound"
@@ -352,16 +409,17 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
         </header>
         {data && (
           <div className="family-stack__filters">
-            {canMine && (
+            {canMine && !overview && (
               <Segmented
                 className="family-stack__who"
                 label={t.filterWhoLabel}
                 options={[
                   { value: 'family', label: t.filterFamily },
                   { value: 'mine', label: t.filterMine },
+                  ...(whoChoice === 'other' ? [{ value: 'other' as const, label: otherName }] : []),
                 ]}
                 value={whoChoice}
-                onChange={setWho}
+                onChange={(next) => setChosen(next === 'mine' ? reader.id : FAMILY)}
               />
             )}
             <Segmented
@@ -392,6 +450,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               onCentre={onCentre}
               onScroller={setScroller}
               paused={sheet === 'full'}
+              away={overview}
               covers={covers}
               reportCovers
               coverShapes={coverShapes}
@@ -407,7 +466,16 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               onLanding={landed}
               onDropEnd={onDropEnd}
             />
-            {empty && (
+            {overview && (
+              <StackOverview
+                stacks={stacks}
+                seed={reader.household_id}
+                covers={covers}
+                label={fmt(t.overviewLabel, { when: during })}
+                onOpen={openStack}
+              />
+            )}
+            {(overview ? stacks[0]?.items.length === 0 : empty) && (
               <div className="family-stack__empty">
                 <div className="family-stack__empty-card">
                   <p className="kid-emoji" aria-hidden="true">
@@ -419,7 +487,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
             )}
           </div>
           <div ref={dock} className="family-stack__dock" aria-hidden="true" />
-          {!empty && (
+          {!empty && !overview && (
             <BookDetailsSheet
               state={sheet}
               heights={heights}
@@ -442,7 +510,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               )}
             </BookDetailsSheet>
           )}
-          <ol className="visually-hidden" aria-label={t.stackListLabel}>
+          <ol className="visually-hidden" aria-label={t.stackListLabel} hidden={overview}>
             {[...items].reverse().map((item) => (
               <li key={item.key}>{stackListText(item, names.get(item.readerId) ?? t.someone, zone, { locale, template: t.stackListItem })}</li>
             ))}

@@ -321,6 +321,13 @@ export interface CanvasStackProps {
   label: string;
   /** Draw nothing while true (something covers the pile); catch up when it's false again. */
   paused?: boolean;
+  /**
+   * Put away while true (the Bookstack's overview shows instead): hidden (still laid out, so its
+   * size, camera, caches and slow-device steps are kept), out of the tab order and the screen
+   * reader's view, drawing nothing as when paused, and a drop or highlight in progress ends where
+   * it is (onDropEnd), so nothing lands unseen. Its books can still change meanwhile.
+   */
+  away?: boolean;
   /** The books' real covers (each item's `cover`): their colour on the spines, their picture on the top faces up close. */
   covers?: boolean;
   /** Developer tools' Cover diagnostics describe this pile (the Family Staircase's): coverDiagnostics.ts. */
@@ -1161,6 +1168,7 @@ function CanvasStack({
   measureRaster = false,
   label,
   paused = false,
+  away = false,
   covers = false,
   reportCovers = false,
   coverShapes = false,
@@ -1312,7 +1320,7 @@ function CanvasStack({
     measureRaster,
     onDraw,
     drop,
-    liveDrops,
+    liveDrops: liveDrops && !away,
     openAt,
     onLanding,
     onDropEnd,
@@ -1341,7 +1349,8 @@ function CanvasStack({
       measureRaster,
       onDraw,
       drop,
-      liveDrops,
+      // Put away: new books are added where they belong, never dropped unseen.
+      liveDrops: liveDrops && !away,
       openAt,
       onLanding,
       onDropEnd,
@@ -1986,13 +1995,14 @@ function CanvasStack({
     };
   }, [applyScale, draw, theme]);
 
-  // Paused (covered by the book sheet): no frames at all; on resuming, catch up with whatever
-  // changed meanwhile (new books, a resize), easing as usual.
+  // Paused (covered by the book sheet) or put away: no frames at all; on resuming, catch up with
+  // whatever changed meanwhile (new books, a resize), easing as usual.
+  const still = paused || away;
   useLayoutEffect(() => {
     const c = cam.current;
-    if (c.paused === paused) return;
-    c.paused = paused;
-    if (paused) {
+    if (c.paused === still) return;
+    c.paused = still;
+    if (still) {
       cancelAnimationFrame(c.raf);
       c.raf = 0;
       c.last = 0;
@@ -2002,7 +2012,20 @@ function CanvasStack({
       c.missed = false;
       run();
     }
-  }, [paused, run]);
+  }, [still, run]);
+
+  // Put away: a drop or highlight stops where it is (the books keep their places, the screen
+  // records the pile as seen) rather than landing, with its thuds, while nobody can see it.
+  useLayoutEffect(() => {
+    if (!away) return;
+    const c = cam.current;
+    if (c.drop === null && c.highlight === null) return;
+    cancelAnimationFrame(c.dropRaf);
+    c.dropRaf = 0;
+    c.drop = null;
+    c.highlight = null;
+    scene.current.onDropEnd?.();
+  }, [away]);
 
   // Developer tools' Cover diagnostics: this pile's covers on demand while it's open, its last
   // report kept as it closes (this cleanup runs before the loader's below is disposed).
@@ -2411,7 +2434,7 @@ function CanvasStack({
   );
 
   return (
-    <div className="canvas-stack">
+    <div className={away ? 'canvas-stack canvas-stack--away' : 'canvas-stack'} aria-hidden={away || undefined}>
       <div
         ref={setScroller}
         className="book-stack canvas-stack__scroller"

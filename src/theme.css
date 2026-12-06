@@ -362,6 +362,8 @@
   --weight-regular: 400;
   --weight-bold: 700;
   --line-height: 1.45;
+  /* Short labels that may take two lines inside a tap target (the Bookstack's "All stacks"), and Segmented choices. */
+  --line-height-tight: 1.1;
 
   /* Spacing (4px scale) */
   --space-1: 0.25rem;
@@ -465,6 +467,13 @@
   /* The Bookstack on a phone on its side: the rail beside the pile (header, count, filters), wide
      enough for the title and the count on one line, so the rail fits a 289px-tall Chrome view. */
   --stack-rail-width: 15rem;
+  /* The Bookstack's overview (staircase/StackOverview.tsx): each stack's column is at least this
+     wide (about six fit a phone; more scroll sideways), its books at most --stack-overview-book-max
+     wide, and the meadow under the stacks holds
+     their names. Its sky and ground are the pile's own --stack-* colours. */
+  --stack-overview-column: 3.75rem;
+  --stack-overview-book-max: 5.5rem;
+  --stack-overview-ground: 3.25rem;
 
   /* Motion */
   --duration-fast: 120ms;
