@@ -3,7 +3,8 @@
 The hub's **Bookstack** tile opens `#/staircase`: one pile of books for the whole household,
 newest on top. The screen opens on the newest book; scrolling down goes back in time. Two filters above the pile
 show the whole family's books or the reader's own, of all time, this year or this month (see "Filters" below).
-"All stacks" in the header shows every reader's stack side by side instead (see "Overview" below).
+"All stacks" in the header shows every reader's stack side by side instead (see "Overview" below), and a sideways
+swipe on the pile goes to the next or previous stack at the same book number (see "Swipe between stacks" below).
 
 "Bookstack" is the name people see (1.30.0; it was the Family Staircase). The route, the code (`src/staircase`,
 `FamilyStack.tsx`, `CanvasStack.tsx`), the CSS classes and the storage keys keep their old names. The old zig-zag
@@ -14,7 +15,8 @@ Code: `src/screens/journeys/FamilyStack.tsx` (the screen, loaded on its own), `s
 `src/staircase/stackItems.ts` (unit-tested). The bar under the pile opens the book sheet
 (`src/screens/journeys/BookDetailsSheet.tsx`; see "The book sheet" below). The filters are `src/staircase/stackFilter.ts`
 (pure, unit-tested) and `src/ui/Segmented.tsx`; the overview is `src/staircase/compareStacks.ts` (pure,
-unit-tested) and `src/staircase/StackOverview.tsx`. The old zig-zag staircase is still at `#/staircase/old`, linked from
+unit-tested) and `src/staircase/StackOverview.tsx`; the swipe between stacks is `src/staircase/stackSwipe.ts`
+(pure, unit-tested). The old zig-zag staircase is still at `#/staircase/old`, linked from
 Developer tools, until it's retired.
 
 ## What's on the pile
@@ -121,9 +123,47 @@ off on every visit. Header Back still leaves the screen from either mode. Phase 
   "Since your last visit" is untouched: the seen count is always the household's, and leaving the screen from
   the overview records it as from the pile.
 - **An empty period or household**: the stacks are flat bases and the card says "No books here yet. Read one!".
-- **Next** (not built yet): swiping between stacks at the same book number (`viewStart` with a book index),
-  stepping the period back through years and months (`stackPeriod`'s `back`), then pinching between the pile
-  and the overview.
+- **Next** (not built yet): stepping the period back through years and months (`stackPeriod`'s `back`), then
+  pinching between the pile and the overview. Swiping between stacks is built (1.32.0; below).
+
+## Swipe between stacks
+
+In the 3D view (1.32.0), `src/staircase/stackSwipe.ts` (pure, unit-tested) and `FamilyStack.tsx`:
+
+- **Order**: the overview's (`compareStacks.stackOrder`): Family, then Me (the signed-in reader), then the other
+  readers by name. No wrapping: past the first or the last stack nothing happens, and that end's button is
+  disabled.
+- **Direction**: one constant, `SWIPE_LEFT_STEP` (+1: a swipe to the left is the next stack, as a page turns; a
+  swipe to the right the previous one). Flip it to -1 to turn every direction round: the arrow keys follow it
+  (→ does what a swipe to the left does) and so do the ‹ › buttons (‹ does what ← does).
+- **Same book number**: the book at the eye line (the one the bar names) has a number in its view (the flag
+  number, oldest = 1). The next stack opens on the book with that number, or on its newest book if it has
+  fewer: book 60 of a 72-book stack lands on book 32 of a 32-book stack (`sameBookStart`). It works on book
+  indexes (number - 1), never on scroll offsets, which count from the newest book. The index goes to
+  `CanvasStack`'s `viewStart` for that view only (any other change of view opens by the usual rule). The
+  number is kept through a stack with no books in the period, so the swipe after it carries on from it; a
+  clamped landing becomes the new number.
+- **The view-change path**: a swipe changes WHO only, so it's another view (`viewKey`): no remount, no drop,
+  no thud, no replay, and the seen count stays the household's. WHEN stays as it is. The WHO row follows:
+  Family, Mine, or the other reader's name as the third choice, as when a stack is opened from the overview.
+- **An empty stack** in the period shows the empty card ("Bo has no books here yet." for another reader; the
+  usual one for Family and Mine), and swiping carries on.
+- **Gestures**: Pointer Events on the pile's area (`.family-stack__stage`); the pile keeps its native vertical
+  scrolling (`touch-action: pan-y`), so a vertical drag is the browser's and ends in `pointercancel`. A swipe
+  is touch or pen (a mouse uses the keys and buttons), one finger only (a second ends it: pinching comes
+  later), not starting within 24 px of the screen's left edge (Safari's swipe back), on a button, or anywhere
+  outside the pile's area (the header and filter rows, the bar, the sheet). Past a 10 px slop the touch is
+  sideways or not, for good; it's a swipe if it ends at least 40 px sideways and more than twice as far
+  sideways as up or down (`SwipeTracker`, `swipeStep`). Nothing swipes while the overview or the full sheet
+  shows.
+- **Keys**: ← and → on the pile (Up and Down still step one book). The pile's label says so.
+- **The indicator**: "Family · 1 of 4" between ‹ and › buttons (56 px, named "Previous stack: Bo" / "Next
+  stack: Sam", or "No next stack" when disabled), floating at the top of the pile's area: centred on a phone
+  (over the sky when the pile opens on its newest book), in the top-left corner beside the pile from 40rem
+  wide (a phone on its side, a tablet), clear of the month labels down the right edge. It takes no room: the header keeps one row and the pile its height.
+  Its text is a polite live region. Hidden while the overview shows, with only one stack, or under the full
+  sheet.
+- **Motion**: none; the pile simply opens on the other stack.
 
 ## Where the pile sits
 
@@ -534,7 +574,8 @@ thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, 
 - Screen readers get a hidden list of every book in the view, newest first: "Book #N, title, read by reader, date".
 - The filter rows are groups of buttons ("Whose books", "When they were read") with `aria-pressed`, like the
   Shelf's chips; the pile's label says which view it is ("Your own pile of 9 books from this month…").
-- Arrow Up and Down step one book (with the same ease); the pile shows a focus ring when focused from the keyboard.
+- Arrow Up and Down step one book (with the same ease); Left and Right go to the previous or next stack (see
+  "Swipe between stacks"). The pile shows a focus ring when focused from the keyboard.
 - With reduced motion, the camera moves without easing, and new books appear with an outline pulse instead of
   falling (no spring, dust or sound).
 - A polite live region says "3 new books added since your last visit" when the screen opens with new books.

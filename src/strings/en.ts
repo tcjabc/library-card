@@ -172,8 +172,10 @@ export const en = {
     stackTotalNone: '0 books',
     /** A view with no books (the household's first visit, or a filter with nothing in it). */
     stackEmpty: 'No books here yet. Read one!',
+    /** Another reader's pile with no books in the period (opened from the overview or by swiping). */
+    stackEmptyReader: '{name} has no books here yet.',
     /** The pile's label: {who} is stackWhoFamily, stackWhoMine or stackWhoReader, {when} one of stackWhen*. */
-    stackLabel: '{who} of {count} books{when}, newest on top. The arrow keys move one book up or down.',
+    stackLabel: '{who} of {count} books{when}, newest on top. Up and down arrow keys move one book; left and right go to another stack.',
     stackLabelOne: '{who} with one book{when}. Read more to make it grow!',
     stackLabelNone: '{who}{when} has no books yet.',
     stackWhoFamily: 'Your family’s pile',
@@ -207,6 +209,14 @@ export const en = {
     overviewCountNone: 'no books',
     overviewCountOne: '1 book',
     overviewCountMany: '{count} books',
+    // Swiping between stacks: the ‹ › buttons over the pile and where it is ("Family · 1 of 4").
+    stackSwitchLabel: 'Stacks',
+    /** {name} is overviewFamily, overviewMe or a reader's name; {index} and {count} are numbers. */
+    stackSwitchPosition: '{name} · {index} of {count}',
+    stackSwitchPrevious: 'Previous stack: {name}',
+    stackSwitchNext: 'Next stack: {name}',
+    stackSwitchPreviousNone: 'No previous stack',
+    stackSwitchNextNone: 'No next stack',
     stackUntitled: 'A book',
     stackNoAvatar: '📖',
     stackFlagFirst: 'First book!',

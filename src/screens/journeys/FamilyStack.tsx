@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react';
 import { useDataQuery, type Book, type Collection, type DataStore, type Library, type Loan, type Reader, type ReadSummary } from '../../data';
 import { useBookDetails } from '../../books/useBookDetails';
 import { useToday } from '../../lib/clock';
@@ -21,12 +21,13 @@ import { useStackSlow } from '../../staircase/slowSetting';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } from '../../staircase/stackSeen';
 import { isExpanded, sheetBook, sheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
-import { compareStacks, viewItems } from '../../staircase/compareStacks';
+import { compareStacks, stackOrder, viewItems } from '../../staircase/compareStacks';
 import { FAMILY, STACK_WHENS, stackCounts, stackPeriod, viewKey, type StackWho, type StackWhen } from '../../staircase/stackFilter';
 import { stackItems, stackListText, stackMarkers, type StackItem } from '../../staircase/stackItems';
 import { BIGGEST_BOOK } from '../../staircase/stackModel';
 import { eyeLineReach } from '../../staircase/stackProjection';
 import StackOverview, { type OverviewStack } from '../../staircase/StackOverview';
+import { SwipeTracker, keyStep, sameBookStart, stackAfter, type StackStep, type SwipePoint } from '../../staircase/stackSwipe';
 import { fmt, strings } from '../../strings';
 import { Segmented } from '../../ui/Segmented';
 import { BackToHub } from '../BackToHub';
@@ -51,6 +52,10 @@ import './familyStack.css';
  * and everyone else's. Tapping one opens it here (another reader's adds their name to the Family |
  * Mine row). Meanwhile the pile stays mounted but put away (CanvasStack's `away`): no drawing, a
  * drop in progress ends where it is, nothing falls; it is never remounted. Not stored either.
+ *
+ * A sideways swipe on the pile, ← / → on it, or the ‹ › buttons over it go to the next or previous
+ * stack in the overview's order (stackSwipe.ts), opening on the same book number (or the smaller
+ * pile's newest book), in the same period. It's another view of the pile, so nothing falls.
  *
  * New books since the reader's last visit on this device (stackSeen.ts) fall onto the pile when
  * it opens (dropMotion.ts), with a thud and a tiny vibration unless "Stack sounds" is off (the
@@ -173,6 +178,10 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const [overview, setOverview] = useState(false);
   const [opened, setOpened] = useState(0);
   const view = `${viewKey(who, period)}|${opened}`;
+  // A swipe to another stack: the view it opened and the book index it opens on (only for that view;
+  // any other change of view opens by the usual rule).
+  const [swiped, setSwiped] = useState<{ view: string; at: number | null } | null>(null);
+  const openAt = swiped && swiped.view === view ? swiped.at : null;
   const byKey = useMemo(() => new Map(items.map((item) => [item.key, item])), [items]);
   const markers = useMemo(() => stackMarkers(items, zone, { locale, first: t.stackFlagFirst, number: t.stackFlagNumber }), [items, zone]);
   const names = useMemo(() => new Map((data?.readers ?? []).map((r) => [r.id, r.display_name])), [data]);
@@ -188,6 +197,8 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
       return { ...stack, name, label: fmt(t.overviewStack, { name: spoken, count: count(stack.items.length) }) };
     });
   }, [overview, data, all, canMine, reader.id, period, zone, names]);
+  // The stacks in the overview's order, for swiping between them.
+  const order = useMemo(() => stackOrder(data?.readers ?? [], canMine ? reader.id : null), [data, canMine, reader.id]);
   // `count` is the whole household's pile (the seen count, the greeting); `shown` is the view's.
   const { seen: count, shown: shownCount } = stackCounts(all, items);
   const empty = shownCount === 0;
@@ -246,9 +257,12 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     if (barAvatar.current) barAvatar.current.textContent = item?.avatar ?? '';
     if (barTitle.current) barTitle.current.textContent = item?.title ?? '';
   }, []);
+  // The book index at the eye line (kept through empty views): the book number a swipe keeps.
+  const bookAt = useRef<number | null>(null);
   const onCentre = useCallback(
-    (item: StackItem) => {
+    (item: StackItem, index: number) => {
       centre.current = item;
+      bookAt.current = index;
       paintBar();
       if (isExpanded(sheetNow.current)) setShownKey((held) => sheetBook(sheetNow.current, item.key, held));
     },
@@ -271,10 +285,44 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const focusPile = useRef(false);
   const openStack = useCallback((next: StackWho) => {
     setChosen(next);
+    setSwiped(null);
     setOpened((n) => n + 1);
     setOverview(false);
     focusPile.current = true;
   }, []);
+
+  // The stack `step` away in the overview's order (none past either end): same period, same book
+  // number (or the smaller pile's newest book), by the view-change path, so nothing falls.
+  const stepTo = useCallback(
+    (step: StackStep) => {
+      const next = stackAfter(order, who, step);
+      if (next === null) return;
+      const at = sameBookStart(bookAt.current, viewItems(all, next, period, zone).length);
+      if (at !== null) bookAt.current = at;
+      setSwiped({ view: `${viewKey(next, period)}|${opened}`, at });
+      setChosen(next);
+    },
+    [order, who, all, period, zone, opened],
+  );
+  const swipes = useMemo(() => new SwipeTracker(), []);
+  const point = (e: PointerEvent): SwipePoint => ({ id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, primary: e.isPrimary });
+  const swipeable = !overview && sheet !== 'full' && order.length > 1;
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    // Not from the buttons over the pile, the empty message's card or anything but the pile itself.
+    const target = e.target instanceof Element ? e.target : null;
+    swipes.start(point(e), !swipeable || !!target?.closest('button, a, input, .stack-overview'));
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const step = swipes.end(point(e));
+    if (step && swipeable) stepTo(step);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!swipeable || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const step = keyStep(e.key);
+    if (!step) return;
+    e.preventDefault();
+    stepTo(step);
+  };
 
   // A view with no books: no book at the eye line, and the sheet closes (it isn't shown then).
   const [wasEmpty, setWasEmpty] = useState(empty);
@@ -376,6 +424,27 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const totalText =
     shownCount === 0 ? t.stackTotalNone : shownCount === 1 ? t.stackTotalOne : fmt(t.stackTotal, { count: shownCount.toLocaleString(locale) });
   const whenLabels: Record<StackWhen, string> = { all: t.filterAllTime, year: t.filterYear, month: t.filterMonth };
+  // The stacks' names as the overview has them (Family, Me, a reader's name).
+  const stackName = (id: StackWho) => (id === FAMILY ? t.overviewFamily : id === reader.id && canMine ? t.overviewMe : (names.get(id) ?? t.someone));
+  const emptyText = whoChoice === 'other' ? fmt(t.stackEmptyReader, { name: otherName }) : t.stackEmpty;
+  // The ‹ › buttons: ← and → as the keys have them (stackSwipe.keyStep), each naming where it goes.
+  const switcher = ([keyStep('ArrowLeft'), keyStep('ArrowRight')] as StackStep[]).map((step) => {
+    const to = stackAfter(order, who, step);
+    const label = to === null ? (step > 0 ? t.stackSwitchNextNone : t.stackSwitchPreviousNone) : fmt(step > 0 ? t.stackSwitchNext : t.stackSwitchPrevious, { name: stackName(to) });
+    return { step, to, label };
+  });
+  const position = order.indexOf(who);
+  const switchButton = (i: 0 | 1) => (
+    <button
+      type="button"
+      className="btn btn--quiet family-stack__switch-button"
+      aria-label={switcher[i].label}
+      disabled={switcher[i].to === null}
+      onClick={() => stepTo(switcher[i].step)}
+    >
+      <span aria-hidden="true">{i === 0 ? '‹' : '›'}</span>
+    </button>
+  );
 
   return (
     <main ref={page} className="page--kid family-stack">
@@ -419,7 +488,10 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                   ...(whoChoice === 'other' ? [{ value: 'other' as const, label: otherName }] : []),
                 ]}
                 value={whoChoice}
-                onChange={(next) => setChosen(next === 'mine' ? reader.id : FAMILY)}
+                onChange={(next) => {
+                  setChosen(next === 'mine' ? reader.id : FAMILY);
+                  setSwiped(null);
+                }}
               />
             )}
             <Segmented
@@ -427,7 +499,10 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               label={t.filterWhenLabel}
               options={STACK_WHENS.map((value) => ({ value, label: whenLabels[value] }))}
               value={when}
-              onChange={setWhen}
+              onChange={(next) => {
+                setWhen(next);
+                setSwiped(null);
+              }}
             />
           </div>
         )}
@@ -440,10 +515,11 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
         <p className="muted family-stack__message">{strings.common.loading}</p>
       ) : (
         <>
-          <div className="family-stack__stage">
+          <div className="family-stack__stage" onPointerDown={onPointerDown} onPointerMove={(e) => swipes.move(point(e))} onPointerUp={onPointerUp} onPointerCancel={(e) => swipes.cancel({ id: e.pointerId })} onKeyDown={onKeyDown}>
             <CanvasStack
               items={items}
               view={view}
+              viewStart={openAt}
               markers={markers}
               seed={reader.household_id}
               label={label}
@@ -475,13 +551,22 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                 onOpen={openStack}
               />
             )}
+            {swipeable && position >= 0 && (
+              <div className="family-stack__switch" role="group" aria-label={t.stackSwitchLabel}>
+                {switchButton(0)}
+                <span className="family-stack__switch-text" aria-live="polite">
+                  {fmt(t.stackSwitchPosition, { name: stackName(who), index: (position + 1).toLocaleString(locale), count: order.length.toLocaleString(locale) })}
+                </span>
+                {switchButton(1)}
+              </div>
+            )}
             {(overview ? stacks[0]?.items.length === 0 : empty) && (
               <div className="family-stack__empty">
                 <div className="family-stack__empty-card">
                   <p className="kid-emoji" aria-hidden="true">
                     📚
                   </p>
-                  <p className="kid-lead">{t.stackEmpty}</p>
+                  <p className="kid-lead">{overview ? t.stackEmpty : emptyText}</p>
                 </div>
               </div>
             )}
