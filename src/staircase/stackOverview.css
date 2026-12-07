@@ -159,3 +159,9 @@
 .stack-overview__avatar {
   line-height: 1;
 }
+
+/* The scroller takes the focus when there are periods to step (← / →). */
+.stack-overview__scroll:focus-visible {
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--border-thick));
+}

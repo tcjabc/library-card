@@ -142,6 +142,47 @@
   }
 }
 
+/*
+ * The overview's period bar (‹ Nov 2026 ›), in the Family | Mine row's place (the overview hides
+ * that row), so the overview keeps the pile's height. Its buttons are 48px square.
+ */
+.family-stack__period {
+  display: flex;
+  align-items: center;
+  min-height: var(--segmented-height);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.family-stack__period-button {
+  flex: none;
+  width: var(--segmented-height);
+  min-height: var(--segmented-height);
+  padding: 0;
+  border: 0;
+  color: var(--color-brand);
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.family-stack__period-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-bold);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 40rem) {
+  .family-stack__period {
+    flex: 2 1 0;
+  }
+}
+
 /* The pile's place: the pile itself, and the message over it when the view has no books. */
 .family-stack__stage {
   position: relative;
@@ -173,22 +214,44 @@
 }
 
 /*
- * Which stack this is and the ‹ › buttons to the others ("Family · 1 of 4"), floating at the top
- * of the pile (over the sky when the pile opens on its newest book), so the header keeps one row
- * and the pile keeps its height, upright or on its side.
+ * Over the top of the pile (over the sky when the pile opens on its newest book), so the header
+ * keeps one row and the pile keeps its height, upright or on its side: which stack this is and the
+ * ‹ › buttons to the others ("Family · 1 of 4"), and under it the period chip ("Nov 2026") while the
+ * pile shows a past period (stepped to in the overview).
  */
-.family-stack__switch {
+.family-stack__float {
   position: absolute;
   top: var(--space-2);
   left: 50%;
   display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: var(--space-1);
   max-width: calc(100% - 2 * var(--space-2));
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.family-stack__switch {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
   border-radius: var(--radius-full);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-card);
-  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.family-stack__period-chip {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-chip-active);
+  color: var(--color-on-chip-active);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-card);
 }
 
 /*
@@ -196,8 +259,9 @@
  * the books and clear of the month labels down the right edge (the flags on the left are fewer).
  */
 @media (min-width: 40rem) {
-  .family-stack__switch {
+  .family-stack__float {
     left: var(--space-2);
+    align-items: flex-start;
     transform: none;
   }
 }

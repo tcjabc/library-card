@@ -142,8 +142,8 @@ off on every visit. Header Back still leaves the screen from either mode. Phase 
   "Since your last visit" is untouched: the seen count is always the household's, and leaving the screen from
   the overview records it as from the pile.
 - **An empty period or household**: the stacks are flat bases and the card says "No books here yet. Read one!".
-- **Next** (not built yet): stepping the period back through years and months (`stackPeriod`'s `back`), then
-  pinching between the pile and the overview. Swiping between stacks is built (1.32.0; below).
+- **Next** (not built yet): pinching between the pile and the overview (1.34.0). Swiping between stacks
+  (1.32.0) and period stepping (1.33.0) are built (below).
 
 ## Swipe between stacks
 
@@ -183,6 +183,44 @@ In the 3D view (1.32.0), `src/staircase/stackSwipe.ts` (pure, unit-tested) and `
   Its text is a polite live region. Hidden while the overview shows, with only one stack, or under the full
   sheet.
 - **Motion**: none; the pile simply opens on the other stack.
+
+## Period stepping
+
+In the overview (1.33.0), `src/staircase/stackPeriods.ts` (pure, unit-tested), `StackOverview.tsx` (swipes and
+keys) and `FamilyStack.tsx` (the state, the bar and the chip):
+
+- **The step is WHEN's unit**: Year steps through years, Month through months; All time has no stepping (no bar,
+  no swipes). Only the overview steps; the 3D view and single-stack mode don't.
+- **Where it starts**: the current period (`stackPeriod(when, today)`: today in the household's zone, or the
+  pretend date).
+- **Which periods**: `periodsWithReads(all, unit, zone)`, every year or month with a book first read in it in
+  any stack (one pass, placed by `monthIn` as the filters place books), plus the current period, which is always
+  there even with no reads. `stepPeriod(current, step, periods, today)` gives the nearest one newer or older,
+  skipping empty ones, or null: past the oldest period with reads, past the current one (never the future), and
+  never wrapping. `shownPeriod` falls back to the current period if the chosen one is of another unit or not in
+  the past.
+- **Direction**: one constant, `PERIOD_LEFT_STEP` (+1: a swipe to the left is a newer period, a swipe to the
+  right an older one, as on a timeline read left to right). The keys and buttons follow it: → and › as a swipe
+  to the left, ← and ‹ as a swipe to the right. `periodStepOf` turns `SwipeTracker`'s step into a period step.
+- **The bar**: "‹ Nov 2026 ›" (or "‹ 2026 ›"; `periodLabel`, via Intl), in the Family | Mine row's place (the
+  overview hides that row), so the overview keeps the pile's height: under All time | Year | Month on a phone
+  (upright or on its side, in the rail), beside it from 40rem wide. Its buttons are 48 px, named "Older: Oct
+  2026" / "Newer: Dec 2026", or "No older books" / "Nothing newer yet" when disabled at an end. The label is a
+  polite live region.
+- **Swipes**: the stackSwipe classifier (`SwipeTracker`: touch or pen, one finger, 10 px slop, 40 px, twice as
+  sideways as vertical, not within 24 px of the left edge) on the overview's scroller, which keeps its vertical
+  scroll. Not starting on a name pill (`OVERVIEW_NO_SWIPE`, `swipeBlocked`); the bar is outside the scroller. A
+  `pointercancel` or a second finger ends it. The click after a swipe is swallowed, so a swipe that starts on a
+  stack doesn't open it.
+- **Keys**: ← and → while the overview's scroller has focus (it's focusable when stepping is on, with a focus
+  ring), without modifier keys.
+- **A step**: another view (`viewKey`), so the overview redraws once and scrolls back to the ground. No
+  animation, thud, vibration or drop, and the seen count stays the household's.
+- **Into the 3D view**: tapping a stack in a past period opens it on that period (the filters already take a
+  concrete period), with a chip under the stack indicator ("2025", "Oct 2026") and the pile's label saying
+  "… from Oct 2026". Swiping between stacks keeps the period, and "All stacks" goes back to the overview on it.
+  Choosing another WHEN option returns to the current period (tapping the option already chosen does nothing:
+  `Segmented` only reports a change).
 
 ## Where the pile sits
 

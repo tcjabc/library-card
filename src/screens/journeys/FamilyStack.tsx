@@ -22,11 +22,12 @@ import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } from '../../staircase/stackSeen';
 import { isExpanded, sheetBook, sheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
 import { compareStacks, stackOrder, viewItems } from '../../staircase/compareStacks';
-import { FAMILY, STACK_WHENS, stackCounts, stackPeriod, viewKey, type StackWho, type StackWhen } from '../../staircase/stackFilter';
+import { FAMILY, STACK_WHENS, stackCounts, stackPeriod, viewKey, type StackPeriod, type StackWho, type StackWhen } from '../../staircase/stackFilter';
 import { stackItems, stackListText, stackMarkers, type StackItem } from '../../staircase/stackItems';
 import { BIGGEST_BOOK } from '../../staircase/stackModel';
 import { eyeLineReach } from '../../staircase/stackProjection';
 import StackOverview, { type OverviewStack } from '../../staircase/StackOverview';
+import { PERIOD_LEFT_STEP, periodLabel, periodsWithReads, shownPeriod, stepPeriod, type PeriodStep } from '../../staircase/stackPeriods';
 import { SwipeTracker, keyStep, sameBookStart, stackAfter, type StackStep, type SwipePoint } from '../../staircase/stackSwipe';
 import { fmt, strings } from '../../strings';
 import { Segmented } from '../../ui/Segmented';
@@ -56,6 +57,12 @@ import './familyStack.css';
  * A sideways swipe on the pile, ← / → on it, or the ‹ › buttons over it go to the next or previous
  * stack in the overview's order (stackSwipe.ts), opening on the same book number (or the smaller
  * pile's newest book), in the same period. It's another view of the pile, so nothing falls.
+ *
+ * With Year or Month, the overview steps through the years or months with reads (stackPeriods.ts):
+ * the ‹ 2026 › bar in the rail (in the Family | Mine row's place, which the overview hides), a
+ * sideways swipe on the overview or ← / → on it. The period it's on carries into the pile when a
+ * stack is opened (a chip over the pile names it while it isn't the current one) and through swipes
+ * between stacks; choosing All time | Year | Month again returns to the current period.
  *
  * New books since the reader's last visit on this device (stackSeen.ts) fall onto the pile when
  * it opens (dropMotion.ts), with a thud and a tiny vibration unless "Stack sounds" is off (the
@@ -171,7 +178,13 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const [when, setWhen] = useState<StackWhen>('all');
   const who: StackWho = chosen === FAMILY || (chosen === reader.id && !canMine) ? FAMILY : chosen;
   const whoChoice: 'family' | 'mine' | 'other' = who === FAMILY ? 'family' : who === reader.id ? 'mine' : 'other';
-  const period = useMemo(() => stackPeriod(when, today), [when, today]);
+  // The period: the current one for WHEN (today in the household's zone, or the pretend date), or a
+  // past one stepped to in the overview (carried into the pile); the filter row clears it.
+  const [chosenPeriod, setChosenPeriod] = useState<StackPeriod | null>(null);
+  const nowPeriod = useMemo(() => stackPeriod(when, today), [when, today]);
+  const period = useMemo(() => shownPeriod(chosenPeriod, nowPeriod), [chosenPeriod, nowPeriod]);
+  const pastPeriod = period !== nowPeriod;
+  const periodText = periodLabel(period, locale);
   const items = useMemo(() => viewItems(all, who, period, zone), [all, who, period, zone]);
   // The overview instead of the pile, and how many times a stack was opened from it: each opening
   // is a view of its own, so the pile opens afresh even on the stack it was showing.
@@ -198,6 +211,15 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
       return { ...stack, name, avatar, label: fmt(t.overviewStack, { name: spoken, count: count(stack.items.length) }) };
     });
   }, [overview, data, all, canMine, reader.id, period, zone, names]);
+  // The periods the overview steps through (worked out only while it shows, with a unit to step).
+  const periods = useMemo(() => (overview && when !== 'all' ? periodsWithReads(all, when, zone) : []), [overview, when, all, zone]);
+  const stepPeriodBy = useCallback(
+    (step: PeriodStep) => {
+      const next = stepPeriod(period, step, periods, today);
+      if (next) setChosenPeriod(next);
+    },
+    [period, periods, today],
+  );
   // The stacks in the overview's order, for swiping between them.
   const order = useMemo(() => stackOrder(data?.readers ?? [], canMine ? reader.id : null), [data, canMine, reader.id]);
   // `count` is the whole household's pile (the seen count, the greeting); `shown` is the view's.
@@ -423,7 +445,13 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
 
   const otherName = whoChoice === 'other' ? (names.get(who) ?? t.someone) : '';
   const whose = who === FAMILY ? t.stackWhoFamily : whoChoice === 'mine' ? t.stackWhoMine : fmt(t.stackWhoReader, { name: otherName });
-  const during = when === 'year' ? t.stackWhenYear : when === 'month' ? t.stackWhenMonth : t.stackWhenAll;
+  const during = pastPeriod
+    ? fmt(t.stackWhenPeriod, { period: periodText })
+    : when === 'year'
+      ? t.stackWhenYear
+      : when === 'month'
+        ? t.stackWhenMonth
+        : t.stackWhenAll;
   const label =
     shownCount === 0
       ? fmt(t.stackLabelNone, { who: whose, when: during })
@@ -441,6 +469,17 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     return { step, to, label };
   });
   const position = order.indexOf(who);
+  // The overview's ‹ › period buttons: ‹ does what a swipe to the right does, › a swipe to the left.
+  const periodButton = (step: PeriodStep) => {
+    const to = stepPeriod(period, step, periods, today);
+    const newer = step > 0;
+    const label = to === null ? (newer ? t.periodNewerNone : t.periodOlderNone) : fmt(newer ? t.periodNewer : t.periodOlder, { period: periodLabel(to, locale) });
+    return (
+      <button type="button" className="btn btn--quiet family-stack__period-button" aria-label={label} disabled={to === null} onClick={() => stepPeriodBy(step)}>
+        <span aria-hidden="true">{step === PERIOD_LEFT_STEP ? '›' : '‹'}</span>
+      </button>
+    );
+  };
   const switchButton = (i: 0 | 1) => (
     <button
       type="button"
@@ -508,9 +547,19 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               value={when}
               onChange={(next) => {
                 setWhen(next);
+                setChosenPeriod(null);
                 setSwiped(null);
               }}
             />
+            {overview && when !== 'all' && (
+              <div className="family-stack__period" role="group" aria-label={t.periodBarLabel}>
+                {periodButton(-PERIOD_LEFT_STEP as PeriodStep)}
+                <span className="family-stack__period-text" aria-live="polite">
+                  {periodText}
+                </span>
+                {periodButton(PERIOD_LEFT_STEP)}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -556,15 +605,22 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                 covers={covers}
                 label={fmt(t.overviewLabel, { when: during })}
                 onOpen={openStack}
+                periodKey={viewKey(FAMILY, period)}
+                onStep={when === 'all' ? undefined : stepPeriodBy}
               />
             )}
-            {swipeable && position >= 0 && (
-              <div className="family-stack__switch" role="group" aria-label={t.stackSwitchLabel}>
-                {switchButton(0)}
-                <span className="family-stack__switch-text" aria-live="polite">
-                  {fmt(t.stackSwitchPosition, { name: stackName(who), index: (position + 1).toLocaleString(locale), count: order.length.toLocaleString(locale) })}
-                </span>
-                {switchButton(1)}
+            {((swipeable && position >= 0) || (!overview && pastPeriod)) && (
+              <div className="family-stack__float">
+                {swipeable && position >= 0 && (
+                  <div className="family-stack__switch" role="group" aria-label={t.stackSwitchLabel}>
+                    {switchButton(0)}
+                    <span className="family-stack__switch-text" aria-live="polite">
+                      {fmt(t.stackSwitchPosition, { name: stackName(who), index: (position + 1).toLocaleString(locale), count: order.length.toLocaleString(locale) })}
+                    </span>
+                    {switchButton(1)}
+                  </div>
+                )}
+                {!overview && pastPeriod && <p className="family-stack__period-chip">{periodText}</p>}
               </div>
             )}
             {(overview ? stacks[0]?.items.length === 0 : empty) && (

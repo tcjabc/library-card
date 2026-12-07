@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { cssLength } from './canvasHelpers';
 import { COLOURS_KEY, coverKey, parseColours, spineColours, type StoredColours } from './coverColour';
 import {
@@ -15,6 +15,8 @@ import {
   type SlabLook,
 } from './compareStacks';
 import { READER_COLOURS } from './stackItems';
+import { periodStepOf, swipeBlocked, type PeriodStep } from './stackPeriods';
+import { SwipeTracker, keyStep, type SwipePoint } from './stackSwipe';
 import { spineHue } from './stackModel';
 import type { StackWho } from './stackFilter';
 import './stackOverview.css';
@@ -29,6 +31,11 @@ import './stackOverview.css';
  * When the tallest stack doesn't fit, the drawing is taller than the view and scrolls vertically
  * (native scroll, pan-y, so sideways drags stay free for later gestures); it opens at the ground,
  * and the name pills stay pinned to the bottom of the view (position: sticky).
+ *
+ * A sideways swipe on it, or ← / → while it has the focus, steps the period (stackPeriods.ts) when
+ * the WHEN filter has one to step; the scroller keeps pan-y, so vertical scrolling is the browser's
+ * and a swipe never opens the stack it started on. A new period redraws once and opens at the
+ * ground again; nothing moves.
  *
  * Spines only: each book's colour from its ISBN (spineHue), with "Covers on the stack" the colour
  * this device already took from its cover (the colour cache, read once per opening), and the
@@ -55,6 +62,10 @@ interface StackOverviewProps {
   /** The region's name for screen readers. */
   label: string;
   onOpen: (who: StackWho) => void;
+  /** The period shown (stackFilter.viewKey's part): a new one opens at the ground again. */
+  periodKey: string;
+  /** Steps the period (+1 newer, -1 older) on a swipe or ← / →; none: nothing to step (all time). */
+  onStep?: (step: PeriodStep) => void;
 }
 
 interface OverviewTheme {
@@ -187,7 +198,9 @@ function widestName(names: readonly string[], sample: Element): number {
   return Math.max(0, ...names.map((name) => ctx.measureText(name).width));
 }
 
-export default function StackOverview({ stacks, seed, covers, label, onOpen }: StackOverviewProps) {
+const point = (e: PointerEvent): SwipePoint => ({ id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, primary: e.isPrimary });
+
+export default function StackOverview({ stacks, seed, covers, label, onOpen, periodKey, onStep }: StackOverviewProps) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const tileCanvases = useRef<(HTMLCanvasElement | null)[]>([]);
   // The view's size (the scroller's), the colour scheme's tokens and the pixel ratio: what the layout needs.
@@ -287,20 +300,61 @@ export default function StackOverview({ stacks, seed, covers, label, onOpen }: S
     });
   }, [size, layout, tiles, scale, column, slabs, theme, colours]);
 
-  // Opens at the ground; when the size or the stacks change, it stays as far above the ground as it was.
+  // Opens at the ground, and again on a new period; when the size or the stacks change otherwise, it
+  // stays as far above the ground as it was.
   const fromBottom = useRef(0);
+  const atPeriod = useRef(periodKey);
   const height = layout?.height ?? 0;
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !size) return;
+    if (atPeriod.current !== periodKey) {
+      atPeriod.current = periodKey;
+      fromBottom.current = 0;
+    }
     el.scrollTop = overviewScrollStart(height, size.height, fromBottom.current);
-  }, [height, size]);
+  }, [height, size, periodKey]);
+
+  // Swipes (stackSwipe's classifier) and ← / → step the period. A swipe that started on a stack
+  // must not open it: the click after it, if the browser sends one, is swallowed.
+  const swipes = useMemo(() => new SwipeTracker(), []);
+  const swallow = useRef(false);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    swallow.current = false;
+    swipes.start(point(e), !onStep || swipeBlocked(e.target instanceof Element ? e.target : null));
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const step = swipes.end(point(e));
+    if (!step || !onStep) return;
+    swallow.current = true;
+    onStep(periodStepOf(step));
+  };
+  const onClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+    if (!swallow.current) return;
+    swallow.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!onStep || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const step = keyStep(e.key);
+    if (!step) return;
+    e.preventDefault();
+    onStep(periodStepOf(step));
+  };
 
   return (
     <section className="stack-overview" aria-label={label}>
       <div
         ref={scroller}
         className="stack-overview__scroll"
+        tabIndex={onStep ? 0 : undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={(e) => swipes.move(point(e))}
+        onPointerUp={onPointerUp}
+        onPointerCancel={(e) => swipes.cancel({ id: e.pointerId })}
+        onClickCapture={onClickCapture}
+        onKeyDown={onKeyDown}
         onScroll={(e) => {
           const el = e.currentTarget;
           fromBottom.current = Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop);
