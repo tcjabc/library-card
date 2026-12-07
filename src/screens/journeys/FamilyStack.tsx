@@ -194,7 +194,8 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
       const own = names.get(stack.who) ?? t.someone;
       const name = stack.who === FAMILY ? t.overviewFamily : stack.me ? t.overviewMe : own;
       const spoken = stack.me ? fmt(t.overviewMeNamed, { name: own }) : name;
-      return { ...stack, name, label: fmt(t.overviewStack, { name: spoken, count: count(stack.items.length) }) };
+      const avatar = stack.who === FAMILY ? t.overviewFamilyAvatar : (data.readers.find((r) => r.id === stack.who)?.avatar ?? t.stackNoAvatar);
+      return { ...stack, name, avatar, label: fmt(t.overviewStack, { name: spoken, count: count(stack.items.length) }) };
     });
   }, [overview, data, all, canMine, reader.id, period, zone, names]);
   // The stacks in the overview's order, for swiping between them.

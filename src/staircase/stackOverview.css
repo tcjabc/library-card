@@ -1,8 +1,8 @@
 /* The Bookstack's overview (StackOverview.tsx). Every rule is under .stack-overview. */
 
 /*
- * It lies over the pile's place (the 3D pile stays under it, put away). Under the stacks the
- * meadow runs on into the safe area; the row of stacks scrolls sideways when they don't all fit.
+ * It lies over the pile's place (the 3D pile stays under it, put away). The meadow runs on under
+ * the scroller into the safe area.
  */
 .stack-overview {
   position: absolute;
@@ -13,18 +13,28 @@
   background: var(--stack-ground);
 }
 
-/* The sky down to the horizon, then the meadow the names sit on (fixed while the row scrolls). */
-.stack-overview__row {
-  display: flex;
+/*
+ * The one scroller: vertical only, by native scroll, so a tall stack scrolls up from the ground and
+ * sideways drags stay free (for the period swipe to come). Safari before 16 ignores
+ * overscroll-behavior, so on iOS 15 its ends still bounce.
+ */
+.stack-overview__scroll {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  margin: 0;
-  padding: 0 var(--space-2);
-  list-style: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/*
+ * The drawing's whole height (set by StackOverview: the view's, or taller), with the sky down to the
+ * horizon and the meadow the names sit on. It scrolls with the stacks: it's what they stand on.
+ */
+.stack-overview__land {
+  position: relative;
+  min-height: 100%;
   background: linear-gradient(
     to bottom,
     var(--stack-sky-high) 0,
@@ -35,19 +45,45 @@
   );
 }
 
-.stack-overview__item {
-  display: flex;
-  flex: 1 0 var(--stack-overview-column);
+/* The tiles the stacks are drawn in, under the buttons (taps go to the buttons). */
+.stack-overview__tiles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-/* A whole column is the stack's button: its pile and its name. */
+.stack-overview__canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+/* The stacks' columns: all the same width, shrinking to fit (no sideways scroll). */
+.stack-overview__row {
+  position: relative;
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+}
+
+.stack-overview__item {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* A whole column is the stack's button, the drawing's full height: its pile above, its name at the bottom. */
 .stack-overview__stack {
   appearance: none;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   align-items: stretch;
-  min-width: var(--tap-target);
+  justify-content: flex-end;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -63,24 +99,10 @@
   outline-offset: calc(-1 * var(--border-thick));
 }
 
-/* Full width in the button (explicitly: Chrome 103 doesn't stretch a button's flex items). */
-.stack-overview__pile {
-  position: relative;
-  display: block;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-}
-
-.stack-overview__canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
+/* The name strip on the meadow, pinned to the bottom of the view while the stacks scroll above it. */
 .stack-overview__name {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex: none;
   width: 100%;
@@ -115,6 +137,7 @@
   width: var(--space-3);
   height: var(--space-3);
   border-radius: var(--radius-full);
+  background: var(--stack-overview-colour);
   box-shadow: 0 0 0 var(--border-thin) var(--color-surface);
 }
 
@@ -123,4 +146,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Columns too narrow for names: the avatar alone, ringed in the reader's colour. */
+.stack-overview__tag--compact {
+  padding: var(--space-1);
+  box-shadow:
+    inset 0 0 0 var(--border-thick) var(--stack-overview-colour),
+    var(--shadow-card);
+}
+
+.stack-overview__avatar {
+  line-height: 1;
 }

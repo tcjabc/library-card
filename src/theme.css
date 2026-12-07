@@ -468,12 +468,14 @@
      enough for Back, the one-line mode button and the sound button on one row and the title and the
      count on the next, so the rail fits a 289px-tall Chrome view. */
   --stack-rail-width: 16.5rem;
-  /* The Bookstack's overview (staircase/StackOverview.tsx): each stack's column is at least this
-     wide (about six fit a phone; more scroll sideways), its books at most --stack-overview-book-max
-     wide, and the meadow under the stacks holds
-     their names. Its sky and ground are the pile's own --stack-* colours. */
-  --stack-overview-column: 3.75rem;
+  /* The Bookstack's overview (staircase/StackOverview.tsx): the stacks' columns share the width
+     (no sideways scroll), their books at most --stack-overview-book-max wide; every book is one step
+     thick in every stack, from --stack-overview-step-min (then the overview scrolls up from the
+     ground) to --stack-overview-step-max (and at most a fifth of the book width), and the meadow
+     under the stacks holds their names. Its sky and ground are the pile's own --stack-* colours. */
   --stack-overview-book-max: 5.5rem;
+  --stack-overview-step-min: 0.375rem;
+  --stack-overview-step-max: 1.25rem;
   --stack-overview-ground: 3.25rem;
 
   /* Motion */

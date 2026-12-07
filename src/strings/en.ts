@@ -203,6 +203,8 @@ export const en = {
     /** The overview's name for screen readers; {when} is one of stackWhen*. */
     overviewLabel: 'Everyone’s stacks{when}, side by side',
     overviewFamily: 'Family',
+    /** The family's stack's name where a column is too narrow for names (readers show their avatars). */
+    overviewFamilyAvatar: '🏠',
     overviewMe: 'Me',
     /** A stack's button: {name} is overviewFamily, overviewMeNamed or a reader's name; {count} one of overviewCount*. */
     overviewStack: '{name}, {count}, tap to open',

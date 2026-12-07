@@ -78,8 +78,8 @@ Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts
 
 ## Overview
 
-"All stacks" in the header (1.31.0) swaps the pile for an overview of every stack side by side; "Back to stack"
-(the same button) swaps back. It is a mode of the same screen: no route of its own, never stored, and it starts
+"All stacks" in the header (1.31.0) swaps the pile for an overview of every stack side by side; "One stack"
+(the same button, 1.32.1; screen readers hear "Back to the stack") swaps back. It is a mode of the same screen: no route of its own, never stored, and it starts
 off on every visit. Header Back still leaves the screen from either mode. Phase 2 of the compare work, step 1 of 4.
 
 - **The stacks, in order** (`compareStacks.ts`): the family's, then the signed-in reader's (labelled "Me", its
@@ -90,28 +90,47 @@ off on every visit. Header Back still leaves the screen from either mode. Phase 
 - **One period for all**: the All time | Year | Month row stays and works (this year, this month); the Family |
   Mine row is hidden. Each stack is exactly the 3D view's filter for the same WHO and WHEN (`viewItems`, which is
   `filterStack`), so its books and their numbers agree with the pile it opens.
-- **Relative heights** (`overviewSlabs`): the tallest stack in the view gets one slab per book up to
-  `OVERVIEW_MAX_SLABS` (40), the others in proportion, and any stack with books at least one slab, so it always
-  stands above a flat base. One slab thickness for every stack (`slabSize`), so heights compare; the tallest
-  fits the area, and a short pile's slabs are at most a fifth of the book width (a few books, not a tower). Books
-  are 78% of their column's width, at most `--stack-overview-book-max` (5.5rem), so wide columns don't draw planks. The
-  slabs show books spread evenly over the stack, oldest at the bottom (`slabPicks`). No counts are drawn; each
-  stack's button tells screen readers ("Family, 72 books, tap to open"; "Me, Pip, 29 books, tap to open").
-- **Drawing** (`StackOverview.tsx`): flat 2D, one small canvas per stack, drawn before the first paint and again
-  on a resize or a light/dark change; nothing moves (reduced motion needs nothing). Each book is a spine in its
-  ISBN's colour (`spineHue`, the pile's `--book-spine-*` tokens) or, with "Covers on the stack", the colour this
-  device already took from its cover (the colour cache, read once per opening), with the reader's band
-  (`--reader-N`) and a shade line under it. Each lies a little off-centre, narrower or tilted (`slabLook`,
-  seeded by the household and the book's key with `mixedHash`, so it is the same every time). No covers, no
-  images, no pixel reads. The sky and the meadow behind them are the pile's own colours (`--stack-sky-*`,
-  `--stack-horizon`, `--stack-ground*`) as a CSS gradient; the names sit on pills on the meadow.
+- **Proportional, uncapped heights** (1.32.1, `overviewLayout`): every book is one slab, and one step (px per
+  book) is shared by all the stacks, so a stack's height is exactly its count × step and heights compare directly
+  (the family's is the sum of the readers'). A stack with one book is one step tall, clearly a stack above its
+  base; a stack with none is a flat base. The step is the pile area over the tallest stack's count, between
+  `--stack-overview-step-min` (0.375rem, 6px) and `--stack-overview-step-max` (1.25rem, 20px) and at most a fifth of
+  the book width (`STEP_MAX_SHARE`; the minimum wins in very narrow columns): when the tallest fits, the stacks
+  fill the view; when it doesn't, the step stays at the minimum and the overview scrolls. There is no cap and no
+  sampling (1.31.0 drew at most 40 slabs, which made a small stack look flat beside a big one). Books are 78% of
+  their column's width, at most `--stack-overview-book-max` (5.5rem), so wide columns don't draw planks. No counts
+  are drawn; each stack's button tells screen readers ("Family, 72 books, tap to open"; "Me, Pip, 29 books, tap to
+  open").
+- **Vertical scroll** (1.32.1): one scroller fills the overview (`overflow-y: auto`, `overflow-x: hidden`,
+  `touch-action: pan-y`), so a tall stack scrolls by native touch scroll and sideways drags stay free for the
+  period swipe to come (no gesture code yet). The drawing is as tall as the view or as the tallest stack needs; the
+  sky and the meadow are its background, so the ground scrolls with the stacks it carries. It opens at the ground
+  (`overviewScrollStart`) and keeps its distance from the ground when the size or the period changes. The name
+  pills are `position: sticky` at the bottom of the view, so the names stay in sight when scrolled up. Safari
+  before 16 ignores `overscroll-behavior`, so on iOS 15 the scroller's ends still bounce.
+- **Drawing** (`StackOverview.tsx`): flat 2D on canvas, cut into tiles (`overviewTiles`) at most 4,096 CSS px tall
+  (`TILE_HEIGHT`) and shorter if a tile would pass a canvas limit at the drawing scale (32,767 px a side, 16.7
+  million px in area on iOS); `overviewScale` draws at the pixel ratio up to 2, or at 1 if all the tiles together
+  would pass 32 million px (128 MB). Every tile is drawn once when the overview opens, and again only on a resize,
+  a light/dark change, a new pixel ratio or new stacks; scrolling draws nothing. Each tile draws only the slabs that
+  reach into it (`tileSlabs`). How each book lies is worked out once per opening (`slabLook`, a little off-centre,
+  narrower or tilted, seeded by the household and the book's key with `mixedHash`, so it is the same every time);
+  each spine is its ISBN's colour (`spineHue`, the pile's `--book-spine-*` tokens) or, with "Covers on the stack",
+  the colour this device already took from its cover (the colour cache, read once per opening), with the reader's
+  band (`--reader-N`) and a shade line under it. No covers, no images, no pixel reads. Nothing moves (reduced
+  motion needs nothing). Measured on the Chrome 103 emulators (software GPU, production build): 4 stacks with 424
+  books draw in about 3–16 ms, 9 stacks with 2,400 books (1,200 in the family's) in about 32–53 ms in 2 tiles, about
+  110–150 ms from the tap to the first frame; scrolling draws nothing.
 - **Layout**: the overview covers the pile's place and the bar's (the bar and the book sheet are hidden while it
-  shows). Each stack's column is at least `--stack-overview-column` (3.75rem: about six fit a phone) and the row
-  scrolls sideways (native `overflow-x`) when they don't all fit; the meadow under them is
-  `--stack-overview-ground`. A phone on its side keeps the rail on the left; the overview fills the rest. The
-  header stays one row on a 360px phone: the mode button's words take two short lines (`--line-height-tight`)
-  and the title and count are a size smaller below 24rem wide, so the pile's height doesn't change.
-- **Opening a stack**: each stack is a button (the whole column: at least 60 px wide and most of the height).
+  shows). The stacks' columns share the width equally (worked out once for all of them) and never scroll sideways:
+  nine stacks on a 360px phone are about 38px each, each still a full-height button. When any name wouldn't fit its
+  pill (measured with the pill's own font), every pill shows the reader's avatar instead (the family's is 🏠), ringed
+  in the reader's colour; the meadow under them is `--stack-overview-ground`. A phone on its side keeps the rail on
+  the left (`--stack-rail-width`, 16.5rem); the overview fills the rest. The header stays one row at 360 and 390px:
+  the mode button's words ("All stacks" / "One stack") never wrap, and below 25rem wide the title and the count are
+  `--text-md`, so the pile's height doesn't change.
+- **Opening a stack**: each stack is a button (the whole column, the drawing's full height). A drag that turns
+  into a scroll is not a tap (native scroll cancels the click).
   Tapping one opens its pile in the 3D view: WHO becomes that reader (or Family), WHEN stays, and the pile opens
   afresh by the usual rule (each opening is a view of its own, even on the stack it was showing) with no drop
   and no thud. The keyboard focus moves to the pile.
@@ -119,7 +138,7 @@ off on every visit. Header Back still leaves the screen from either mode. Phase 
   hides it (`visibility: hidden`, so it keeps its size, its camera, the covers and spine labels it has, and its
   slow-device steps), takes it out of the tab order and the accessibility tree, and draws nothing (as `paused`).
   A drop or highlight in progress ends where it is (`onDropEnd`, which records the household's count as seen),
-  and new books while away are added where they belong, never dropped. "Back to stack" shows it as it was.
+  and new books while away are added where they belong, never dropped. "One stack" shows it as it was.
   "Since your last visit" is untouched: the seen count is always the household's, and leaving the screen from
   the overview records it as from the pile.
 - **An empty period or household**: the stacks are flat bases and the card says "No books here yet. Read one!".

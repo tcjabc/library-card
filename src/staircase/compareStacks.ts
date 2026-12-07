@@ -7,18 +7,16 @@
  * overview always holds exactly the books its 3D view shows. Only readers in the household's list
  * get a stack: a reader who is gone has none, though their books stay in the family's.
  *
- * Heights are relative: the tallest stack in the view gets the most slabs (its count, at most
- * OVERVIEW_MAX_SLABS), the rest in proportion, and a stack with any books at least one slab, so it
- * always stands above a flat base. Which books the slabs show, and how loosely each lies, are
- * fixed by the books' keys (mixedHash), so the drawing is the same on every render.
+ * Heights are proportional and uncapped: every book is one slab, and one step (px per book) is
+ * shared by all the stacks (overviewLayout), so a stack of 1 is one step tall and a stack of 5,000
+ * is 5,000 steps; when the tallest doesn't fit, the overview scrolls up from the ground. How
+ * loosely each book lies is fixed by its key (mixedHash), so the drawing is the same every time.
+ * The drawing is cut into tiles (overviewTiles) that a phone's canvas can hold.
  */
 import { assignReaderColors } from '../journeys/staircase';
 import { FAMILY, filterStack, type StackPeriod, type StackWho } from './stackFilter';
 import { READER_COLOURS, type StackItem } from './stackItems';
 import { mixedHash } from './stackModel';
-
-/** The most slabs a stack is drawn with (the tallest stack in a view, if it has this many books or more). */
-export const OVERVIEW_MAX_SLABS = 40;
 
 /**
  * One view of the household's stack books `all` (oldest first): `who`'s books read in `period`,
@@ -69,31 +67,6 @@ export function compareStacks(
   }));
 }
 
-/**
- * How many slabs each stack is drawn with, from its number of books: the tallest gets
- * min(its count, `cap`), the others in proportion, never fewer than one for a stack with books
- * and none for a stack without.
- */
-export function overviewSlabs(counts: readonly number[], cap: number = OVERVIEW_MAX_SLABS): number[] {
-  const sizes = counts.map((n) => (Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0));
-  const most = Math.max(0, ...sizes);
-  if (most === 0) return sizes.map(() => 0);
-  const top = Math.min(most, Math.max(1, Math.floor(cap)));
-  return sizes.map((n) => (n === 0 ? 0 : Math.min(top, Math.max(1, Math.round((n * top) / most)))));
-}
-
-/**
- * Which of a stack's `count` books (oldest first) its `slabs` slabs show, bottom up: spread
- * evenly over the whole stack, the oldest at the bottom and the newest on top.
- */
-export function slabPicks(count: number, slabs: number): number[] {
-  const n = Math.max(0, Math.floor(count));
-  const s = Math.min(n, Math.max(0, Math.floor(slabs)));
-  if (s === 0) return [];
-  if (s === 1) return [n - 1];
-  return Array.from({ length: s }, (_, j) => Math.round((j * (n - 1)) / (s - 1)));
-}
-
 export interface SlabLook {
   /** The slab's width as a share of the stack's book width (0.78 … 1). */
   width: number;
@@ -114,19 +87,132 @@ export function slabLook(seed: string, key: string): SlabLook {
   };
 }
 
-/** A slab is never thicker than this share of the book width, so a short pile looks like a few books, not a tower. */
-export const SLAB_MAX_SHARE = 0.2;
+/** A step (one book's thickness) is at most this share of the book width, so a short pile looks like books, not a tower. */
+export const STEP_MAX_SHARE = 0.2;
 /** The stacks' book width as a share of their column's width (at most `maxBook`). */
 export const BOOK_SHARE = 0.78;
 
+/** The room the overview leaves round the stacks (px, from the theme's tokens). */
+export interface OverviewRoom {
+  /** Above the tallest stack. */
+  top: number;
+  /** Between the bottom of the pile area and the base the stacks stand on. */
+  base: number;
+  /** The meadow under the pile area, where the names are. */
+  ground: number;
+  /** The widest a book is drawn. */
+  maxBook: number;
+  /** A step is never thinner than this (then the overview scrolls) … */
+  stepMin: number;
+  /** … nor thicker than this (or STEP_MAX_SHARE of the book width). */
+  stepMax: number;
+}
+
+export interface OverviewLayout {
+  /** The books' width (px). */
+  book: number;
+  /** One book's thickness (px), the same in every stack. */
+  step: number;
+  /** Each stack's height: exactly its count × step (0 for none: a flat base only). */
+  heights: number[];
+  /** The whole drawing's height (px): at least the view's, taller when the tallest stack needs it. */
+  height: number;
+  /** Where the stacks stand: the base's distance from the drawing's top (px). */
+  base: number;
+}
+
+const count = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
+
 /**
- * The size of the slabs in an area `width` by `height` (px) where the tallest stack has
- * `maxSlabs` slabs: one thickness for every stack, so their heights compare, and the tallest
- * always fits (40 slabs in a phone on its side are about 5 px each). Books are at most `maxBook`
- * wide, so wide columns (a tablet, a phone on its side) still show books, not planks.
+ * The step for stacks whose tallest has `tallest` books in an `area` px tall, with books `book` px
+ * wide: the area shared out (so the tallest fills it), but at least `stepMin` and at most `stepMax`
+ * and STEP_MAX_SHARE of the book width. The minimum wins when the two cross (very narrow columns).
  */
-export function slabSize(width: number, height: number, maxSlabs: number, maxBook: number = Infinity): { book: number; thickness: number } {
-  const book = Math.min(Math.max(0, width) * BOOK_SHARE, Math.max(0, maxBook));
-  const fit = Math.max(0, height) / Math.max(1, Math.floor(maxSlabs));
-  return { book, thickness: Math.min(book * SLAB_MAX_SHARE, fit) };
+export function overviewStep(area: number, tallest: number, book: number, stepMin: number, stepMax: number): number {
+  const low = Math.max(0, stepMin);
+  const high = Math.max(low, Math.min(stepMax, Math.max(0, book) * STEP_MAX_SHARE));
+  const n = count(tallest);
+  if (n === 0) return high;
+  return Math.min(high, Math.max(low, Math.max(0, area) / n));
+}
+
+/**
+ * The overview's layout: stacks of `counts` books in columns `column` px wide, in a view `view` px
+ * tall. One step for all (overviewStep), every stack exactly count × step tall, and the drawing as
+ * tall as the view or as the tallest stack needs (then it scrolls), the base `room.base` above the
+ * meadow at the bottom.
+ */
+export function overviewLayout(counts: readonly number[], column: number, view: number, room: OverviewRoom): OverviewLayout {
+  const sizes = counts.map(count);
+  const tallest = Math.max(0, ...sizes);
+  const book = Math.min(Math.max(0, column) * BOOK_SHARE, Math.max(0, room.maxBook));
+  const below = room.base + room.ground;
+  const area = Math.max(0, view) - room.top - below;
+  const step = overviewStep(area, tallest, book, room.stepMin, room.stepMax);
+  const heights = sizes.map((n) => n * step);
+  const height = Math.max(Math.max(0, view), room.top + tallest * step + below);
+  return { book, step, heights, height, base: height - below };
+}
+
+/**
+ * Where the overview's scroll opens: at the ground (the bottom of the drawing), or `fromBottom` px
+ * above it (to keep the view where it was when the size changes), never past either end.
+ */
+export function overviewScrollStart(height: number, view: number, fromBottom = 0): number {
+  const most = Math.max(0, height - Math.max(0, view));
+  return Math.min(most, Math.max(0, most - Math.max(0, fromBottom)));
+}
+
+// Tiles: the drawing is cut into canvases a phone can hold.
+
+/** A tile's height (CSS px) when nothing smaller is needed. */
+export const TILE_HEIGHT = 4096;
+/** The longest side of a canvas (device px) every supported browser draws. */
+export const CANVAS_MAX_SIDE = 32767;
+/** The most pixels one canvas may have (iOS Safari: 16,777,216). */
+export const CANVAS_MAX_AREA = 16777216;
+/** The most pixels all the tiles together may have (4 bytes each: 128 MB); past it they're drawn at scale 1. */
+export const TILES_MAX_PIXELS = 33554432;
+
+/** The scale the tiles are drawn at: the device's pixel ratio up to 2, down to 1 if the whole drawing would be too big. */
+export function overviewScale(ratio: number, width: number, height: number): number {
+  const scale = Math.min(2, Math.max(1, Number.isFinite(ratio) ? ratio : 1));
+  const area = Math.max(0, width) * Math.max(0, height) * scale * scale;
+  return area > TILES_MAX_PIXELS ? 1 : scale;
+}
+
+export interface OverviewTile {
+  /** Its top in the drawing (CSS px). */
+  top: number;
+  /** Its height (CSS px). */
+  height: number;
+}
+
+/**
+ * The tiles of a drawing `width` by `height` CSS px drawn at `scale`: TILE_HEIGHT tall (shorter if a
+ * tile that size would pass a canvas limit), top to bottom with no gaps, the last one what's left.
+ */
+export function overviewTiles(width: number, height: number, scale: number): OverviewTile[] {
+  const h = Math.max(0, height);
+  if (h === 0 || width <= 0) return [];
+  const s = Math.max(1, scale);
+  const rowPixels = Math.ceil(width * s) * s;
+  const size = Math.max(1, Math.floor(Math.min(TILE_HEIGHT, CANVAS_MAX_SIDE / s, CANVAS_MAX_AREA / rowPixels)));
+  const tiles: OverviewTile[] = [];
+  for (let top = 0; top < h; top += size) tiles.push({ top, height: Math.min(size, h - top) });
+  return tiles;
+}
+
+/**
+ * Which of a stack's `count` slabs (0 the oldest, at the bottom) a tile may show, as [from, to): the
+ * slabs standing on `base` with `step` px each that come within `margin` px of the tile (a tilted
+ * slab reaches a little past its own band). Anything outside is clipped anyway; this keeps the
+ * drawing to the slabs that matter.
+ */
+export function tileSlabs(tile: OverviewTile, base: number, step: number, count: number, margin: number): [number, number] {
+  const n = Math.max(0, Math.floor(count));
+  if (n === 0 || step <= 0) return [0, 0];
+  const from = Math.max(0, Math.floor((base - tile.top - tile.height - margin) / step) - 1);
+  const to = Math.min(n, Math.ceil((base - tile.top + margin) / step) + 1);
+  return from < to ? [from, to] : [0, 0];
 }
