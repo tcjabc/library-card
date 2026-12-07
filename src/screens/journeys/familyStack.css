@@ -19,9 +19,12 @@
   overscroll-behavior: none;
 }
 
-/* While the pile is open the document itself never overscrolls (no rubber band behind it). */
-:root:has(.family-stack),
-:root:has(.family-stack) body {
+/*
+ * While the pile is open the document itself never overscrolls (no rubber band behind it). FamilyStack
+ * puts the class on <html> while it is mounted (:has() would need Chrome 105).
+ */
+.family-stack-open,
+.family-stack-open body {
   overscroll-behavior: none;
 }
 
@@ -65,19 +68,17 @@
 }
 
 /*
- * "All stacks" / "Back to stack", then sounds on or off (a square tap target) at the end of the
- * header row. The mode button's words take two short lines if they must, so the header stays one
- * row (and the pile keeps its height) on a 360px-wide phone.
+ * "All stacks" / "One stack", then sounds on or off (a square tap target) at the end of the header
+ * row. The mode button's words stay on one line (a 56px-tall target, .btn's min-height); the title
+ * and the count give way on a narrow phone (below), so the header stays one row at 360px.
  */
 .family-stack__mode {
   flex: none;
-  max-width: calc(var(--tap-target) + var(--space-3));
   margin-left: auto;
   padding: 0 var(--space-2);
   color: var(--color-brand);
   font-size: var(--text-sm);
-  line-height: var(--line-height-tight);
-  text-align: center;
+  white-space: nowrap;
 }
 
 .family-stack__sound {
@@ -92,10 +93,18 @@
   font-size: var(--text-xl);
 }
 
-/* A narrow phone: the title and the count a size smaller, so they fit beside the mode button. */
-@media (max-width: 24rem) {
+/*
+ * A narrow phone (up to 400px, so a 390px iPhone too): the title and the count a size or two smaller,
+ * and Back's sides a little narrower, so they fit beside the mode button: the title over the count,
+ * the count on one line even at "1,200 books!" on a 360px phone.
+ */
+@media (max-width: 25rem) {
   .family-stack__header {
     gap: var(--space-1);
+  }
+
+  .family-stack__header > .back-link {
+    padding: 0 var(--space-1);
   }
 
   .family-stack__title {
@@ -103,7 +112,7 @@
   }
 
   .family-stack__total {
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
   }
 }
 
@@ -253,7 +262,7 @@
     touch-action: pan-y;
   }
 
-  /* Back, the mode button and the sound button on one row (the rail is 15rem wide). */
+  /* Back, the mode button and the sound button on one row (the rail is 16.5rem wide). */
   .family-stack__header {
     flex-wrap: wrap;
     gap: 0 var(--space-1);

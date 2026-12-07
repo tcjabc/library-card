@@ -194,10 +194,11 @@ export const en = {
     filterAllTime: 'All time',
     filterYear: 'Year',
     filterMonth: 'Month',
-    // The overview: every stack side by side (the header's button switches to it and back).
+    // The overview: every stack side by side (the header's button switches to it and back; its
+    // words stay on one line, so keep them short).
     overviewOpen: 'All stacks',
     overviewOpenLabel: 'All stacks, side by side',
-    overviewClose: 'Back to stack',
+    overviewClose: 'One stack',
     overviewCloseLabel: 'Back to the stack',
     /** The overview's name for screen readers; {when} is one of stackWhen*. */
     overviewLabel: 'Everyone’s stacks{when}, side by side',

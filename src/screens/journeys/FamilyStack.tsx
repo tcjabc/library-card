@@ -215,6 +215,12 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   useLayoutEffect(() => {
     total.current = count;
   }, [count]);
+  // While the pile is open the document never overscrolls (familyStack.css; :has() needs Chrome 105).
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('family-stack-open');
+    return () => root.classList.remove('family-stack-open');
+  }, []);
   const [announce, setAnnounce] = useState('');
   useEffect(() => {
     if (!greeted) return;

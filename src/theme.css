@@ -465,8 +465,9 @@
   --segmented-height: 3rem;
   --segmented-height-compact: 2.75rem;
   /* The Bookstack on a phone on its side: the rail beside the pile (header, count, filters), wide
-     enough for the title and the count on one line, so the rail fits a 289px-tall Chrome view. */
-  --stack-rail-width: 15rem;
+     enough for Back, the one-line mode button and the sound button on one row and the title and the
+     count on the next, so the rail fits a 289px-tall Chrome view. */
+  --stack-rail-width: 16.5rem;
   /* The Bookstack's overview (staircase/StackOverview.tsx): each stack's column is at least this
      wide (about six fit a phone; more scroll sideways), its books at most --stack-overview-book-max
      wide, and the meadow under the stacks holds
