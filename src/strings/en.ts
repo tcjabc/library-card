@@ -184,6 +184,8 @@ export const en = {
     stackWhenAll: '',
     stackWhenYear: ' from this year',
     stackWhenMonth: ' from this month',
+    /** A past year or month (stepped to in the overview); {period} is "2025" or "Nov 2026". */
+    stackWhenPeriod: ' from {period}',
     stackListLabel: 'Every book on the pile, newest first',
     stackListItem: 'Book #{step}, {title}, read by {reader}, {date}',
     // The filters above the pile: whose books, and when they were read.
@@ -212,6 +214,13 @@ export const en = {
     overviewCountNone: 'no books',
     overviewCountOne: '1 book',
     overviewCountMany: '{count} books',
+    // Stepping the overview through years or months: the ‹ 2026 › bar (‹ older, › newer).
+    periodBarLabel: 'Which period',
+    /** {period} is "2025" or "Nov 2026". */
+    periodOlder: 'Older: {period}',
+    periodNewer: 'Newer: {period}',
+    periodOlderNone: 'No older books',
+    periodNewerNone: 'Nothing newer yet',
     // Swiping between stacks: the ‹ › buttons over the pile and where it is ("Family · 1 of 4").
     stackSwitchLabel: 'Stacks',
     /** {name} is overviewFamily, overviewMe or a reader's name; {index} and {count} are numbers. */
