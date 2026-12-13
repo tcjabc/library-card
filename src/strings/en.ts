@@ -192,6 +192,11 @@ export const en = {
     filterWhoLabel: 'Whose books',
     filterFamily: 'Family',
     filterMine: 'Mine',
+    // Their icons (hidden from screen readers; the words name them). One code point each, no ZWJ
+    // sequence: older Android fonts draw a ZWJ family as separate people, Android 13's as a grey
+    // box. Mine and another reader's choice show the reader's own avatar; this one only if they have none.
+    filterFamilyIcon: '👥',
+    filterMineIcon: '👤',
     filterWhenLabel: 'When they were read',
     filterAllTime: 'All time',
     filterYear: 'Year',

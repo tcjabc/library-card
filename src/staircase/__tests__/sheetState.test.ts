@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   FLICK_SPEED,
   SHEET_STATES,
+  coversPile,
+  fitState,
+  sheetStates,
+  sideSheetHeights,
   dragVisible,
   historyStep,
   isExpanded,
@@ -128,5 +132,57 @@ describe('the history entry Back closes it with', () => {
     expect(historyStep('half', 'full', false)).toBeNull();
     expect(historyStep('full', 'half', false)).toBeNull();
     expect(historyStep('collapsed', 'collapsed', false)).toBeNull();
+  });
+});
+
+describe('side mode (the landscape band: the sheet in the rail beside the pile)', () => {
+  // The G Pad's Chrome view, 1280×620: the rail's header row ends at 56, its controls at 300, the bar is 76.
+  const side = sideSheetHeights({ page: 620, headerBottom: 56, controlsBottom: 300, bar: 76, minHalf: 160 });
+
+  it('has two states: the bar, and open up to the foot of the controls', () => {
+    expect(sheetStates(true)).toEqual(['collapsed', 'half']);
+    expect(sheetStates(false)).toEqual(['collapsed', 'half', 'full']);
+    expect(side).toEqual({ collapsed: 76, half: 320, full: 320 });
+  });
+
+  it('shows at least minHalf over the bar when the controls leave less (a phone), never over the header row', () => {
+    // A phone on its side, 390 tall: the rail's controls run past its foot (it scrolls).
+    expect(sideSheetHeights({ page: 390, headerBottom: 56, controlsBottom: 420, bar: 76, minHalf: 160 })).toEqual({ collapsed: 76, half: 236, full: 236 });
+    // Even shorter (a big text size): capped under the header row.
+    expect(sideSheetHeights({ page: 200, headerBottom: 56, controlsBottom: 420, bar: 76, minHalf: 160 }).half).toBe(144);
+    // Never less than the bar.
+    expect(sideSheetHeights({ page: 100, headerBottom: 56, controlsBottom: 420, bar: 76, minHalf: 160 })).toEqual({ collapsed: 76, half: 76, full: 76 });
+  });
+
+  it('a tap opens and closes; drags and flicks snap between the two states only', () => {
+    expect(nextSheetState('collapsed', { type: 'tap' })).toBe('half');
+    expect(nextSheetState('half', { type: 'tap' })).toBe('collapsed');
+    const states = sheetStates(true);
+    expect(nextSheetState('collapsed', { type: 'drag', visible: 300, velocity: 0, heights: side, states })).toBe('half');
+    expect(nextSheetState('collapsed', { type: 'drag', visible: 150, velocity: 0, heights: side, states })).toBe('collapsed');
+    // A flick up past the open height stays open (there is no full); a flick down closes.
+    expect(nextSheetState('half', { type: 'drag', visible: 320, velocity: 1, heights: side, states })).toBe('half');
+    expect(nextSheetState('collapsed', { type: 'drag', visible: 100, velocity: 1, heights: side, states })).toBe('half');
+    expect(nextSheetState('half', { type: 'drag', visible: 300, velocity: -1, heights: side, states })).toBe('collapsed');
+    expect(nextSheetState('half', { type: 'escape' })).toBe('collapsed');
+    expect(nextSheetState('half', { type: 'back' })).toBe('collapsed');
+  });
+
+  it('a turn of the screen keeps the sheet open: full becomes half beside the pile, the history entry stays', () => {
+    expect(fitState('full', true)).toBe('half');
+    expect(fitState('half', true)).toBe('half');
+    expect(fitState('collapsed', true)).toBe('collapsed');
+    for (const state of SHEET_STATES) expect(fitState(state, false)).toBe(state);
+    // full → half is open → open: no history step, so Back still closes it.
+    expect(historyStep('full', 'half', false)).toBeNull();
+    // Back to portrait: half stays half.
+    expect(fitState('half', false)).toBe('half');
+  });
+
+  it('never covers the pile: it is always drawn and always swipes', () => {
+    for (const state of SHEET_STATES) expect(coversPile(state, true)).toBe(false);
+    expect(coversPile('full', false)).toBe(true);
+    expect(coversPile('half', false)).toBe(false);
+    expect(coversPile('collapsed', false)).toBe(false);
   });
 });

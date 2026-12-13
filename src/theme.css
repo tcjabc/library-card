@@ -464,10 +464,15 @@
      colours are the chips' (--color-chip, --color-chip-active, --color-on-chip-active), light and dark. */
   --segmented-height: 3rem;
   --segmented-height-compact: 2.75rem;
-  /* The Bookstack on a phone on its side: the rail beside the pile (header, count, filters), wide
-     enough for Back, the one-line mode button and the sound button on one row and the title and the
-     count on the next, so the rail fits a 289px-tall Chrome view. */
-  --stack-rail-width: 16.5rem;
+  /* The Bookstack in the landscape band (docs/layout.md): the rail left of the pile (header, count,
+     filters, the stack switcher, the book sheet), 20rem on a tablet, wide enough for All time |
+     Year | Month on one row; compact on a phone on its side, still wide enough for Back, the
+     one-line mode button and the sound button on one row and the title and the count on the next. */
+  --stack-rail-width: 20rem;
+  --stack-rail-width-compact: 16.5rem;
+  /* The Bookstack's stack switcher ("‹ Family · 1 of 5 ›"): at least this wide over the pile, so its
+     arrows stay put as the name changes (in the rail it is the rail's width, fixed). */
+  --stack-switch-width: 16rem;
   /* The Bookstack's overview (staircase/StackOverview.tsx): the stacks' columns share the width
      (no sideways scroll), their books at most --stack-overview-book-max wide; every book is one step
      thick in every stack, from --stack-overview-step-min (then the overview scrolls up from the

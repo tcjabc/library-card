@@ -800,6 +800,12 @@ img {
   cursor: pointer;
 }
 
+/* An option's emoji (Segmented's `icon`), before its words. */
+.segmented__icon {
+  margin-inline-end: var(--space-1);
+  font-family: var(--font-emoji);
+}
+
 .segmented__option[aria-pressed="true"] {
   background: var(--color-chip-active);
   color: var(--color-on-chip-active);

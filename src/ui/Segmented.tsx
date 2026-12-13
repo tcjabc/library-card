@@ -2,6 +2,8 @@
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** An emoji before the words, hidden from screen readers (the words name the choice). */
+  icon?: string;
 }
 
 interface SegmentedProps<T extends string> {
@@ -31,6 +33,11 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
             if (option.value !== value) onChange(option.value);
           }}
         >
+          {option.icon && (
+            <span className="segmented__icon" aria-hidden="true">
+              {option.icon}
+            </span>
+          )}
           {option.label}
         </button>
       ))}

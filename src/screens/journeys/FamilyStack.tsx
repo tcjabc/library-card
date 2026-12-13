@@ -20,7 +20,7 @@ import { useStackDecor } from '../../staircase/decorSetting';
 import { useStackSlow } from '../../staircase/slowSetting';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } from '../../staircase/stackSeen';
-import { isExpanded, sheetBook, sheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
+import { coversPile, fitState, isExpanded, sheetBook, sheetHeights, sheetStates, sideSheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
 import { compareStacks, stackOrder, viewItems } from '../../staircase/compareStacks';
 import { FAMILY, STACK_WHENS, stackCounts, stackPeriod, viewKey, type StackPeriod, type StackWho, type StackWhen } from '../../staircase/stackFilter';
 import { stackItems, stackListText, stackMarkers, type StackItem } from '../../staircase/stackItems';
@@ -30,6 +30,7 @@ import StackOverview, { type OverviewStack } from '../../staircase/StackOverview
 import { PERIOD_LEFT_STEP, periodLabel, periodsWithReads, shownPeriod, stepPeriod, type PeriodStep } from '../../staircase/stackPeriods';
 import { SwipeTracker, keyStep, sameBookStart, stackAfter, type StackStep, type SwipePoint } from '../../staircase/stackSwipe';
 import { fmt, strings } from '../../strings';
+import { LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
 import { Segmented } from '../../ui/Segmented';
 import { BackToHub } from '../BackToHub';
 import { BookDetailsSheet, BookSheetContent } from './BookDetailsSheet';
@@ -41,7 +42,10 @@ import './familyStack.css';
  * book; scrolling down goes back in time, past a dashed line where each month starts and flags at
  * book numbers 1, 10, 50, 100 and every 100. The bar at the bottom names the book in the middle,
  * and opens into a sheet about it (BookDetailsSheet.tsx): the family's own data first, then the
- * web's details. The sheet lies over the pile, so the pile never changes size.
+ * web's details. The sheet lies over the pile, so the pile never changes size. In the landscape
+ * band (docs/layout.md) the header, the filters, the stack switcher and the sheet share a rail on
+ * the left, and the pile is its own column at full height: the sheet opens inside the rail
+ * (sheetState's side mode) and never covers the pile.
  *
  * Two filters above the pile (stackFilter.ts): Family or Mine (the reader's own books), and All
  * time, this Year or this Month. They start on Family, All time on every visit and are never
@@ -282,6 +286,8 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   // The book sheet: collapsed (the bar), half or full. While half open it follows the book at
   // the eye line; full keeps the book it had (the pile is covered and not drawn).
   const [sheet, setSheet] = useState<SheetState>('collapsed');
+  // The landscape band: the sheet beside the pile, in the rail (two states, never over the pile).
+  const side = useMediaQuery(LANDSCAPE_BAND);
   const sheetNow = useRef<SheetState>('collapsed');
   const [shownKey, setShownKey] = useState<string | null>(null);
 
@@ -344,7 +350,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   );
   const swipes = useMemo(() => new SwipeTracker(), []);
   const point = (e: PointerEvent): SwipePoint => ({ id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, primary: e.isPrimary });
-  const swipeable = !overview && sheet !== 'full' && order.length > 1;
+  const swipeable = !overview && !coversPile(sheet, side) && order.length > 1;
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     // Not from the buttons over the pile, the empty message's card or anything but the pile itself.
     const target = e.target instanceof Element ? e.target : null;
@@ -368,6 +374,8 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     setWasEmpty(empty);
     if (empty) setSheet('collapsed');
   }
+  // A turn into the band with the sheet full: it stays open, as half (the history entry stays).
+  if (fitState(sheet, side) !== sheet) setSheet(fitState(sheet, side));
   useLayoutEffect(() => {
     sheetNow.current = sheet;
   }, [sheet]);
@@ -417,25 +425,43 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   // state stops just below the book at the eye line.
   const page = useRef<HTMLElement | null>(null);
   const dock = useRef<HTMLDivElement | null>(null);
+  const rail = useRef<HTMLDivElement | null>(null);
+  const railBody = useRef<HTMLDivElement | null>(null);
+  const header = useRef<HTMLElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [heights, setHeights] = useState<SheetHeights | null>(null);
   useLayoutEffect(() => {
     const p = page.current;
     const d = dock.current;
-    if (!p || !d || !scroller) return;
+    const r = rail.current;
+    const body = railBody.current;
+    const h = header.current;
+    if (!p || !d || !r || !body || !h || !scroller) return;
     const measure = () => {
       const css = getComputedStyle(document.documentElement);
       const rem = parseFloat(css.fontSize) || 16;
       const length = (name: string) => cssLength(css.getPropertyValue(name), rem) || 0;
       const pageTop = p.getBoundingClientRect().top;
-      const next = sheetHeights({
-        page: p.clientHeight,
-        headerBottom: scroller.getBoundingClientRect().top - pageTop,
-        view: scroller.clientHeight,
-        bar: d.offsetHeight,
-        reach: eyeLineReach(coverShapes ? BIGGEST_SHAPED_BOOK : BIGGEST_BOOK, length('--space-3')),
-        minHalf: length('--stack-sheet-min-half'),
-      });
+      // The bar's place (with the bottom safe area); its token if the dock isn't laid out.
+      const bar = d.offsetHeight || length('--stack-bar-height');
+      const minHalf = length('--stack-sheet-min-half');
+      const next = side
+        ? sideSheetHeights({
+            page: p.clientHeight,
+            headerBottom: h.getBoundingClientRect().bottom - pageTop,
+            // The controls' own height, whatever the rail has scrolled to.
+            controlsBottom: r.getBoundingClientRect().top - pageTop + body.offsetHeight,
+            bar,
+            minHalf,
+          })
+        : sheetHeights({
+            page: p.clientHeight,
+            headerBottom: scroller.getBoundingClientRect().top - pageTop,
+            view: scroller.clientHeight,
+            bar,
+            reach: eyeLineReach(coverShapes ? BIGGEST_SHAPED_BOOK : BIGGEST_BOOK, length('--space-3')),
+            minHalf,
+          });
       setHeights((prev) => (prev && prev.collapsed === next.collapsed && prev.half === next.half && prev.full === next.full ? prev : next));
     };
     // A ResizeObserver reports once straight away, then on every resize or turn.
@@ -443,8 +469,9 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     resize.observe(p);
     resize.observe(scroller);
     resize.observe(d);
+    resize.observe(body);
     return () => resize.disconnect();
-  }, [scroller, coverShapes]);
+  }, [scroller, coverShapes, side]);
 
   useEffect(() => {
     if (overview || !focusPile.current) return;
@@ -453,6 +480,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   }, [overview, scroller]);
 
   const otherName = whoChoice === 'other' ? (names.get(who) ?? t.someone) : '';
+  const otherAvatar = whoChoice === 'other' ? (data?.readers.find((r) => r.id === who)?.avatar ?? '') : '';
   const whose = who === FAMILY ? t.stackWhoFamily : whoChoice === 'mine' ? t.stackWhoMine : fmt(t.stackWhoReader, { name: otherName });
   const during = pastPeriod
     ? fmt(t.stackWhenPeriod, { period: periodText })
@@ -501,76 +529,91 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     </button>
   );
 
+  // Which stack this is, with ‹ › to the others: over the pile, or in the rail in the landscape band.
+  const switchShown = swipeable && position >= 0;
+  const switchGroup = switchShown && (
+    <div className={side ? 'family-stack__switch family-stack__switch--rail' : 'family-stack__switch'} role="group" aria-label={t.stackSwitchLabel}>
+      {switchButton(0)}
+      <span className="family-stack__switch-text" aria-live="polite">
+        {fmt(t.stackSwitchPosition, { name: stackName(who), index: (position + 1).toLocaleString(locale), count: order.length.toLocaleString(locale) })}
+      </span>
+      {switchButton(1)}
+    </div>
+  );
+
   return (
-    <main ref={page} className="page--kid family-stack">
-      <div className="family-stack__rail">
-        <header className="family-stack__header">
-          <BackToHub />
-          <h1 className="family-stack__title">
-            <span>{t.title}</span>
-            {data && !overview && <span className="family-stack__total">{totalText}</span>}
-          </h1>
-          {data && (
+    <main ref={page} className={overview ? 'page--kid family-stack family-stack--overview' : 'page--kid family-stack'}>
+      <div ref={rail} className="family-stack__rail">
+        <div ref={railBody} className="family-stack__rail-body">
+          <header ref={header} className="family-stack__header">
+            <BackToHub />
+            <h1 className="family-stack__title">
+              <span>{t.title}</span>
+              {data && !overview && <span className="family-stack__total">{totalText}</span>}
+            </h1>
+            {data && (
+              <button
+                type="button"
+                className="btn family-stack__mode"
+                aria-label={overview ? t.overviewCloseLabel : t.overviewOpenLabel}
+                onClick={overview ? () => setOverview(false) : showOverview}
+              >
+                {overview ? t.overviewClose : t.overviewOpen}
+              </button>
+            )}
             <button
               type="button"
-              className="btn family-stack__mode"
-              aria-label={overview ? t.overviewCloseLabel : t.overviewOpenLabel}
-              onClick={overview ? () => setOverview(false) : showOverview}
+              className="btn btn--quiet family-stack__sound"
+              aria-pressed={sounds}
+              aria-label={t.stackSounds}
+              title={sounds ? t.stackSoundsOnHint : t.stackSoundsOffHint}
+              onClick={() => writeStackSounds(!sounds)}
             >
-              {overview ? t.overviewClose : t.overviewOpen}
+              <span aria-hidden="true">{sounds ? '🔊' : '🔇'}</span>
             </button>
-          )}
-          <button
-            type="button"
-            className="btn btn--quiet family-stack__sound"
-            aria-pressed={sounds}
-            aria-label={t.stackSounds}
-            title={sounds ? t.stackSoundsOnHint : t.stackSoundsOffHint}
-            onClick={() => writeStackSounds(!sounds)}
-          >
-            <span aria-hidden="true">{sounds ? '🔊' : '🔇'}</span>
-          </button>
-        </header>
-        {data && (
-          <div className="family-stack__filters">
-            {canMine && !overview && (
+          </header>
+          {data && (
+            <div className="family-stack__filters">
+              {canMine && !overview && (
+                <Segmented
+                  className="family-stack__who"
+                  label={t.filterWhoLabel}
+                  options={[
+                    { value: 'family', label: t.filterFamily, icon: t.filterFamilyIcon },
+                    { value: 'mine', label: t.filterMine, icon: reader.avatar || t.filterMineIcon },
+                    ...(whoChoice === 'other' ? [{ value: 'other' as const, label: otherName, icon: otherAvatar || t.filterMineIcon }] : []),
+                  ]}
+                  value={whoChoice}
+                  onChange={(next) => {
+                    setChosen(next === 'mine' ? reader.id : FAMILY);
+                    setSwiped(null);
+                  }}
+                />
+              )}
               <Segmented
-                className="family-stack__who"
-                label={t.filterWhoLabel}
-                options={[
-                  { value: 'family', label: t.filterFamily },
-                  { value: 'mine', label: t.filterMine },
-                  ...(whoChoice === 'other' ? [{ value: 'other' as const, label: otherName }] : []),
-                ]}
-                value={whoChoice}
+                className="family-stack__when"
+                label={t.filterWhenLabel}
+                options={STACK_WHENS.map((value) => ({ value, label: whenLabels[value] }))}
+                value={when}
                 onChange={(next) => {
-                  setChosen(next === 'mine' ? reader.id : FAMILY);
+                  setWhen(next);
+                  setChosenPeriod(null);
                   setSwiped(null);
                 }}
               />
-            )}
-            <Segmented
-              className="family-stack__when"
-              label={t.filterWhenLabel}
-              options={STACK_WHENS.map((value) => ({ value, label: whenLabels[value] }))}
-              value={when}
-              onChange={(next) => {
-                setWhen(next);
-                setChosenPeriod(null);
-                setSwiped(null);
-              }}
-            />
-            {overview && when !== 'all' && (
-              <div className="family-stack__period" role="group" aria-label={t.periodBarLabel}>
-                {periodButton(-PERIOD_LEFT_STEP as PeriodStep)}
-                <span className="family-stack__period-text" aria-live="polite">
-                  {periodText}
-                </span>
-                {periodButton(PERIOD_LEFT_STEP)}
-              </div>
-            )}
-          </div>
-        )}
+              {overview && when !== 'all' && (
+                <div className="family-stack__period" role="group" aria-label={t.periodBarLabel}>
+                  {periodButton(-PERIOD_LEFT_STEP as PeriodStep)}
+                  <span className="family-stack__period-text" aria-live="polite">
+                    {periodText}
+                  </span>
+                  {periodButton(PERIOD_LEFT_STEP)}
+                </div>
+              )}
+            </div>
+          )}
+          {side && switchGroup}
+        </div>
       </div>
       <p className="visually-hidden" role="status" aria-live="polite">
         {announce}
@@ -590,7 +633,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               label={label}
               onCentre={onCentre}
               onScroller={setScroller}
-              paused={sheet === 'full'}
+              paused={coversPile(sheet, side)}
               away={overview}
               covers={covers}
               reportCovers
@@ -618,17 +661,9 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                 onStep={when === 'all' ? undefined : stepPeriodBy}
               />
             )}
-            {((swipeable && position >= 0) || (!overview && pastPeriod)) && (
+            {((switchShown && !side) || (!overview && pastPeriod)) && (
               <div className="family-stack__float">
-                {swipeable && position >= 0 && (
-                  <div className="family-stack__switch" role="group" aria-label={t.stackSwitchLabel}>
-                    {switchButton(0)}
-                    <span className="family-stack__switch-text" aria-live="polite">
-                      {fmt(t.stackSwitchPosition, { name: stackName(who), index: (position + 1).toLocaleString(locale), count: order.length.toLocaleString(locale) })}
-                    </span>
-                    {switchButton(1)}
-                  </div>
-                )}
+                {!side && switchGroup}
                 {!overview && pastPeriod && <p className="family-stack__period-chip">{periodText}</p>}
               </div>
             )}
@@ -648,6 +683,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
             <BookDetailsSheet
               state={sheet}
               heights={heights}
+              states={sheetStates(side)}
               onChange={changeSheet}
               barAvatar={barAvatar}
               barTitle={barTitle}

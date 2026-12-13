@@ -215,9 +215,9 @@
 
 /*
  * Over the top of the pile (over the sky when the pile opens on its newest book), so the header
- * keeps one row and the pile keeps its height, upright or on its side: which stack this is and the
- * ‹ › buttons to the others ("Family · 1 of 4"), and under it the period chip ("Nov 2026") while the
- * pile shows a past period (stepped to in the overview).
+ * keeps one row and the pile keeps its height: which stack this is and the ‹ › buttons to the
+ * others ("Family · 1 of 4"; upright only: in the landscape band it is in the rail), and under it
+ * the period chip ("Nov 2026") while the pile shows a past period (stepped to in the overview).
  */
 .family-stack__float {
   position: absolute;
@@ -235,6 +235,12 @@
 .family-stack__switch {
   display: flex;
   align-items: center;
+  /*
+   * At least --stack-switch-width, so the arrows don't move as the name changes; on a phone narrower
+   * than that, the screen's width less the float's margins (a % would resolve against the float,
+   * which takes its width from this, so it would count as nothing).
+   */
+  min-width: min(var(--stack-switch-width), calc(100vw - 2 * var(--space-2)));
   max-width: 100%;
   border-radius: var(--radius-full);
   background: var(--color-surface);
@@ -276,12 +282,26 @@
 }
 
 .family-stack__switch-text {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * In the landscape band the switcher is in the rail under the filters, the rail's width (fixed: a
+ * longer name ends in an ellipsis, the arrows never move), so it never lies over the pile, its
+ * flags or its month labels.
+ */
+.family-stack__switch--rail {
+  min-width: 0;
+  margin: 0 var(--space-3) var(--space-2);
+  border: var(--border-thin) solid var(--color-border);
+  box-shadow: none;
 }
 
 /* The overview (staircase/StackOverview.tsx) covers the pile and the bar's place under it. */
@@ -302,23 +322,28 @@
 }
 
 /*
- * A phone on its side: the rail on the left (header, count, then the filters, All time | Year |
- * Month one under another), the pile in the rest at full height, the bar under the pile only. It
- * fits a 289px-tall view (Chrome on a phone, its toolbar showing); the rail scrolls on anything
- * shorter (a bigger text size).
+ * The landscape band (docs/layout.md): a tablet or a phone on its side. The rail on the left holds
+ * the header, the count, the filters and the stack switcher (FamilyStack renders it there in the
+ * band; the period chip stays over the pile), and under them the book sheet's bar
+ * (the dock keeps its place there; the sheet opens upward inside the rail). The pile is its own
+ * column at the full height of the screen, and nothing ever covers it, so the camera centres in it
+ * by the pile's own resize handling. No --content-max-wide cap: the pile takes the whole width.
+ * The rail scrolls if the screen is too short for it (a phone, a bigger text size).
  */
-@media (orientation: landscape) and (max-height: 30rem) {
+@media (orientation: landscape) and (max-height: 50rem) {
   .family-stack {
+    --family-stack-rail: calc(var(--stack-rail-width) + env(safe-area-inset-left));
+
     display: grid;
-    grid-template-columns: var(--stack-rail-width) minmax(0, 1fr);
+    grid-template-columns: var(--family-stack-rail) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
+    max-width: none;
   }
 
   .family-stack__rail {
     grid-column: 1;
-    grid-row: 1 / -1;
+    grid-row: 1;
     min-height: 0;
-    padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -326,7 +351,7 @@
     touch-action: pan-y;
   }
 
-  /* Back, the mode button and the sound button on one row (the rail is 16.5rem wide). */
+  /* Back, the mode button and the sound button on one row; the title and the count under them. */
   .family-stack__header {
     flex-wrap: wrap;
     gap: 0 var(--space-1);
@@ -338,7 +363,6 @@
     padding: 0 var(--space-1);
   }
 
-  /* The title and the count on one line under Back and the sound button. */
   .family-stack__title {
     order: 1;
     flex-basis: 100%;
@@ -351,6 +375,50 @@
 
   .family-stack__filters {
     flex-direction: column;
+    padding: var(--space-1) var(--space-3) var(--space-2);
+  }
+
+  .family-stack__stage,
+  .family-stack__message {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  /* The bar's place, at the foot of the rail. */
+  .family-stack__dock {
+    grid-column: 1;
+    grid-row: 2;
+    border-right: var(--border-thin) solid var(--color-border);
+  }
+
+  /* The overview has no bar under it here: it fills the pile's column, and the rail's empty bar goes. */
+  .family-stack__stage > .stack-overview {
+    bottom: 0;
+  }
+
+  .family-stack--overview .family-stack__dock {
+    visibility: hidden;
+  }
+
+  /* The book sheet lives in the rail (its heights: sheetState.sideSheetHeights). */
+  .family-stack .stack-sheet {
+    right: auto;
+    width: var(--family-stack-rail);
+    padding-left: env(safe-area-inset-left);
+    border-right: var(--border-thin) solid var(--color-border);
+  }
+}
+
+/*
+ * A phone on its side: the compact rail (it fits a 289px-tall Chrome view), All time | Year | Month
+ * one under another, 44px choices.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .family-stack {
+    --family-stack-rail: calc(var(--stack-rail-width-compact) + env(safe-area-inset-left));
+  }
+
+  .family-stack__filters {
     padding: 0 var(--space-3) var(--space-1);
   }
 
@@ -361,20 +429,5 @@
 
   .family-stack .segmented__option {
     min-height: var(--segmented-height-compact);
-  }
-
-  .family-stack__stage,
-  .family-stack__message {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .family-stack__dock {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .family-stack .stack-sheet {
-    left: var(--stack-rail-width);
   }
 }

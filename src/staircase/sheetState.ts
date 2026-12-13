@@ -9,6 +9,11 @@
  * - full: the whole area under the header; the pile can't be reached (and isn't drawn).
  *
  * The sheet lies over the pile and never changes its size, so the camera and K stay as they are.
+ *
+ * Side mode (the landscape band, docs/layout.md): the sheet lives in the rail beside the pile and
+ * never covers it, so it has two states, collapsed and half ("open": up to the foot of the rail's
+ * controls), and the pile is always drawn and always swipes. A sheet that was full when the screen
+ * turned becomes half (fitState); the history entry stays, since both are open.
  */
 
 export const SHEET_STATES = ['collapsed', 'half', 'full'] as const;
@@ -32,8 +37,29 @@ export type SheetEvent =
   | { type: 'escape' }
   /** The browser's Back button (or gesture). */
   | { type: 'back' }
-  /** A drag on the bar ended with `visible` px showing, moving at `velocity` px/ms (up is positive). */
-  | { type: 'drag'; visible: number; velocity: number; heights: SheetHeights };
+  /**
+   * A drag on the bar ended with `visible` px showing, moving at `velocity` px/ms (up is positive),
+   * among `states` (sheetStates; all three when left out).
+   */
+  | { type: 'drag'; visible: number; velocity: number; heights: SheetHeights; states?: readonly SheetState[] };
+
+/** The states the sheet has in side mode (in the rail beside the pile): it never covers the pile. */
+export const SIDE_SHEET_STATES = ['collapsed', 'half'] as const satisfies readonly SheetState[];
+
+/** The states the sheet moves between, beside the pile (side) or over it. */
+export function sheetStates(side: boolean): readonly SheetState[] {
+  return side ? SIDE_SHEET_STATES : SHEET_STATES;
+}
+
+/** A state the layout has: full becomes half beside the pile (a turn of the screen); the rest stay. */
+export function fitState(state: SheetState, side: boolean): SheetState {
+  return side && state === 'full' ? 'half' : state;
+}
+
+/** Whether the sheet covers the pile: then the pile isn't drawn and doesn't swipe. Never in side mode. */
+export function coversPile(state: SheetState, side: boolean): boolean {
+  return !side && state === 'full';
+}
 
 export function isExpanded(state: SheetState): boolean {
   return state !== 'collapsed';
@@ -47,21 +73,21 @@ export function nextSheetState(state: SheetState, event: SheetEvent): SheetState
     case 'back':
       return 'collapsed';
     case 'drag':
-      return snapState(event.visible, event.velocity, event.heights);
+      return snapState(event.visible, event.velocity, event.heights, event.states);
   }
 }
 
 /**
- * Where a drag comes to rest: after a flick, the next state on in the flick's direction from
- * where the finger let go; otherwise the nearest state.
+ * Where a drag comes to rest among `states` (lowest first): after a flick, the next state on in the
+ * flick's direction from where the finger let go; otherwise the nearest state.
  */
-export function snapState(visible: number, velocity: number, heights: SheetHeights): SheetState {
-  const ordered = SHEET_STATES.map((state) => ({ state, height: heights[state] }));
+export function snapState(visible: number, velocity: number, heights: SheetHeights, states: readonly SheetState[] = SHEET_STATES): SheetState {
+  const ordered = states.map((state) => ({ state, height: heights[state] }));
   if (velocity >= FLICK_SPEED) {
-    return ordered.find((s) => s.height > visible + 1)?.state ?? 'full';
+    return ordered.find((s) => s.height > visible + 1)?.state ?? ordered[ordered.length - 1].state;
   }
   if (velocity <= -FLICK_SPEED) {
-    return [...ordered].reverse().find((s) => s.height < visible - 1)?.state ?? 'collapsed';
+    return [...ordered].reverse().find((s) => s.height < visible - 1)?.state ?? ordered[0].state;
   }
   let best = ordered[0];
   for (const s of ordered) if (Math.abs(s.height - visible) < Math.abs(best.height - visible)) best = s;
@@ -94,6 +120,31 @@ export function sheetHeights({ page, headerBottom, view, bar, reach, minHalf }: 
   const halfTop = headerBottom + view / 2 + reach;
   const half = Math.min(full, Math.max(page - halfTop, bar + minHalf));
   return { collapsed: bar, half, full };
+}
+
+/** Side mode's layout: the sheet in the rail, under the rail's controls. */
+export interface SideSheetLayout {
+  /** The page's height (px). */
+  page: number;
+  /** The bottom of the rail's header row (Back, the mode and sound buttons), from the top of the page: the open sheet never covers it (px). */
+  headerBottom: number;
+  /** The bottom of the rail's controls (the title, the filters, the stack switcher), from the top of the page (px). */
+  controlsBottom: number;
+  /** The collapsed bar's height, with the bottom safe area (px). */
+  bar: number;
+  /** The least the open sheet adds over the bar (px), when the controls leave less (a phone). */
+  minHalf: number;
+}
+
+/**
+ * Side mode: collapsed is the bar at the foot of the rail; open (half, and full the same, which
+ * side mode never uses) reaches up to the foot of the rail's controls, so they stay in reach, or
+ * shows at least `minHalf` over the bar (then covering the lower controls, never the header row).
+ */
+export function sideSheetHeights({ page, headerBottom, controlsBottom, bar, minHalf }: SideSheetLayout): SheetHeights {
+  const most = Math.max(bar, page - headerBottom);
+  const open = Math.min(most, Math.max(page - controlsBottom, bar + minHalf));
+  return { collapsed: bar, half: open, full: open };
 }
 
 /** In half (and collapsed) the sheet shows the book at the eye line; full keeps the book it opened on. */

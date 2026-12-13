@@ -15,7 +15,8 @@ import './bookDetailsSheet.css';
  * line (states and rules: src/staircase/sheetState.ts). Collapsed it is the bar as it always
  * was. A tap on the bar, or a drag up, opens it; a tap, a drag down, Escape or the browser's Back
  * closes it. It lies over the pile (the pile keeps its size), and the parent pauses the pile's
- * drawing while it's full.
+ * drawing while it's full. In the landscape band it lives in the rail beside the pile instead
+ * (the parent's layout and heights, `states` collapsed and half only), and covers nothing.
  *
  * The bar is a button (aria-expanded); while open, the sheet's panel is a non-modal dialog that
  * takes the focus, and the focus goes back to the bar when it closes. The bar's avatar and title
@@ -35,6 +36,8 @@ interface BookDetailsSheetProps {
   state: SheetState;
   /** null until the page has been measured. */
   heights: SheetHeights | null;
+  /** The states a drag snaps between (sheetState.sheetStates): two beside the pile, three over it. */
+  states: readonly SheetState[];
   onChange: (next: SheetState, cause: SheetCause) => void;
   barAvatar: RefObject<HTMLSpanElement | null>;
   barTitle: RefObject<HTMLSpanElement | null>;
@@ -61,7 +64,7 @@ function releaseSpeed(samples: readonly { t: number; y: number }[]): number {
   return dt > 0 ? (first.y - last.y) / dt : 0;
 }
 
-export function BookDetailsSheet({ state, heights, onChange, barAvatar, barTitle, label, children }: BookDetailsSheetProps) {
+export function BookDetailsSheet({ state, heights, states, onChange, barAvatar, barTitle, label, children }: BookDetailsSheetProps) {
   const panelId = useId();
   const sheet = useRef<HTMLElement | null>(null);
   const bar = useRef<HTMLButtonElement | null>(null);
@@ -75,9 +78,9 @@ export function BookDetailsSheet({ state, heights, onChange, barAvatar, barTitle
   const expanded = isExpanded(state);
   const [dragging, setDragging] = useState(false);
 
-  const latest = useRef({ state, heights, onChange });
+  const latest = useRef({ state, heights, states, onChange });
   useLayoutEffect(() => {
-    latest.current = { state, heights, onChange };
+    latest.current = { state, heights, states, onChange };
   });
   const lastCause = useRef<SheetCause | null>(null);
   const change = useCallback((next: SheetState, cause: SheetCause) => {
@@ -157,7 +160,7 @@ export function BookDetailsSheet({ state, heights, onChange, barAvatar, barTitle
     setDragging(false);
     const h = latest.current.heights;
     if (!h) return;
-    const next = nextSheetState(latest.current.state, { type: 'drag', visible: d.visible, velocity: cancelled ? 0 : releaseSpeed(d.samples), heights: h });
+    const next = nextSheetState(latest.current.state, { type: 'drag', visible: d.visible, velocity: cancelled ? 0 : releaseSpeed(d.samples), heights: h, states: latest.current.states });
     if (sheet.current) sheet.current.style.height = `${h[next]}px`;
     if (next !== latest.current.state) change(next, 'drag');
   };

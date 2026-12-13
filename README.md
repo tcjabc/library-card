@@ -290,6 +290,10 @@ Android) and the [`barcode-detector`](https://github.com/Sec-ant/barcode-detecto
 polyfill (ZXing compiled to WebAssembly) elsewhere, including iOS Safari. The
 WASM file is bundled and precached, so scanning works offline.
 
+Layouts follow shared breakpoints, written in min/max form for Chrome 103: the
+landscape bands (a short screen on its side, a phone on its side) and their
+tokens are in [docs/layout.md](docs/layout.md).
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Copyright (c) 2026 tcjabc.

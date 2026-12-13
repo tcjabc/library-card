@@ -54,7 +54,10 @@ Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts
   theirs, re-reads included; a child's or a grown-up's). A book a brother read first is still on Mine for its reader. The route
   always has a reader signed in; without one the row would be hidden and the pile would show the family.
   Another reader's stack opened from the overview adds their name as a third choice (Family | Mine | Bo), on
-  until Family or Mine is pressed.
+  until Family or Mine is pressed. Each choice has an icon before its words (1.35.0; `Segmented`'s `icon`,
+  hidden from screen readers, so the names stay "Family" and "Mine"): Family is 👥 (`filterFamilyIcon`), Mine
+  the reader's own avatar, another reader's choice theirs (👤, `filterMineIcon`, for a reader with none). No
+  ZWJ family emoji: older Android fonts draw it as separate people, and Android 13's Noto as a grey box.
 - **All time | Year | Month**: every book, or the books read this calendar year or this calendar month. A book's
   time is its `countedAt` (when its read counted: confirmed, or read if it was confirmed then) **in the household's
   time zone**, and "this year" and "this month" come from today's date in that zone or the pretend date (the same
@@ -83,10 +86,20 @@ Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts
   ground), the header says "0 books", a card says "No books here yet. Read one!", and the book sheet is hidden and
   goes back to collapsed.
 - **Layout**: portrait has the two rows (48 px choices, `--segmented-height`, a little under the 56 px kid target
-  so the pile keeps its room) under the header, side by side from 40rem wide. A phone on its side
-  (`(orientation: landscape) and (max-height: 30rem)`) has a rail on the left (`--stack-rail-width`, 15rem: the
-  header, the count and both rows, All time | Year | Month one under another, 44 px choices), the pile in the rest
-  at full height and the bar under the pile only. The rail scrolls if the screen is too short for it.
+  so the pile keeps its room) under the header, side by side from 40rem wide. In the **landscape band**
+  (1.35.0; `(orientation: landscape) and (max-height: 50rem)`, docs/layout.md: a tablet or a phone on its side)
+  there is a rail on the left, `--stack-rail-width` (20rem) on a tablet and `--stack-rail-width-compact` (16.5rem)
+  on a phone on its side (`(orientation: landscape) and (max-height: 30rem)`), plus the left safe area. It holds
+  the header (Back, the mode and sound buttons; the title and the count under them), both rows (All time | Year |
+  Month on one row on a tablet, one under another with 44 px choices on a phone), the stack switcher, and at its
+  foot the book sheet's bar (the dock keeps its place there). The pile is its own column at the screen's full
+  height with no `--content-max-wide` cap, and nothing ever lies over it; the camera centres in it through
+  `CanvasStack`'s own resize handling (no drawing code changed). The rail scrolls if the screen is too short for
+  it (a phone, a bigger text size). Measured on the tablet emulator (Chrome 103), the pile is 960×620 at the G
+  Pad's 1280×620 (100% of the height; 1.34.0 had 1024×420, 68%), 640×600 at 960×600, 640×560 at 960×560, 860×740
+  at 1180×740 (iPad) and 580×390 at 844×390 (phone); portrait is unchanged (800×900 at 800×1100, 600×704 at
+  600×960). `FamilyStack` follows the band with `useMediaQuery(LANDSCAPE_BAND)` (`src/ui/layoutBands.ts`) for
+  the sheet's side mode and where the switcher goes.
 
 ## Overview
 
@@ -137,8 +150,9 @@ off on every visit. Header Back still leaves the screen from either mode. Phase 
   shows). The stacks' columns share the width equally (worked out once for all of them) and never scroll sideways:
   nine stacks on a 360px phone are about 38px each, each still a full-height button. When any name wouldn't fit its
   pill (measured with the pill's own font), every pill shows the reader's avatar instead (the family's is 🏠), ringed
-  in the reader's colour; the meadow under them is `--stack-overview-ground`. A phone on its side keeps the rail on
-  the left (`--stack-rail-width`, 16.5rem); the overview fills the rest. The header stays one row at 360 and 390px:
+  in the reader's colour; the meadow under them is `--stack-overview-ground`. In the landscape band (a tablet or a phone on its side) the rail stays on
+  the left (see Filters, Layout); the overview fills the pile's column, down to the bottom (there is no
+  bar under it there, and the rail's empty bar is hidden while it shows). The header stays one row at 360 and 390px:
   the mode button's words ("All stacks" / "One stack") never wrap, and below 25rem wide the title and the count are
   `--text-md`, so the pile's height doesn't change.
 - **Opening a stack**: each stack is a button (the whole column, the drawing's full height). A drag that turns
@@ -185,15 +199,18 @@ In the 3D view (1.32.0), `src/staircase/stackSwipe.ts` (pure, unit-tested) and `
   later), not starting within 24 px of the screen's left edge (Safari's swipe back), on a button, or anywhere
   outside the pile's area (the header and filter rows, the bar, the sheet). Past a 10 px slop the touch is
   sideways or not, for good; it's a swipe if it ends at least 40 px sideways and more than twice as far
-  sideways as up or down (`SwipeTracker`, `swipeStep`). Nothing swipes while the overview or the full sheet
+  sideways as up or down (`SwipeTracker`, `swipeStep`). Nothing swipes while the overview or the full sheet (portrait only: in the landscape band the sheet never covers the pile)
   shows.
 - **Keys**: ← and → on the pile (Up and Down still step one book). The pile's label says so.
 - **The indicator**: "Family · 1 of 4" between ‹ and › buttons (56 px, named "Previous stack: Bo" / "Next
   stack: Sam", or "No next stack" when disabled), floating at the top of the pile's area: centred on a phone
   (over the sky when the pile opens on its newest book), in the top-left corner beside the pile from 40rem
-  wide (a phone on its side, a tablet), clear of the month labels down the right edge. It takes no room: the header keeps one row and the pile its height.
-  Its text is a polite live region. Hidden while the overview shows, with only one stack, or under the full
-  sheet.
+  wide, clear of the month labels down the right edge. It takes no room: the header keeps one row and the pile
+  its height. It is at least `--stack-switch-width` (16rem) wide, so its arrows don't move as the name changes
+  (1.35.0). In the **landscape band** it is in the rail instead, under the filters, at the rail's width (fixed: a
+  longer name ends in an ellipsis), so it never lies over the pile, its flags or its month labels, however tall
+  the pile. Its text is a polite live region. Hidden while the overview shows, with only one stack, or under the
+  full sheet (portrait).
 - **Motion**: none; the pile simply opens on the other stack.
 
 ## Period stepping
@@ -246,7 +263,7 @@ names it.
   the pitch of the thickest book (so any K + 1 books fit, whatever their sizes and turns), less the room the gap's
   lifted books take (below). With cover shapes the thickest book is 28 × 1.135 (about 31.8) with the footprint whose
   diagonal is longest (the tallest cover's), instead of the old 42-unit preset, so more books fit: K is 8 on a phone
-  (was 5) and 6 in tablet landscape (was 4), gap included. The half sheet's stop (`eyeLineReach`) uses the same book.
+  (was 5) and 6 in tablet landscape (was 4; that was 1.34.0's 420 px pile: the landscape band's full-height pile, 1.35.0, holds more), gap included. The half sheet's stop (`eyeLineReach`) uses the same book.
   K only decides where the pile **starts**:
   - **A pile that fits (N - 1 <= K)** opens on its base book (step 1) at the eye line, the pile rising above it and
     standing on the ground, which fills most of the lower half (see "Sky and ground"). Scrolling up eases towards the newest book (the pile then sits below the eye
@@ -373,6 +390,12 @@ three layers (`LAYERS`). Only with the sky on.
   (`budgetDue`, `nextBudget`, `SLOW_FRAME_MS`, `budgetFrameMs` from `drawBudget.ts`, through
   `src/journeys/sceneBudget.ts`): Full → Reduced → None per visit, never back up (docs/journeys.md, "Slow
   devices"). A change to the rule here changes both; the stack's behaviour and tests are unchanged by it.
+- **Canvas size in the landscape band** (1.35.0): the full-height pile is a bigger canvas than before on a short
+  landscape screen. At the G Pad's 1280×620 (dpr 1.5) it is 1440×930 px (1.34 Mpx) against 1.34.0's 1536×630
+  (0.97 Mpx), 38% more; at 960×600 it is the same 0.86 Mpx in a taller shape; portrait (1.62 Mpx at 800×1100) is
+  unchanged and was already bigger. The rule itself is unchanged. On the tablet emulator a 6-second scripted scroll
+  ran at 56.3 fps (7% of frames over 22 ms) against 57.2 (5%) on 1.34.0, and the resolution stayed at full on both,
+  so nothing dropped sooner there; the real G Pad's GPU is the check that counts.
 - **Decor in effect**: the least of the setting, this visit's cap and, with reduced motion, Reduced
   (`decorInEffect`, which also says why).
 - **Reduced motion**: no differential parallax (no foreground wisps; the still layer moves 1:1 with the world),
@@ -657,7 +680,9 @@ thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, 
 - With reduced motion, the camera moves without easing, and new books appear with an outline pulse instead of
   falling (no spring, dust or sound).
 - A polite live region says "3 new books added since your last visit" when the screen opens with new books.
-- The bar under the pile is a button that opens the book sheet (below); the sheet's panel is a dialog while open.
+- The bar under the pile (at the foot of the rail in the landscape band) is a button that opens the book sheet
+  (below); the sheet's panel is a dialog while open. The DOM order is the same in every layout (the header, the
+  filters, the switcher, the pile, the sheet); only the CSS grid places them.
 
 ## The book sheet
 
@@ -672,6 +697,17 @@ and unit-tested in `src/staircase/sheetState.ts` (states), `src/staircase/bookFa
   the eye line (`stackProjection.eyeLineReach`: half the thickest book's spine plus how far a turned cover reaches,
   plus `--space-3`), so that book stays in view; on screens too short for that it still shows
   `--stack-sheet-min-half` over the bar. **Full**: the whole area under the header.
+- **Side mode** (1.35.0, the landscape band): the sheet lives in the rail, beside the pile, and never covers it.
+  It has two states (`SIDE_SHEET_STATES`): collapsed (the bar at the foot of the rail) and half, "open", which
+  reaches up to the foot of the rail's controls (the filters and the switcher stay in reach), or shows at least
+  `--stack-sheet-min-half` over the bar on a phone, but never over the header row (`sideSheetHeights`). A tap
+  opens and closes it; a drag or a flick snaps between the two (there is no full). The pile is always drawn and
+  always swipes (`coversPile` is false), and while open the sheet follows the book at the eye line, as half does.
+  The bar's height is the dock's (`--stack-bar-height` plus the bottom safe area; the token itself if the dock
+  isn't laid out). Measured at 1280×620: the bar 76 px, open 358 px (its top at 262, just under the switcher);
+  at 844×390 open is 236 px and covers the lower controls. **Turning the screen** keeps the sheet's state and its
+  history entry: half stays half either way, and full becomes half in the band (`fitState`; open to open needs
+  no history step), so Back still closes it.
 - A tap on the bar opens collapsed to half, and closes half or full. Dragging the bar moves the sheet with the
   finger; on release it goes to the nearest state, or after a flick (0.4 px/ms or faster) on to the next state in
   that direction. Escape and the browser's Back close it: opening pushes a history entry (same URL), closing
