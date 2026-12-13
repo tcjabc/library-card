@@ -36,6 +36,35 @@ layer factors; built-ins keep their own.
   screen and scene, completion at its own length, the celebration ("You finished <name>! N new
   books!"), and the seen settle, which is kept per journey record.
 
+## The screen (since 1.38.0)
+
+`JourneyScreen.tsx`, `journeys.css`; the band and tokens in docs/layout.md.
+
+- **Back** is the round button in the top-left corner (`BackFab`, `.back-fab`, 56 px, safe-area aware), in
+  every orientation: it stays put however far the track scrolls. Before 1.38.0 Back was a row at the top
+  of the page, and centring the reader's step on arrival left it 700–1,000 px above the screen. It is
+  rendered beside `<main>`, not inside it (the scene's rule for main's children would make it scroll), and
+  dialogs (the finale, the celebration, a grown-up's note) open above it.
+- **Portrait:** Change journey is a row of its own on the right, level with Back; the title block and the
+  track follow (the first step at y = 347, was 363). Up to 50rem wide the track keeps clear of Back on both
+  sides; up to 30rem on the left only, the path following the dots a little right of the middle, so a stage
+  label ("Observation") fits in its column at `--text-sm` and never passes under Back.
+- **Landscape band** (a tablet or phone on its side): a side column on the left, `--stack-rail-width` wide
+  (`--stack-rail-width-compact` on a phone), sticky under Back: the title (`--text-xl`), N more books to go
+  (`--text-lg`, one line) and Change journey. The track fills the rest of the width and the whole height
+  (the first step at y = 111, was 363). The page still scrolls as one, so the scene, its parallax, the
+  one-time settle and centring the reader's step on arrival work as before.
+
+```
+(←)                         |      ⑫  Through the clouds
++------------------------+  |      ⑪
+| 🎈 Hot-Air Balloon     |  |     (🦊)  📖
+| 11 more books to go!   |  |      ⑧  Over the fields
++------------------------+  |      ⑦  …
+     Change journey         |
+  side column (sticky)      |  the track, full height
+```
+
 ## Completion
 
 `checkJourneyCompletion` finishes the active journey once every step is filled. It runs after every read, and while
@@ -248,7 +277,7 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
   memory, never stored).
 - **Colours**: tokens only, `--journey-scene-*` in `src/theme.css` with light and dark (dusk) values; the art never
   holds a colour (`paint('…')` / `ink('…')` in `scenes/art.ts`). Text and dots over a scene sit on a backing
-  (`--journey-scene-backing`: the nav row, the title block, stage labels, the start and finish rows, a ring round
+  (`--journey-scene-backing`: Change journey, the title block, stage labels, the start and finish rows, a ring round
   each dot), and the track's path is `--journey-scene-path`. Every scene journey's `--journey-*` colour has a dark
   value too (still 4.5:1 with white text). A unit test checks every token a scene uses has both values.
 - **Accessibility**: the art is decorative (`aria-hidden`); the track keeps its labels. In phone landscape the scene

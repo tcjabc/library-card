@@ -537,6 +537,33 @@ img {
   padding: 0 var(--space-4);
 }
 
+/* Back as a round button fixed in the top-left corner (BackFab.tsx): visible however far the page
+   scrolls. Under sheets and dialogs (they open in the top layer, above everything). */
+.back-fab {
+  position: fixed;
+  z-index: var(--z-sticky);
+  top: max(var(--back-fab-inset), env(safe-area-inset-top));
+  left: max(var(--back-fab-inset), env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--back-fab-size);
+  height: var(--back-fab-size);
+  border: var(--border-thick) solid var(--color-chip-active);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  text-decoration: none;
+}
+
+.back-fab:active {
+  transform: scale(0.95);
+}
+
 .empty-state {
   padding: var(--space-6) var(--space-4);
   text-align: center;

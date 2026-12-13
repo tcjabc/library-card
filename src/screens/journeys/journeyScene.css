@@ -93,16 +93,26 @@
 }
 
 /* The page over its scene: everything above the backdrop, with backings so text and dots read on any part of it. */
-.journey-page--scene > :not(.journey-scene) {
+.journey-page--scene > :not(.journey-scene):not(.journey-page__side),
+.journey-page--scene .journey-page__side > * {
   position: relative;
   z-index: 1;
 }
 
-.journey-page--scene .journey-page__nav,
+/* The side column (display: contents outside the landscape band, sticky inside it). */
+.journey-page--scene > .journey-page__side {
+  z-index: 1;
+}
+
 .journey-page--scene .journey-page__head {
   border-radius: var(--radius-xl);
   background: var(--journey-scene-backing);
   padding: var(--space-2) var(--space-3);
+}
+
+.journey-page--scene .journey-page__change {
+  border-radius: var(--radius-full);
+  background: var(--journey-scene-backing);
 }
 
 .journey-page--scene .journey-track {

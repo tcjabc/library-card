@@ -6,7 +6,7 @@ import { booksToGo } from '../../journeys/progress';
 import { href, navigate } from '../../router';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
-import { BackToHub } from '../BackToHub';
+import { BackFab } from '../BackFab';
 import { JourneyScene } from './JourneyScene';
 import { journeyStyle } from './journeyStyle';
 import { useCompletionCheck, useJourneyStatus } from './useJourneyStatus';
@@ -48,7 +48,13 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
     here.current.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
 
-  if (!status) return <main className="page page--kid" aria-busy="true" />;
+  if (!status)
+    return (
+      <>
+        <BackFab />
+        <main className="page page--kid" aria-busy="true" />
+      </>
+    );
 
   const { journey, progress } = status;
   const down = journey.direction === 'down';
@@ -74,54 +80,62 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
   );
 
   return (
-    <main className={`page page--kid journey-page${scene ? ' journey-page--scene' : ''}`} style={journeyStyle(journey)}>
-      {scene && <JourneyScene journey={journey} progress={progress} readerId={reader.id} recordId={status.record.id} trackRef={track} />}
-      <div className="row journey-page__nav">
-        <BackToHub />
-        <a className="link-quiet journey-page__change" href={href('/journeys')}>
-          {t.change}
-        </a>
-      </div>
-      <header className="center-stack journey-page__head">
-        <h1 className="kid-title">
-          <span aria-hidden="true">{journey.emoji}</span> {journey.title}
-        </h1>
-        <p className="journey-page__to-go">{toGo === 1 ? t.toGoOne : fmt(t.toGo, { count: toGo })}</p>
-      </header>
+    <>
+      {/* Back stays in the corner however far the track scrolls (outside <main>: the scene's rules
+          for main's children would otherwise reach it). */}
+      <BackFab />
+      <main className={`page page--kid journey-page${scene ? ' journey-page--scene' : ''}`} style={journeyStyle(journey)}>
+        {scene && <JourneyScene journey={journey} progress={progress} readerId={reader.id} recordId={status.record.id} trackRef={track} />}
+        {/* The side column in the landscape band (docs/journeys.md, "The screen"); elsewhere display:
+            contents, so Change journey is a row level with Back and the title block is under it. */}
+        <div className="journey-page__side">
+          <div className="row journey-page__nav">
+            <a className="link-quiet journey-page__change" href={href('/journeys')}>
+              {t.change}
+            </a>
+          </div>
+          <header className="center-stack journey-page__head">
+            <h1 className="kid-title">
+              <span aria-hidden="true">{journey.emoji}</span> {journey.title}
+            </h1>
+            <p className="journey-page__to-go">{toGo === 1 ? t.toGoOne : fmt(t.toGo, { count: toGo })}</p>
+          </header>
+        </div>
 
-      <ol
-        ref={track}
-        className={`journey-track${down ? ' journey-track--down' : ''}`}
-        aria-label={fmt(t.trackLabel, { journey: journey.title, progress, steps: journey.steps })}
-      >
-        {down ? startRow : finish}
-        {ordered.map((step) => {
-          const fill = fillByStep.get(step);
-          const book = fill ? bookByIsbn.get(fill.isbn) : undefined;
-          const title = book?.title ?? strings.shelf.thisBook;
-          const stage = stageAt(journey, step);
-          const current = step === progress;
-          return (
-            <li
-              key={step}
-              ref={current ? here : undefined}
-              className={`journey-step${fill ? ' journey-step--filled' : ''}${current ? ' journey-step--current' : ''}`}
-              aria-label={fill ? fmt(t.stepFilled, { step, title }) : fmt(t.step, { step })}
-              aria-current={current ? 'step' : undefined}
-            >
-              <span className="journey-step__stage">{stage}</span>
-              <span className="journey-step__dot" aria-hidden="true">
-                {current ? <Avatar reader={reader} /> : step}
-              </span>
-              <span className="journey-step__cover" aria-hidden="true">
-                {fill && <BookCover title={title} coverUrl={book?.cover_url ?? null} />}
-              </span>
-            </li>
-          );
-        })}
-        {down ? finish : startRow}
-      </ol>
-    </main>
+        <ol
+          ref={track}
+          className={`journey-track${down ? ' journey-track--down' : ''}`}
+          aria-label={fmt(t.trackLabel, { journey: journey.title, progress, steps: journey.steps })}
+        >
+          {down ? startRow : finish}
+          {ordered.map((step) => {
+            const fill = fillByStep.get(step);
+            const book = fill ? bookByIsbn.get(fill.isbn) : undefined;
+            const title = book?.title ?? strings.shelf.thisBook;
+            const stage = stageAt(journey, step);
+            const current = step === progress;
+            return (
+              <li
+                key={step}
+                ref={current ? here : undefined}
+                className={`journey-step${fill ? ' journey-step--filled' : ''}${current ? ' journey-step--current' : ''}`}
+                aria-label={fill ? fmt(t.stepFilled, { step, title }) : fmt(t.step, { step })}
+                aria-current={current ? 'step' : undefined}
+              >
+                <span className="journey-step__stage">{stage}</span>
+                <span className="journey-step__dot" aria-hidden="true">
+                  {current ? <Avatar reader={reader} /> : step}
+                </span>
+                <span className="journey-step__cover" aria-hidden="true">
+                  {fill && <BookCover title={title} coverUrl={book?.cover_url ?? null} />}
+                </span>
+              </li>
+            );
+          })}
+          {down ? finish : startRow}
+        </ol>
+      </main>
+    </>
   );
 }
 

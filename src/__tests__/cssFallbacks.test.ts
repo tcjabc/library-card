@@ -116,7 +116,7 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(files.some(({ css }) => css.includes('@media (min-width:48rem)'))).toBe(true);
   });
 
-  it('keeps the shared landscape bands, the books header and the hub in min-/max- form (docs/layout.md)', () => {
+  it('keeps the shared landscape bands, the books header, the hub and the journey screen in min-/max- form (docs/layout.md)', () => {
     const all = files.map(({ css }) => css).join('\n');
     // Both bands survive minifying as orientation + max-height (src/ui/layoutBands.ts).
     expect(all).toContain('@media (orientation:landscape) and (max-height:50rem)');
@@ -133,6 +133,10 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub__top,.hub__footer`, property: 'display', value: 'flex' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > :root`, property: '--hub-tile-height', value: '13rem' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--hub-tile-height', value: '8.5rem' }));
+    // The journey screen (1.38.0): Back fixed in the corner everywhere; the side column in the band.
+    expect(rules).toContainEqual(expect.objectContaining({ where: '.back-fab', property: 'position', value: 'fixed' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .page.journey-page`, property: 'display', value: 'grid' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .journey-page>.journey-page__side`, property: 'position', value: 'sticky' }));
   });
 });
 

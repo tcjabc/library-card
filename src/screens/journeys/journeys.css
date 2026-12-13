@@ -97,13 +97,17 @@
 
 /* Journey screen ------------------------------------------------------------ */
 
-.journey-page__nav {
-  justify-content: space-between;
-  align-items: center;
+/* Back is the corner button (BackFab), so the top row holds Change journey alone, on the right and
+   level with it; the title block and the track follow. In the landscape band the row and the title
+   block share a side column (below); elsewhere their wrapper is display: contents. */
+.journey-page__side {
+  display: contents;
 }
 
-.journey-page__nav .back-link {
-  align-self: center;
+.journey-page__nav {
+  justify-content: flex-end;
+  align-items: center;
+  min-height: var(--back-fab-size);
 }
 
 .journey-page__to-go {
@@ -127,6 +131,100 @@
   /* color-mix() needs Chrome 111 / Safari 16.2: older browsers keep the plain surface. */
   background: var(--color-surface);
   background: color-mix(in srgb, var(--journey-color) 14%, var(--color-surface));
+}
+
+/* Up to 50rem wide the page's column reaches the screen's left edge: the track keeps clear of the Back
+   button on both sides (the path stays in the middle), so no stage label or cover passes under it. */
+@media (max-width: 50rem) {
+  .journey-track {
+    padding-inline: calc(var(--back-fab-inset) + var(--back-fab-size) + var(--space-2) - var(--space-4));
+  }
+}
+
+/* A phone held upright: kept clear on the left only, the path following the dots a little right of the
+   middle, so a stage label has about 100px ("Observation" fits at --text-sm); it never reaches out of
+   its column under the Back button. */
+@media (max-width: 30rem) {
+  .journey-track {
+    --journey-track-gutter: calc(var(--back-fab-inset) + var(--back-fab-size) + var(--space-2) - var(--space-4));
+    padding-left: var(--journey-track-gutter);
+    padding-right: var(--space-3);
+  }
+
+  .journey-page .journey-track::before {
+    left: calc(50% + (var(--journey-track-gutter) - var(--space-3)) / 2);
+  }
+
+  .journey-page .journey-step .journey-step__stage {
+    max-width: 100%;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .journey-page--scene .journey-step .journey-step__stage:not(:empty) {
+    padding-inline: var(--space-2);
+  }
+}
+
+/*
+ * The landscape band (docs/journeys.md, "The screen"): the title block, books to go and Change journey
+ * in a side column that stays put (Bookstack's column widths), under the Back button; the track
+ * takes the rest and the whole height. The page still scrolls as one, so the scene moves as before.
+ */
+@media (orientation: landscape) and (max-height: 50rem) {
+  /* .page.journey-page: base.css (.page's column and flex) loads after this file. */
+  .page.journey-page {
+    max-width: var(--content-max-landscape);
+    display: grid;
+    grid-template-columns: var(--stack-rail-width) minmax(0, 1fr);
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .journey-page > .journey-page__side {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: calc(max(var(--back-fab-inset), env(safe-area-inset-top)) + var(--back-fab-size) + var(--space-3));
+    margin-top: calc(var(--back-fab-size) + var(--space-3));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .journey-page__side > .journey-page__nav {
+    order: 1;
+    justify-content: center;
+  }
+
+  .journey-page > .journey-track {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline: var(--space-3);
+  }
+
+  .journey-page__head .kid-title {
+    font-size: var(--text-xl);
+  }
+
+  .journey-page__to-go {
+    font-size: var(--text-lg);
+  }
+}
+
+/* A phone on its side: the narrower column. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .page.journey-page {
+    grid-template-columns: var(--stack-rail-width-compact) minmax(0, 1fr);
+  }
+
+  .journey-page__head .kid-title {
+    font-size: var(--text-lg);
+  }
+
+  .journey-page__to-go {
+    font-size: var(--text-md);
+  }
 }
 
 /* The path the steps sit on. */

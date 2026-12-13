@@ -42,6 +42,7 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | `--stack-rail-width-compact` | 16.5rem | The same rail in `PHONE_LANDSCAPE_BAND`: still Back, the mode button and the sound button on one row, the filters one under another. |
 | `--stack-switch-width` | 16rem | The Bookstack's stack switcher's least width over the pile (portrait), so its arrows stay put. |
 | `--hub-tile-height` | 9rem (two kid buttons), 13rem in `LANDSCAPE_BAND`, 8.5rem in `PHONE_LANDSCAPE_BAND` | The hub's tiles. A fixed height, never `vh`: Chrome 103's `100vh` is the height with its bars hidden. |
+| `--back-fab-size` / `--back-fab-inset` | 3.5rem (`--tap-target`) / 1rem (`--space-4`) | The round Back button (`BackFab`, `.back-fab`): fixed in the top-left corner, as far in as the page's padding (more on a notched screen). The journey screen since 1.38.0. |
 | `--segmented-height` / `--segmented-height-compact` | 3rem / 2.75rem | Segmented rows; compact in the phone rail. |
 | `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | Camera viewfinders. |
 | `--tap-target` / `--tap-target-lg` | 3.5rem / 4.5rem | Kid tap targets (56 px at least). |
@@ -91,10 +92,19 @@ A layout value a screen needs and doesn't find here goes into `src/theme.css` fi
 - **Everywhere else** both rows are `display: contents`: the page is the same column as before, in the same
   order (greeting, reads to check, tiles 2 × 2, Write a note, Not you?, Grown-ups).
 
+## The journey screen (1.38.0)
+
+docs/journeys.md, "The screen". In `LANDSCAPE_BAND` the page is a grid: a sticky side column
+(`--stack-rail-width`, `--stack-rail-width-compact` in `PHONE_LANDSCAPE_BAND`) under the Back button with the
+title, books to go and Change journey, and the track in the rest, up to `--content-max-landscape` wide. Its
+rules are written `.page.journey-page`: `journeys.css` loads before `base.css`, whose `.page` would otherwise
+keep the 40rem column.
+
 ## Who uses the bands
 
 - `LANDSCAPE_BAND`: the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
-  the rail; docs/staircase.md, "Filters" and "The book sheet"), the hub, `--content-max-books` (My Bookshelf,
+  the rail; docs/staircase.md, "Filters" and "The book sheet"), the hub, the journey screen's side column, `--content-max-books` (My Bookshelf,
   Library Books), `--hub-tile-height` and the scanner's viewfinder token.
-- `PHONE_LANDSCAPE_BAND`: the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the journey screen and finale, the launch shelf, the
+- `PHONE_LANDSCAPE_BAND`: the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
+  journey screen's narrower side column, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.

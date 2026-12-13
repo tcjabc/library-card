@@ -419,6 +419,10 @@
      taller on a tablet and shorter on a phone on its side (below). No vh: Chrome 103's 100vh is
      taller than the visible height there. */
   --hub-tile-height: calc(var(--tap-target-lg) * 2);
+  /* The round Back button in the top-left corner (BackFab, docs/layout.md): a kid tap target, as far
+     in from the edges as the page's own padding (more where the screen has a notch). */
+  --back-fab-size: var(--tap-target);
+  --back-fab-inset: var(--space-4);
   --avatar-size: 2.75rem;
   --avatar-size-lg: 5.5rem;
   --avatar-size-sm: 2rem;
