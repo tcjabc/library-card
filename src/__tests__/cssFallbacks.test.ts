@@ -115,6 +115,18 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     }
     expect(files.some(({ css }) => css.includes('@media (min-width:48rem)'))).toBe(true);
   });
+
+  it('keeps the shared landscape bands and the books header in min-/max- form (docs/layout.md)', () => {
+    const all = files.map(({ css }) => css).join('\n');
+    // Both bands survive minifying as orientation + max-height (src/ui/layoutBands.ts).
+    expect(all).toContain('@media (orientation:landscape) and (max-height:50rem)');
+    expect(all).toContain('@media (orientation:landscape) and (max-height:30rem)');
+    const rules = files.flatMap(({ css }) => declarations(css));
+    // My Bookshelf / Library Books: 80rem wide in the landscape band, two header rows from 40rem wide.
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:50rem) > :root', property: '--content-max-books', value: '80rem' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-bar', property: 'position', value: 'sticky' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-tools', property: 'display', value: 'flex' }));
+  });
 });
 
 // 1.27.0: no CSS our oldest browsers (Chrome / Edge 103, Safari 15.4) misread. `:modal` in a

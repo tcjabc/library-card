@@ -414,6 +414,92 @@ img {
   max-width: var(--content-max-wide);
 }
 
+/*
+ * My Bookshelf and Library Books: the header in two slim rows from 40rem wide (docs/layout.md).
+ * Row 1, .books-bar: Back, the title and "Find a book", sticking to the top as the books scroll.
+ * Row 2, .books-tools: the filters on the left, Grid / List on the right (Library Books folds its
+ * Borrow and Return buttons in, wrapping where the width runs out). Narrower than 40rem both rows
+ * are `display: contents`: everything stacks in the page's column as before, and the search bar
+ * sticks on its own. The column is --content-max-books wide (80rem in the landscape band).
+ */
+.page--books {
+  max-width: var(--content-max-books);
+  gap: var(--space-4);
+}
+
+.books-bar,
+.books-tools {
+  display: contents;
+}
+
+@media (min-width: 40rem) {
+  .page--books {
+    gap: var(--space-3);
+  }
+
+  .books-bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+    padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-4) var(--space-2);
+    background: var(--color-bg);
+  }
+
+  .books-bar > .back-link {
+    flex: none;
+    align-self: center;
+  }
+
+  .books-bar__title {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  /* The search bar inside the row: the row sticks and has the padding and the background. */
+  .books-bar > .search-bar {
+    position: relative;
+    z-index: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .books-bar > .search-bar .search-bar__icon {
+    left: var(--space-4);
+  }
+
+  .books-bar > .search-bar .search-bar__clear {
+    right: var(--space-1);
+  }
+
+  .books-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .books-tools > * {
+    flex: none;
+  }
+
+  /* Grid / List (the row's last group) at the right end. */
+  .books-tools > :last-child {
+    margin-left: auto;
+  }
+
+  .books-tools > .action-row {
+    display: flex;
+  }
+}
+
 .kid-title {
   font-size: var(--text-2xl);
 }

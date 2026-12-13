@@ -35,7 +35,8 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | Token | Value | Used for |
 |---|---|---|
 | `--content-max` | 40rem | Kid pages' column. |
-| `--content-max-wide` | 64rem | Wide pages (My Bookshelf, Library Books) and the Bookstack in portrait; the Bookstack drops it in `LANDSCAPE_BAND`. |
+| `--content-max-wide` | 64rem | Wide pages (the journey gallery) and the Bookstack in portrait; the Bookstack drops it in `LANDSCAPE_BAND`. |
+| `--content-max-books` | 64rem (`--content-max-wide`), 80rem in `LANDSCAPE_BAND` | My Bookshelf and Library Books (`.page--books`): a tablet on its side uses its width, so the grid gets more columns (7 at 1280×620, was 6). |
 | `--stack-rail-width` | 20rem | The Bookstack's rail in `LANDSCAPE_BAND` on a tablet: the header, the count, the filters (All time \| Year \| Month on one row), the stack switcher and the book sheet. |
 | `--stack-rail-width-compact` | 16.5rem | The same rail in `PHONE_LANDSCAPE_BAND`: still Back, the mode button and the sound button on one row, the filters one under another. |
 | `--stack-switch-width` | 16rem | The Bookstack's stack switcher's least width over the pile (portrait), so its arrows stay put. |
@@ -45,9 +46,31 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 
 A layout value a screen needs and doesn't find here goes into `src/theme.css` first, then gets used from there.
 
+## The books header (My Bookshelf, Library Books)
+
+`.page--books`, `.books-bar` and `.books-tools` in `src/ui/base.css`:
+
+- **From 40rem wide, two slim rows** (about 140 px; the first books start at y = 152). Row 1, `.books-bar`:
+  Back, the icon and title, and "Find a book" filling the rest; the whole row sticks to the top while the books
+  scroll (the search bar's own sticking is off inside it), so a search in progress and its ✕ stay in view.
+  Row 2, `.books-tools`: the filters on the left (All / Read / Not read; Library Books' Mine / My house, then its
+  Scan a book and Scan to return buttons), Grid / List at the right end. It wraps where the width runs out:
+  Library Books is one row at 1280 wide and two at 960 (the buttons beside Mine / My house, Grid / List under
+  them, on the right).
+- **Narrower than 40rem** both rows are `display: contents`, so everything stacks in the page's column as
+  before and the search bar sticks on its own; the page's gap is `--space-4` there (was `--space-5`). The
+  stacked order follows the DOM: the filters now come before Grid / List.
+- Every control stays visible and at least 56 px tall (Library Books' scan buttons stay 72 px,
+  `--tap-target-lg`).
+- Measured on the tablet emulator with 155 home books (first book row y / books fully on the first screen,
+  Grid): My Bookshelf 419 / 0 → 152 / 7 at 1280×620, 419 / 0 → 152 / 5 at 960×600 and 960×560, 419 / 4 →
+  152 / 8 at 800×1100. Library Books' cards (three stacked 56 px buttons, 535–543 px tall) are taller than a
+  landscape tablet's room under the header, so its Grid still shows none fully; its List shows 3–4 (was 0–1).
+
 ## Who uses the bands
 
 - `LANDSCAPE_BAND`: the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
-  the rail; docs/staircase.md, "Filters" and "The book sheet"), and the scanner's viewfinder token.
+  the rail; docs/staircase.md, "Filters" and "The book sheet"), `--content-max-books` (My Bookshelf, Library
+  Books) and the scanner's viewfinder token.
 - `PHONE_LANDSCAPE_BAND`: the Bookstack's compact rail, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.

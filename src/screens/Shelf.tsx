@@ -93,13 +93,14 @@ export function Shelf({ reader }: { reader: Reader }) {
   });
 
   return (
-    <main className="page page--kid page--wide">
-      <BackToHub />
-      <header className="stack">
-        <h1 className="kid-title">
+    <main className="page page--kid page--wide page--books">
+      <div className="books-bar">
+        <BackToHub />
+        <h1 className="kid-title books-bar__title">
           <span aria-hidden="true">📚</span> {t.title}
         </h1>
-      </header>
+        {!loading && all.length > 0 && <SearchBar value={search} onChange={setSearch} />}
+      </div>
 
       {loading ? (
         <p className="muted">{strings.common.loading}</p>
@@ -112,21 +113,21 @@ export function Shelf({ reader }: { reader: Reader }) {
         </div>
       ) : (
         <>
-          <SearchBar value={search} onChange={setSearch} />
-          <ViewToggle view={view} onChange={setView} />
-
-          <div className="chip-row" role="group" aria-label={t.filterLabel}>
-            {chips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                className="chip"
-                aria-pressed={filter === chip.id}
-                onClick={() => setFilter(chip.id)}
-              >
-                {chip.label}
-              </button>
-            ))}
+          <div className="books-tools">
+            <div className="chip-row" role="group" aria-label={t.filterLabel}>
+              {chips.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={filter === chip.id}
+                  onClick={() => setFilter(chip.id)}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+            <ViewToggle view={view} onChange={setView} />
           </div>
 
           {visible.length === 0 ? (

@@ -11,9 +11,10 @@ const RESULTS = '.shelf-grid, .book-list, .empty-state, .returned-books';
 
 /**
  * The kids' "Find a book" bar: a big field that filters as you type (no submit button), with a
- * big ✕ to clear it. It sticks to the top of the screen while the books scroll under it. When
- * it's focused, the page scrolls so the books start just under it (the toggles and filters go
- * under the bar), so the on-screen keyboard leaves as many results showing as it can.
+ * big ✕ to clear it. It sticks to the top of the screen while the books scroll under it (from
+ * 40rem wide the whole title row sticks, with the bar in it: `.books-bar` in base.css). When it's
+ * focused, the page scrolls so the books start just under it (the toggles and filters go under
+ * the bar), so the on-screen keyboard leaves as many results showing as it can.
  */
 export function SearchBar({ value, onChange }: SearchBarProps) {
   const t = strings.bookSearch;
@@ -26,9 +27,11 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
     if (!el) return;
     // After the keyboard starts opening (the viewport changes size).
     window.setTimeout(() => {
-      const siblings = Array.from(el.parentElement?.children ?? []);
-      const results = siblings.slice(siblings.indexOf(el) + 1).find((child) => child.matches(RESULTS));
-      const target = results ? results.getBoundingClientRect().top - el.offsetHeight : el.getBoundingClientRect().top;
+      // The results after the bar on the page, and what sticks: the bar, or the title row it sits in.
+      const scope = el.closest('main') ?? el.parentElement;
+      const results = Array.from(scope?.querySelectorAll(RESULTS) ?? []).find((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const stuck = [el, el.parentElement].find((node) => node && getComputedStyle(node).position === 'sticky') ?? el;
+      const target = results ? results.getBoundingClientRect().top - stuck.offsetHeight : stuck.getBoundingClientRect().top;
       if (target > 1) window.scrollBy({ top: target, behavior: 'smooth' });
     }, 150);
   };

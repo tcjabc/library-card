@@ -121,33 +121,36 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   };
 
   return (
-    <main className="page page--kid page--wide">
-      <BackToHub />
-      <header className="stack">
-        <h1 className="kid-title">
+    <main className="page page--kid page--wide page--books">
+      <div className="books-bar">
+        <BackToHub />
+        <h1 className="kid-title books-bar__title">
           <span aria-hidden="true">🏛️</span> {t.title}
         </h1>
-      </header>
-
-      {anyLoans && <SearchBar value={search} onChange={setSearch} />}
-      {anyLoans && <ViewToggle view={bookView} onChange={setBookView} />}
-
-      <div className="chip-row view-toggle" role="group" aria-label={t.viewLabel}>
-        <button type="button" className="chip" aria-pressed={!house} onClick={() => choose('mine')}>
-          {t.viewMine}
-        </button>
-        <button type="button" className="chip" aria-pressed={house} onClick={() => choose('house')}>
-          {t.viewHouse}
-        </button>
+        {anyLoans && <SearchBar value={search} onChange={setSearch} />}
       </div>
 
-      <div className="action-row">
-        <button type="button" className="btn btn--primary btn--big" disabled={!store} onClick={() => setSheet('borrow')}>
-          <span aria-hidden="true">📷</span> {t.scanBook}
-        </button>
-        <button type="button" className="btn btn--big" disabled={!store} onClick={() => setSheet('return')}>
-          <span aria-hidden="true">📥</span> {t.scanToReturn}
-        </button>
+      {/* Mine / My house, Borrow and Return, then Grid / List: one row where the width allows. */}
+      <div className="books-tools">
+        <div className="chip-row view-toggle" role="group" aria-label={t.viewLabel}>
+          <button type="button" className="chip" aria-pressed={!house} onClick={() => choose('mine')}>
+            {t.viewMine}
+          </button>
+          <button type="button" className="chip" aria-pressed={house} onClick={() => choose('house')}>
+            {t.viewHouse}
+          </button>
+        </div>
+
+        <div className="action-row">
+          <button type="button" className="btn btn--primary btn--big" disabled={!store} onClick={() => setSheet('borrow')}>
+            <span aria-hidden="true">📷</span> {t.scanBook}
+          </button>
+          <button type="button" className="btn btn--big" disabled={!store} onClick={() => setSheet('return')}>
+            <span aria-hidden="true">📥</span> {t.scanToReturn}
+          </button>
+        </div>
+
+        {anyLoans && <ViewToggle view={bookView} onChange={setBookView} />}
       </div>
 
       {loading ? (

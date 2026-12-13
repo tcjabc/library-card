@@ -409,6 +409,9 @@
   --tap-target-sm: 2.5rem;
   --content-max: 40rem;
   --content-max-wide: 64rem;
+  /* My Bookshelf and Library Books (.page--books): the wide column, and wider in the landscape band
+     (below), so a tablet on its side uses its width for more columns of books. */
+  --content-max-books: var(--content-max-wide);
   --avatar-size: 2.75rem;
   --avatar-size-lg: 5.5rem;
   --avatar-size-sm: 2rem;
@@ -565,6 +568,7 @@
 @media (orientation: landscape) and (max-height: 50rem) {
   :root {
     --scanner-max-height: 55vh;
+    --content-max-books: 80rem;
   }
 
   @supports (height: 1svh) {
