@@ -19,7 +19,7 @@ import { SWIPE_EDGE, SWIPE_LEFT_STEP, SwipeTracker, keyStep, swipeStep, type Swi
 // The Bookstack's period stepping (src/staircase/stackPeriods.ts).
 
 const ny = 'America/New_York';
-const at = (firstReadAt: string) => ({ firstReadAt });
+const at = (countedAt: string) => ({ countedAt });
 const year = (y: number): StackPeriod => ({ kind: 'year', year: y });
 const month = (y: number, m: number): StackPeriod => ({ kind: 'month', year: y, month: m });
 
@@ -143,9 +143,9 @@ describe('shownPeriod: the period carried between the overview and the 3D view',
     const readers = [{ id: 'pip', avatar: '🦊' }, { id: 'bo', avatar: '🐢' }];
     const all = stackItems(
       [
-        { reader_id: 'pip', isbn: '001', first_read_at: '2026-10-02T15:00:00.000Z' },
-        { reader_id: 'bo', isbn: '002', first_read_at: '2026-10-09T15:00:00.000Z' },
-        { reader_id: 'bo', isbn: '003', first_read_at: '2026-12-01T15:00:00.000Z' },
+        { id: 'e1', reader_id: 'pip', isbn: '001', read_at: '2026-10-02T15:00:00.000Z' },
+        { id: 'e2', reader_id: 'bo', isbn: '002', read_at: '2026-10-09T15:00:00.000Z' },
+        { id: 'e3', reader_id: 'bo', isbn: '003', read_at: '2026-12-01T15:00:00.000Z' },
       ],
       readers,
       () => 'A book',

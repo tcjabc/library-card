@@ -77,7 +77,7 @@ describe('coverage', () => {
       'deleteLibraryCard', 'copyLibraryCardToReaders',
       // reads
       'markRead', 'undoLatestRead', 'clearReads', 'restoreReadEvent', 'confirmRead', 'rejectRead', 'listPendingReads', 'getReadSummary', 'listReadSummaries', 'listReadEvents',
-      'countReadsSince', 'countHouseholdReads', 'listHouseholdReadSummaries',
+      'countReadsSince', 'countHouseholdReads', 'listHouseholdReadSummaries', 'listHouseholdReadEvents',
       // journeys
       'startJourney', 'getActiveJourney', 'listJourneyHistory', 'countCompletedJourneys', 'completeJourney', 'deleteReaderJourney',
       // backup and reset

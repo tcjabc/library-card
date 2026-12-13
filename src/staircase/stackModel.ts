@@ -236,7 +236,9 @@ export function fakeStackItems(entries: readonly StackEntry[], seed: string): St
     readerId: e.readerId,
     avatar: e.avatar,
     readerColour: colour.get(e.readerId) ?? 1,
-    firstReadAt: fakeFirstReadAt(e.step, entries.length, seed),
+    countedAt: fakeFirstReadAt(e.step, entries.length, seed),
+    readAt: fakeFirstReadAt(e.step, entries.length, seed),
+    readNumber: 1,
   }));
 }
 

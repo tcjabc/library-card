@@ -244,6 +244,8 @@ export const en = {
     sheetCloseHint: 'Close the book details',
     sheetLabel: 'About {title}',
     sheetFirstRead: 'First read by {reader} on {date}',
+    // A re-read's copy on the pile (the reader's 2nd, 3rd… read of it); the date is when they read it.
+    sheetReadAgain: 'Read again by {reader} on {date}',
     sheetStep: 'Book #{step} on the Bookstack',
     sheetReadTimes: 'Read {count} times',
     sheetReadOnce: 'Read once',

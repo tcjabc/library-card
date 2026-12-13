@@ -47,14 +47,14 @@ export function samePeriod(a: StackPeriod, b: StackPeriod): boolean {
 }
 
 /**
- * Every year or month (`unit`) with at least one book first read in it, in time zone `zone`, oldest
+ * Every year or month (`unit`) with at least one book counted in it (countedAt), in time zone `zone`, oldest
  * first: one pass over the household's stack books, each placed by monthIn as the filters place it.
  * Books whose time can't be read are in no period (only in all time).
  */
-export function periodsWithReads(all: readonly { firstReadAt: string }[], unit: PeriodUnit, zone: string): StackPeriod[] {
+export function periodsWithReads(all: readonly { countedAt: string }[], unit: PeriodUnit, zone: string): StackPeriod[] {
   const ranks = new Set<number>();
   for (const item of all) {
-    const at = monthIn(item.firstReadAt, zone);
+    const at = monthIn(item.countedAt, zone);
     if (!at) continue;
     ranks.add(unit === 'year' ? at.year : at.year * 12 + (at.month - 1));
   }

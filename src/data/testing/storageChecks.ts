@@ -1123,7 +1123,7 @@ export const storageChecks: StorageCheck[] = [
     equal(await store.countReadsSince(a.id, '2000-01-01T00:00:00Z'), 2, 'each book once');
     equal(await store.countReadsSince(a.id, '2026-05-01T00:00:00Z'), 1, 'since is inclusive');
   }),
-  check('reads', 'countHouseholdReads counts distinct reader + book pairs per household', async (ctx) => {
+  check('reads', 'countHouseholdReads counts every confirmed read per household, re-reads included', async (ctx) => {
     const { store, h, a, b } = await withReaders(ctx);
     const other = await store.testOnlyAddHousehold('other', 'Other');
     const c = await store.createReader({ household_id: other.id, display_name: 'C', avatar: '🐙' });
@@ -1132,11 +1132,34 @@ export const storageChecks: StorageCheck[] = [
     await store.markRead(a.id, ISBN_B, '2026-01-03T00:00:00Z');
     await store.markRead(b.id, ISBN_A, '2026-01-04T00:00:00Z');
     await store.markRead(c.id, ISBN_A, '2026-01-05T00:00:00Z');
-    equal(await store.countHouseholdReads(h.id), 3, 'A×A, A×B, B×A');
+    equal(await store.countHouseholdReads(h.id), 4, 'A×A twice, A×B, B×A');
     equal(await store.countHouseholdReads(other.id), 1, 'other household');
     const all = await store.listHouseholdReadSummaries(h.id);
     equal(all.map((x) => `${x.reader_id === a.id ? 'A' : 'B'}:${x.isbn}:${x.count}`).sort(), [`A:${ISBN_A}:2`, `A:${ISBN_B}:1`, `B:${ISBN_A}:1`].sort(), 'listHouseholdReadSummaries');
     equal((await store.listHouseholdReadSummaries(other.id)).length, 1, 'per household');
+  }),
+  check('reads', 'listHouseholdReadEvents: every confirmed read, re-reads and status-less ones included, pending only once confirmed', async (ctx) => {
+    const { store, dbName, h, a, b } = await withReaders(ctx);
+    const other = await store.testOnlyAddHousehold('other', 'Other');
+    const c = await store.createReader({ household_id: other.id, display_name: 'C', avatar: '🐙' });
+    const first = await store.markRead(a.id, ISBN_A, '2026-01-01T00:00:00Z');
+    const again = await store.markRead(a.id, ISBN_A, '2026-01-02T00:00:00Z');
+    const pending = await store.markRead(b.id, ISBN_B, '2026-01-03T00:00:00Z', { status: 'pending' });
+    await store.markRead(c.id, ISBN_A, '2026-01-04T00:00:00Z');
+    // A read saved before reads had a status (pre-v7): confirmed, and in no status index.
+    const old = { id: 'old-read', household_id: h.id, reader_id: b.id, isbn: ISBN_C, read_at: '2025-12-01T00:00:00.000Z' };
+    await rawPut(dbName, 'read_events', old);
+    const ids = async () => (await store.listHouseholdReadEvents(h.id)).map((e) => e.id).sort();
+    equal(await ids(), [first!.id, again!.id, old.id].sort(), 'both reads of A, the old read; not the pending one, not the other household');
+    equal(await store.countHouseholdReads(h.id), 3, 'the count matches the list');
+    const listed = (await store.listHouseholdReadEvents(h.id)).find((e) => e.id === old.id);
+    equal([listed?.status, listed?.confirmed_at, listed?.confirmed_by], ['confirmed', null, null], 'an old read comes out confirmed');
+    await store.confirmRead(pending!.id, 'pin');
+    equal(await ids(), [first!.id, again!.id, old.id, pending!.id].sort(), 'confirmed: now it counts');
+    equal(await store.countHouseholdReads(h.id), 4, 'and the count follows');
+    equal((await store.listHouseholdReadEvents(other.id)).length, 1, 'per household');
+    // Journeys still count first reads only.
+    equal(await store.countReadsSince(a.id, '2000-01-01T00:00:00Z'), 1, 'one journey step for A, re-read or not');
   }),
 
   // Journeys ----------------------------------------------------------------------
@@ -1485,7 +1508,7 @@ export const storageChecks: StorageCheck[] = [
     equal((await target.getReader(a.id))?.active_journey_id, journey.id, 'active journey pointer');
     equal((await target.getActiveJourney(a.id))?.id, journey.id, 'journey');
     equal(await target.getReadSummary(a.id, ISBN_A), await store.getReadSummary(a.id, ISBN_A), 'summary rebuilt the same');
-    equal(await target.countHouseholdReads(HOUSEHOLD_ID), 2, 'household reads');
+    equal(await target.countHouseholdReads(HOUSEHOLD_ID), 3, 'household reads (every confirmed read)');
     equal((await target.getLoan(loan.id))?.sticker_barcode, '310001', 'loan');
     equal((await target.findActiveLoansBySticker(HOUSEHOLD_ID, '310001')).length, 1, 'sticker index works after import');
     equal((await target.getLoan(returned.id))?.returned_at, '2026-01-20T00:00:00.000Z', 'returned loan');

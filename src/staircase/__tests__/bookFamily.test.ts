@@ -47,7 +47,7 @@ const SET: Collection = { id: 'set-1', household_id: 'main', title: 'Moon Storie
 function input(over: Partial<FamilyInput> = {}): FamilyInput {
   return {
     // Kid Two's pile book: their first read of the title, after Kid One's.
-    item: { isbn: ISBN, step: 42, readerId: 'kid-2', firstReadAt: '2026-03-05T10:00:00.000Z' },
+    item: { isbn: ISBN, step: 42, readerId: 'kid-2', readAt: '2026-03-05T10:00:00.000Z', readNumber: 1 },
     summaries: [
       summary('kid-2', ISBN, '2026-03-05T10:00:00.000Z', 1),
       summary('kid-1', ISBN, '2026-03-02T10:00:00.000Z', 3),
@@ -67,10 +67,18 @@ function input(over: Partial<FamilyInput> = {}): FamilyInput {
 describe('familyPart', () => {
   it('names the pile book’s own reader and their first read, not the household’s earliest', () => {
     // Kid One read the title first (2 March), but this pile book is Kid Two's (5 March).
-    expect(familyPart(input()).first).toEqual({ readerId: 'kid-2', name: 'Kid Two', avatar: '🐢', at: '2026-03-05T10:00:00.000Z' });
-    const kidOnes = familyPart(input({ item: { isbn: ISBN, step: 17, readerId: 'kid-1', firstReadAt: '2026-03-02T10:00:00.000Z' } }));
-    expect(kidOnes.first).toEqual({ readerId: 'kid-1', name: 'Kid One', avatar: '🦊', at: '2026-03-02T10:00:00.000Z' });
+    expect(familyPart(input()).first).toEqual({ readerId: 'kid-2', name: 'Kid Two', avatar: '🐢', at: '2026-03-05T10:00:00.000Z', again: false });
+    const kidOnes = familyPart(input({ item: { isbn: ISBN, step: 17, readerId: 'kid-1', readAt: '2026-03-02T10:00:00.000Z', readNumber: 1 } }));
+    expect(kidOnes.first).toEqual({ readerId: 'kid-1', name: 'Kid One', avatar: '🦊', at: '2026-03-02T10:00:00.000Z', again: false });
     expect(kidOnes.step).toBe(17);
+  });
+
+  it('a re-read copy says so, with the date of that read', () => {
+    const third = familyPart(input({ item: { isbn: ISBN, step: 60, readerId: 'kid-1', readAt: '2026-04-09T10:00:00.000Z', readNumber: 3 } }));
+    expect(third.first).toEqual({ readerId: 'kid-1', name: 'Kid One', avatar: '🦊', at: '2026-04-09T10:00:00.000Z', again: true });
+    expect(third.step).toBe(60);
+    // The counts are every reader's, the same on every copy.
+    expect(third.reads.map((r) => [r.readerId, r.count])).toEqual(familyPart(input()).reads.map((r) => [r.readerId, r.count]));
   });
 
   it('lists every reader’s counts whichever pile book it is, the earliest reader first (ties by reader id)', () => {

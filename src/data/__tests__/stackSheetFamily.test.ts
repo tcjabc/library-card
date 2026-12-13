@@ -30,13 +30,14 @@ afterEach(async () => {
 
 async function family() {
   const household = await store.getCurrentHousehold();
-  const [summaries, readers, loans, libraries] = await Promise.all([
+  const [events, summaries, readers, loans, libraries] = await Promise.all([
+    store.listHouseholdReadEvents(household.id),
     store.listHouseholdReadSummaries(household.id),
     store.listReaders(household.id),
     store.listLoans(household.id, { active: true }),
     store.listLibraries(household.id),
   ]);
-  const items = stackItems(summaries, readers, () => 'Moon Soup', { title: 'A book', avatar: '📖' });
+  const items = stackItems(events, readers, () => 'Moon Soup', { title: 'A book', avatar: '📖' });
   const partOf = (item: (typeof items)[number]) =>
     familyPart({ item, summaries, readers, loans, libraries, homeIsbns: new Set(), book: null, collections: [], someone: { name: 'Someone', avatar: '📖' } });
   const item = items.find((i) => i.isbn === ISBN);
@@ -49,22 +50,29 @@ describe('the book sheet’s family part on a real store', () => {
     await store.markRead(kid, ISBN, '2026-03-01T10:00:00.000Z', { status: 'pending' });
     await store.markRead(grown, ISBN, '2026-03-04T10:00:00.000Z');
     await store.markRead(grown, ISBN, '2026-03-06T10:00:00.000Z');
-    let { items, part } = await family();
-    expect(items).toHaveLength(1);
-    expect(part).toMatchObject({ first: { readerId: grown, at: '2026-03-04T10:00:00.000Z' }, step: 1, total: 2 });
+    const before = await family();
+    const { part } = before;
+    let { items } = before;
+    // One pile book per confirmed read: the grown-up's read and re-read, not the kid's pending one.
+    expect(items.map((i) => [i.readerId, i.readNumber])).toEqual([
+      [grown, 1],
+      [grown, 2],
+    ]);
+    expect(part).toMatchObject({ first: { readerId: grown, at: '2026-03-04T10:00:00.000Z', again: false }, step: 1, total: 2 });
     expect(part?.reads.map((r) => [r.readerId, r.count])).toEqual([[grown, 2]]);
 
-    // Once confirmed, the kid's read counts from when they read it.
+    // Once confirmed, the kid's read goes on top (it counts now), still dated when they read it.
     const [pending] = await store.listPendingReads((await store.getCurrentHousehold()).id, kid);
     await store.confirmRead(pending.id, 'pin');
     const after = await family();
-    ({ items, part } = after);
-    expect(items).toHaveLength(2);
-    expect(part).toMatchObject({ first: { readerId: kid, at: '2026-03-01T10:00:00.000Z' }, step: 1, total: 3 });
-    // The grown-up's own pile book still names the grown-up, with every reader's counts.
-    const grownBook = after.partOf(items.find((i) => i.readerId === grown)!);
-    expect(grownBook).toMatchObject({ first: { readerId: grown, at: '2026-03-04T10:00:00.000Z' }, step: 2, total: 3 });
-    expect(grownBook.reads.map((r) => [r.readerId, r.count])).toEqual([
+    ({ items } = after);
+    expect(items.map((i) => i.readerId)).toEqual([grown, grown, kid]);
+    const kidBook = after.partOf(items[2]);
+    expect(kidBook).toMatchObject({ first: { readerId: kid, at: '2026-03-01T10:00:00.000Z', again: false }, step: 3, total: 3 });
+    // The grown-up's re-read copy says so, with every reader's counts.
+    const grownAgain = after.partOf(items[1]);
+    expect(grownAgain).toMatchObject({ first: { readerId: grown, at: '2026-03-06T10:00:00.000Z', again: true }, step: 2, total: 3 });
+    expect(grownAgain.reads.map((r) => [r.readerId, r.count])).toEqual([
       [kid, 1],
       [grown, 2],
     ]);

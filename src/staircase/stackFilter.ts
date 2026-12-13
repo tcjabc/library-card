@@ -3,8 +3,8 @@
  * when they were read (all time, one calendar year or one calendar month), applied to the
  * household's stack books (stackItems.ts) before the pile is drawn.
  *
- * A book's time is its first confirmed read's `read_at` (`firstReadAt`: when the child read it,
- * not when it was confirmed), in the household's time zone: the same rule as the month lines, so a
+ * A book's time is when its read counted (`countedAt`: when a grown-up confirmed it, or when it was
+ * read if it was confirmed then), in the household's time zone: the same rule as the month lines, so a
  * book always sits under the month line of the month it's counted in. "This year" and "this
  * month" come from today's date in that zone, or the pretend date (lib/clock.ts useToday).
  *
@@ -65,7 +65,7 @@ export function filterStack(all: readonly StackItem[], who: StackWho, period: St
   const out: StackItem[] = [];
   for (const item of all) {
     if (who !== FAMILY && item.readerId !== who) continue;
-    if (!inPeriod(item.firstReadAt, period, zone)) continue;
+    if (!inPeriod(item.countedAt, period, zone)) continue;
     out.push({ ...item, step: out.length + 1 });
   }
   return out;

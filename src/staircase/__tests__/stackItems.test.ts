@@ -28,10 +28,12 @@ import {
   monthIn,
   monthLabelParts,
   monthStarts,
+  countedAt,
   readDate,
+  readNumbers,
   stackItems,
-  stackKey,
   stackListText,
+  stackReadOrder,
   stackMarkers,
   type StackItem,
 } from '../stackItems';
@@ -41,7 +43,14 @@ import { BOOK_DEPTHS, BOOK_THICKNESSES, BOOK_WIDTHS } from '../stackModel';
 
 // The Family Staircase's pile on real reads (src/staircase/stackItems.ts) and where its markers sit.
 
-const read = (reader_id: string, isbn: string, first_read_at: string) => ({ reader_id, isbn, first_read_at });
+/** A confirmed read event; its id is made from its fields unless given, `confirmed_at` null unless given. */
+const read = (reader_id: string, isbn: string, read_at: string, more: { id?: string; confirmed_at?: string | null } = {}) => ({
+  id: more.id ?? `${reader_id}|${isbn}|${read_at}`,
+  reader_id,
+  isbn,
+  read_at,
+  confirmed_at: more.confirmed_at ?? null,
+});
 const readers = [
   { id: 'kid-a', avatar: '🦊' },
   { id: 'kid-b', avatar: '🐢' },
@@ -53,29 +62,108 @@ const items = (reads: ReturnType<typeof read>[]) => stackItems(reads, readers, (
 
 /** Stack books with just the dates set, for the month helpers. */
 const dated = (...isos: string[]): StackItem[] =>
-  isos.map((iso, i) => ({ key: String(i + 1), step: i + 1, householdStep: i + 1, isbn: `x${i}`, title: 't', readerId: 'r', avatar: 'a', readerColour: 1, firstReadAt: iso }));
+  isos.map((iso, i) => ({
+    key: String(i + 1),
+    step: i + 1,
+    householdStep: i + 1,
+    isbn: `x${i}`,
+    title: 't',
+    readerId: 'r',
+    avatar: 'a',
+    readerColour: 1,
+    countedAt: iso,
+    readAt: iso,
+    readNumber: 1,
+  }));
 
 describe('stackItems', () => {
-  it('orders like the old staircase: first read, then reader id, then ISBN, numbering steps from 1', () => {
+  it('orders by when each read counted, then when it was read, then the event id, numbering steps from 1', () => {
     const stack = items([
-      read('kid-b', '222', '2026-03-02T09:00:00.000Z'),
-      read('kid-a', '222', '2026-03-02T09:00:00.000Z'), // same time: reader id breaks the tie
-      read('kid-a', '111', '2026-03-02T09:00:00.000Z'), // same reader too: ISBN breaks it
-      read('grown-c', '111', '2026-03-01T18:00:00.000Z'), // grown-ups' reads count
+      read('kid-b', '222', '2026-03-02T09:00:00.000Z', { id: 'e4' }),
+      read('kid-a', '222', '2026-03-02T09:00:00.000Z', { id: 'e3' }), // same time: the event id breaks the tie
+      read('kid-a', '111', '2026-03-01T20:00:00.000Z', { id: 'e9', confirmed_at: '2026-03-02T09:00:00.000Z' }), // counted with them, read earlier
+      read('grown-c', '111', '2026-03-01T18:00:00.000Z', { id: 'e1' }), // grown-ups' reads count
     ]);
-    expect(stack.map((s) => [s.step, s.readerId, s.isbn])).toEqual([
-      [1, 'grown-c', '111'],
-      [2, 'kid-a', '111'],
-      [3, 'kid-a', '222'],
-      [4, 'kid-b', '222'],
+    expect(stack.map((s) => [s.step, s.key])).toEqual([
+      [1, 'e1'],
+      [2, 'e9'],
+      [3, 'e3'],
+      [4, 'e4'],
+    ]);
+    expect(stack.map((s) => s.householdStep)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('makes one book per read: a re-read adds another copy of the same book, keyed by its event id', () => {
+    const stack = items([
+      read('kid-a', '111', '2026-01-01T00:00:00.000Z', { id: 'a1' }),
+      read('kid-b', '111', '2026-01-05T00:00:00.000Z', { id: 'b1' }),
+      read('kid-a', '111', '2026-01-09T00:00:00.000Z', { id: 'a2' }),
+      read('kid-a', '111', '2026-01-12T00:00:00.000Z', { id: 'a3' }),
+    ]);
+    expect(stack.map((s) => s.key)).toEqual(['a1', 'b1', 'a2', 'a3']);
+    expect(stack.map((s) => s.title)).toEqual(['Moon Soup', 'Moon Soup', 'Moon Soup', 'Moon Soup']);
+    expect(stack.map((s) => [s.readerId, s.readNumber])).toEqual([
+      ['kid-a', 1],
+      ['kid-b', 1],
+      ['kid-a', 2],
+      ['kid-a', 3],
+    ]);
+    expect(new Set(stack.map((s) => s.key)).size).toBe(4);
+  });
+
+  it('puts a read confirmed later on top, counted when confirmed, keeping the date it was read', () => {
+    const stack = items([
+      read('kid-a', '111', '2026-05-01T10:00:00.000Z', { id: 'waited', confirmed_at: '2026-05-20T08:00:00.000Z' }),
+      read('kid-b', '222', '2026-05-10T10:00:00.000Z', { id: 'b', confirmed_at: '2026-05-10T10:00:00.000Z' }),
+      read('kid-b', '111', '2026-05-15T10:00:00.000Z', { id: 'old-style' }), // no confirmed_at: counted when read
+    ]);
+    expect(stack.map((s) => s.key)).toEqual(['b', 'old-style', 'waited']);
+    expect(stack[2]).toMatchObject({ step: 3, countedAt: '2026-05-20T08:00:00.000Z', readAt: '2026-05-01T10:00:00.000Z', readNumber: 1 });
+    expect(countedAt({ read_at: 'x', confirmed_at: null })).toBe('x');
+    expect(countedAt({ read_at: 'x' })).toBe('x');
+    expect(countedAt({ read_at: 'x', confirmed_at: 'y' })).toBe('y');
+  });
+
+  it('numbers re-reads by when they were read, not when they were confirmed', () => {
+    const reads = [
+      read('kid-a', '111', '2026-02-01T00:00:00.000Z', { id: 'z', confirmed_at: '2026-02-09T00:00:00.000Z' }),
+      read('kid-a', '111', '2026-02-05T00:00:00.000Z', { id: 'y' }),
+      read('kid-a', '111', '2026-02-05T00:00:00.000Z', { id: 'x' }), // same time: id
+    ];
+    expect([...readNumbers(reads)].sort()).toEqual([
+      ['x', 2],
+      ['y', 3],
+      ['z', 1],
+    ]);
+    expect(items(reads).map((s) => [s.key, s.readNumber])).toEqual([
+      ['x', 2],
+      ['y', 3],
+      ['z', 1],
     ]);
   });
 
-  it('keeps one book per reader + book: the same title read by two readers is on the pile twice', () => {
-    const stack = items([read('kid-a', '111', '2026-01-01T00:00:00.000Z'), read('kid-b', '111', '2026-01-05T00:00:00.000Z')]);
-    expect(stack.map((s) => s.key)).toEqual([stackKey('kid-a', '111'), stackKey('kid-b', '111')]);
-    expect(stack.map((s) => s.title)).toEqual(['Moon Soup', 'Moon Soup']);
-    expect(new Set(stack.map((s) => s.key)).size).toBe(2);
+  it('gives the same keys in the same order whatever order the reads arrive in', () => {
+    const reads = [
+      read('kid-a', '111', '2026-01-01T00:00:00.000Z', { id: 'k1' }),
+      read('kid-b', '111', '2026-01-01T00:00:00.000Z', { id: 'k2' }),
+      read('kid-a', '111', '2026-01-03T00:00:00.000Z', { id: 'k3' }),
+      read('grown-c', '222', '2025-12-30T00:00:00.000Z', { id: 'k4', confirmed_at: '2026-01-01T00:00:00.000Z' }),
+      read('kid-b', '333', '2026-01-02T00:00:00.000Z', { id: 'k5', confirmed_at: '2026-01-04T00:00:00.000Z' }),
+      read('kid-a', '222', '2026-01-04T00:00:00.000Z', { id: 'k6' }),
+    ];
+    const expected = items(reads).map((s) => [s.key, s.step, s.readNumber]);
+    let seed = 7;
+    for (let round = 0; round < 25; round++) {
+      const shuffled = [...reads];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        const j = seed % (i + 1);
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      expect(items(shuffled).map((s) => [s.key, s.step, s.readNumber])).toEqual(expected);
+    }
+    expect(expected.map(([key]) => key)).toEqual(['k4', 'k1', 'k2', 'k3', 'k5', 'k6']);
+    expect(stackReadOrder(reads).map((r) => r.id)).toEqual(['k4', 'k1', 'k2', 'k3', 'k5', 'k6']);
   });
 
   it('gives each book its reader’s avatar and colour (as the old staircase), with friendly placeholders', () => {
@@ -85,7 +173,7 @@ describe('stackItems', () => {
       read('gone', '444', '2026-01-03T00:00:00.000Z'), // a reader who is gone, a book with no row
     ]);
     const colours = assignReaderColors(readers.map((r) => r.id), READER_COLOURS);
-    expect(stack[0]).toMatchObject({ avatar: '🦊', title: 'Moon Soup', readerColour: colours.get('kid-a')! + 1, firstReadAt: '2026-01-01T00:00:00.000Z' });
+    expect(stack[0]).toMatchObject({ avatar: '🦊', title: 'Moon Soup', readerColour: colours.get('kid-a')! + 1, countedAt: '2026-01-01T00:00:00.000Z' });
     expect(stack[1]).toMatchObject({ avatar: '🐢', title: 'A book', readerColour: colours.get('kid-b')! + 1 });
     expect(stack[2]).toMatchObject({ avatar: '📖', title: 'A book' });
     for (const s of stack) expect(s.readerColour).toBeGreaterThanOrEqual(1);
@@ -450,8 +538,9 @@ describe('arrow keys', () => {
 });
 
 describe('the screen reader list', () => {
-  it('reads "Step N, title, read by reader, date" with the date in the household’s time zone', () => {
-    const [item] = stackItems([read('kid-a', '111', '2026-10-31T16:30:00.000Z')], readers, (isbn) => titles[isbn], placeholder);
+  it('reads "Step N, title, read by reader, date" with the date the book was read, in the household’s time zone', () => {
+    // Confirmed days later: the list still says when it was read.
+    const [item] = stackItems([read('kid-a', '111', '2026-10-31T16:30:00.000Z', { confirmed_at: '2026-11-05T09:00:00.000Z' })], readers, (isbn) => titles[isbn], placeholder);
     const text = { locale: 'en', template: 'Step {step}, {title}, read by {reader}, {date}' };
     expect(stackListText(item, 'Pip', 'Asia/Taipei', text)).toBe('Step 1, Moon Soup, read by Pip, November 1, 2026');
     expect(stackListText(item, 'Pip', 'UTC', text)).toBe('Step 1, Moon Soup, read by Pip, October 31, 2026');
@@ -465,7 +554,7 @@ describe('the pretend piles', () => {
     for (let i = 1; i < at.length; i++) expect(at[i] > at[i - 1]).toBe(true);
     expect(Date.parse(at[0])).toBeGreaterThanOrEqual(FAKE_DATES_FROM);
     expect(Date.parse(at[999]) - FAKE_DATES_FROM).toBeGreaterThan((FAKE_DATES_YEARS - 0.1) * 365 * 86_400_000);
-    expect(monthStarts(at.map((firstReadAt) => ({ firstReadAt })), 'UTC').length).toBe(FAKE_DATES_YEARS * 12);
+    expect(monthStarts(at.map((countedAt) => ({ countedAt })), 'UTC').length).toBe(FAKE_DATES_YEARS * 12);
   });
 
   it('become stack books keyed by step, so their shapes match the pretend 3D pile', () => {

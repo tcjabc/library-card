@@ -750,8 +750,17 @@ export interface DataStore {
    * journey's started_at. Use src/lib/dates.ts for local-time boundaries.
    */
   countReadsSince(readerId: Id, since: Timestamp): Promise<number>;
-  /** Distinct (reader, book) pairs with at least one read: the Household Journey. */
+  /**
+   * Every CONFIRMED read in the household, re-reads included (pending reads don't count until a
+   * grown-up confirms them): the number of books on the Bookstack and the hub's "books read
+   * together". Not journeys: they count first reads (countReadsSince).
+   */
   countHouseholdReads(householdId: Id): Promise<number>;
+  /**
+   * Every CONFIRMED read event in the household, re-reads included (events from before reads had a
+   * status count as confirmed), in no particular order: the Bookstack's books (1.34.0).
+   */
+  listHouseholdReadEvents(householdId: Id): Promise<ReadEvent[]>;
   /** Every reader's summaries in the household (the Family Staircase), in no particular order. */
   listHouseholdReadSummaries(householdId: Id): Promise<ReadSummary[]>;
 

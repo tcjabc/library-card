@@ -74,7 +74,7 @@ import {
 import { newCardToken, newId, toIso } from '../ids';
 import { checkLibraryCardBarcode, cleanLibraryCardLabel } from '../libraryCardRules';
 import { hashPin, isValidPin, verifyPin } from '../pin';
-import { addToSummary, isRepeatTap, latestEvent, summarize } from '../readRules';
+import { addToSummary, isConfirmedRead, isRepeatTap, latestEvent, summarize } from '../readRules';
 import { setDatabaseUpgradeBlocked } from '../upgradeStatus';
 
 /**
@@ -2095,7 +2095,21 @@ export async function createStoreWith<Extra extends object>(
     },
 
     async countHouseholdReads(householdId) {
-      return (await getDb()).countFromIndex('read_summaries', 'by_household', householdId);
+      // Every event minus the pending ones: older events have no status (confirmed), so they are in
+      // by_household but never in by_household_status.
+      const tx = (await getDb()).transaction('read_events');
+      const events = tx.objectStore('read_events');
+      const [all, pending] = await Promise.all([
+        events.index('by_household').count(householdId),
+        events.index('by_household_status').count([householdId, 'pending']),
+      ]);
+      await tx.done;
+      return all - pending;
+    },
+
+    async listHouseholdReadEvents(householdId) {
+      const rows = await (await getDb()).getAllFromIndex('read_events', 'by_household', householdId);
+      return rows.filter((row) => isConfirmedRead(row)).map((row) => eventOut(row));
     },
 
     async listHouseholdReadSummaries(householdId) {

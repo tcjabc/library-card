@@ -1,28 +1,30 @@
 /**
- * The Family Staircase's book stack on the household's real reads (pure, unit-tested): the
- * stack books in order, their step numbers, the month date lines and the book-number flags, the
- * rule for live updates, and the screen reader list's text.
+ * The Bookstack on the household's real reads (pure, unit-tested): the stack books in order, their
+ * step numbers, the month date lines and the book-number flags, the rule for live updates, and the
+ * screen reader list's text.
  *
- * One stack book = one reader + book: that reader's first CONFIRMED read of it (a read summary;
- * pending reads never make one). Steps are numbered in the same order as the old staircase
- * (staircaseOrder: first_read_at, then reader id, then ISBN), so step N is the household's Nth
- * first read, grown-ups' reads included.
+ * One stack book = one CONFIRMED read event (1.34.0): a re-read adds another copy of the same book;
+ * pending reads never make one until a grown-up confirms them. The pile's time for a read is when
+ * it counted (`countedAt`: confirmed_at, or read_at for a read confirmed as it was made and for
+ * reads from before reads had a status), so a read confirmed later lands on top. Order: countedAt,
+ * then read_at, then the event id, the same on every device. Step N is the household's Nth
+ * confirmed read, grown-ups' reads included. Journeys still count first reads only (read summaries).
  */
 import { fmt } from '../strings';
-import { assignReaderColors, readerColorIndex, staircaseOrder, type StairRead } from '../journeys/staircase';
+import { assignReaderColors, readerColorIndex } from '../journeys/staircase';
 
 /** Reader colours: theme.css --reader-1 … --reader-8, as on the old staircase. */
 export const READER_COLOURS = 8;
 
 export interface StackItem {
-  /** Reader id + ISBN: the same stack book on every load and device. */
+  /** The read event's id: the same stack book on every load and device. */
   key: string;
   /**
    * The book's number on the pile drawn: 1 = its bottom. On the whole household's pile it is the
-   * household's Nth confirmed first read; in a filtered view (stackFilter.ts) the Nth of that view.
+   * household's Nth confirmed read; in a filtered view (stackFilter.ts) the Nth of that view.
    */
   step: number;
-  /** The household's Nth confirmed first read, whatever view it is shown in. */
+  /** The household's Nth confirmed read, whatever view it is shown in. */
   householdStep: number;
   isbn: string;
   title: string;
@@ -30,8 +32,12 @@ export interface StackItem {
   avatar: string;
   /** The reader's colour slot, 1 to READER_COLOURS (--reader-N), for the band on the spine. */
   readerColour: number;
-  /** The reader's first confirmed read of the book (ISO, UTC). */
-  firstReadAt: string;
+  /** When the read counted (ISO, UTC): the pile's order, its month lines, filters and periods. */
+  countedAt: string;
+  /** When the reader read it (ISO, UTC): the date the sheet and the screen reader list show. */
+  readAt: string;
+  /** 1 for the reader's first confirmed read of the book, 2 for their second, … (by read_at, then id). */
+  readNumber: number;
   /** The book's cover (a display URL: a catalogue address or a photo's blob: URL), if it has one. */
   cover?: string | null;
 }
@@ -41,18 +47,58 @@ export interface StackReaderInfo {
   avatar: string;
 }
 
-/** A stack book's key: one per reader + book. */
-export function stackKey(readerId: string, isbn: string): string {
-  return `${readerId}|${isbn}`;
+/** What a stack book is made from: a confirmed read event (pending ones are left out before this). */
+export interface StackRead {
+  id: string;
+  reader_id: string;
+  isbn: string;
+  read_at: string;
+  confirmed_at?: string | null;
+}
+
+/** When a read counted: its confirmation, or when it was read (confirmed then, or from before reads had a status). */
+export function countedAt(read: Pick<StackRead, 'read_at' | 'confirmed_at'>): string {
+  return read.confirmed_at || read.read_at;
+}
+
+/** The pile's order, oldest first: when each read counted, then when it was read, then its id. */
+export function stackReadOrder<T extends StackRead>(reads: readonly T[]): T[] {
+  return reads
+    .map((read) => ({ read, at: countedAt(read) }))
+    .sort(
+      (a, b) =>
+        (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) ||
+        (a.read.read_at < b.read.read_at ? -1 : a.read.read_at > b.read.read_at ? 1 : 0) ||
+        (a.read.id < b.read.id ? -1 : a.read.id > b.read.id ? 1 : 0),
+    )
+    .map((x) => x.read);
+}
+
+/** Each read's number among its reader's confirmed reads of the same book: by read_at, then id (1 = the first read). */
+export function readNumbers(reads: readonly StackRead[]): Map<string, number> {
+  const byBook = new Map<string, StackRead[]>();
+  for (const read of reads) {
+    const k = `${read.reader_id}\u0000${read.isbn}`;
+    const list = byBook.get(k);
+    if (list) list.push(read);
+    else byBook.set(k, [read]);
+  }
+  const out = new Map<string, number>();
+  for (const list of byBook.values()) {
+    list.sort((a, b) => (a.read_at < b.read_at ? -1 : a.read_at > b.read_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    list.forEach((read, i) => out.set(read.id, i + 1));
+  }
+  return out;
 }
 
 /**
- * The stack books, oldest first (step 1 first), from the household's read summaries. A missing
- * or blank title becomes `placeholder.title`; a reader who is gone gets `placeholder.avatar` and
- * a colour from their id. Colours are assigned as on the old staircase (assignReaderColors).
+ * The stack books, oldest first (step 1 first), from the household's confirmed read events. A
+ * missing or blank title becomes `placeholder.title`; a reader who is gone gets
+ * `placeholder.avatar` and a colour from their id. Colours are assigned as on the old staircase
+ * (assignReaderColors).
  */
 export function stackItems(
-  summaries: readonly StairRead[],
+  reads: readonly StackRead[],
   readers: readonly StackReaderInfo[],
   titleOf: (isbn: string) => string | null | undefined,
   placeholder: { title: string; avatar: string },
@@ -63,11 +109,12 @@ export function stackItems(
     readers.map((r) => r.id),
     READER_COLOURS,
   );
-  return staircaseOrder(summaries).map((read, i) => {
+  const numbers = readNumbers(reads);
+  return stackReadOrder(reads).map((read, i) => {
     const reader = byId.get(read.reader_id);
     const title = titleOf(read.isbn)?.trim();
     return {
-      key: stackKey(read.reader_id, read.isbn),
+      key: read.id,
       step: i + 1,
       householdStep: i + 1,
       isbn: read.isbn,
@@ -75,7 +122,9 @@ export function stackItems(
       readerId: read.reader_id,
       avatar: reader?.avatar || placeholder.avatar,
       readerColour: (colours.get(read.reader_id) ?? readerColorIndex(read.reader_id, READER_COLOURS)) + 1,
-      firstReadAt: read.first_read_at,
+      countedAt: countedAt(read),
+      readAt: read.read_at,
+      readNumber: numbers.get(read.id) ?? 1,
       ...(coverOf ? { cover: coverOf(read.isbn) ?? null } : {}),
     };
   });
@@ -131,15 +180,15 @@ export interface MonthStart {
 
 /**
  * Where each calendar month starts in the pile, in the household's time zone: the oldest book
- * (index 0) starts the oldest month, then a new month starts wherever a book's month differs from
- * the one under it. Months without books have no start. A book whose time can't be read stays
+ * (index 0) starts the oldest month, then a new month starts wherever a book's month (by when its
+ * read counted, countedAt) differs from the one under it. Months without books have no start. A book whose time can't be read stays
  * in the month under it.
  */
-export function monthStarts(items: readonly { firstReadAt: string }[], zone: string): MonthStart[] {
+export function monthStarts(items: readonly { countedAt: string }[], zone: string): MonthStart[] {
   const out: MonthStart[] = [];
   let current: { year: number; month: number } | null = null;
   items.forEach((item, index) => {
-    const at = monthIn(item.firstReadAt, zone);
+    const at = monthIn(item.countedAt, zone);
     if (!at) return;
     if (!current || at.year !== current.year || at.month !== current.month) {
       out.push({ index, ...at });
@@ -365,7 +414,7 @@ export function readDate(iso: string, zone: string, locale: string): string {
   return format.format(ms);
 }
 
-/** One line of the list: "Step 42, Moon Soup, read by Pip, November 24, 2026". */
+/** One line of the list: "Book #42, Moon Soup, read by Pip, November 24, 2026" (the date this read was made). */
 export function stackListText(
   item: StackItem,
   readerName: string,
@@ -376,6 +425,6 @@ export function stackListText(
     step: item.step.toLocaleString(text.locale),
     title: item.title,
     reader: readerName,
-    date: readDate(item.firstReadAt, zone, text.locale),
+    date: readDate(item.readAt, zone, text.locale),
   });
 }

@@ -24,7 +24,8 @@ import { stackItems, type StackItem } from '../stackItems';
 // The Bookstack's overview (src/staircase/compareStacks.ts): every stack side by side.
 
 const zone = 'America/New_York';
-const read = (reader_id: string, isbn: string, first_read_at: string) => ({ reader_id, isbn, first_read_at });
+/** A confirmed read (confirmed as it was made); these piles have no re-reads, so reader|isbn is a unique id. */
+const read = (reader_id: string, isbn: string, read_at: string) => ({ id: `${reader_id}|${isbn}`, reader_id, isbn, read_at, confirmed_at: null });
 // listReaders' order (by name): Ada (a grown-up), Bo, Pip, Sam.
 const readers = [
   { id: 'ada', avatar: '🦉' },

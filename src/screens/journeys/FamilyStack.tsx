@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react';
-import { useDataQuery, type Book, type Collection, type DataStore, type Library, type Loan, type Reader, type ReadSummary } from '../../data';
+import { useDataQuery, type Book, type Collection, type DataStore, type Library, type Loan, type Reader, type ReadEvent, type ReadSummary } from '../../data';
 import { useBookDetails } from '../../books/useBookDetails';
 import { useToday } from '../../lib/clock';
 import { currentTimeZone, onTimeZoneChange } from '../../lib/timezone';
@@ -68,8 +68,10 @@ import './familyStack.css';
  * it opens (dropMotion.ts), with a thud and a tiny vibration unless "Stack sounds" is off (the
  * 🔊 button in the header, or Grown-ups → Settings); with reduced motion they're highlighted.
  *
- * Counting is the same as the old staircase (#/staircase/old, from developer tools): the read
- * summaries in staircaseOrder. The pile follows new reads as they happen (useDataQuery).
+ * One pile book per CONFIRMED read (1.34.0): re-reads add copies, pending reads wait for a grown-up
+ * (stackItems.ts has the order). The hub's "books read together" is the same count
+ * (countHouseholdReads); journeys still count first reads. The pile follows new reads as they
+ * happen (useDataQuery).
  * Screen readers get the whole pile as a list, newest first. Loaded on its own (App.tsx).
  */
 
@@ -111,14 +113,21 @@ const LOOKUP_SETTLE_MS = 350;
 
 interface StackData {
   readers: Reader[];
+  /** Every confirmed read in the household: the pile. */
+  events: ReadEvent[];
+  /** The read summaries: the sheet's "Read N times" per reader. */
   summaries: ReadSummary[];
   books: Map<string, Book>;
 }
 
 async function loadStack(store: DataStore, householdId: string): Promise<StackData> {
-  const [readers, summaries] = await Promise.all([store.listReaders(householdId), store.listHouseholdReadSummaries(householdId)]);
-  const books = await store.getBooks([...new Set(summaries.map((s) => s.isbn))]);
-  return { readers, summaries, books: new Map(books.map((b) => [b.isbn, b])) };
+  const [readers, events, summaries] = await Promise.all([
+    store.listReaders(householdId),
+    store.listHouseholdReadEvents(householdId),
+    store.listHouseholdReadSummaries(householdId),
+  ]);
+  const books = await store.getBooks([...new Set(events.map((e) => e.isbn))]);
+  return { readers, events, summaries, books: new Map(books.map((b) => [b.isbn, b])) };
 }
 
 /** What the book sheet's family part needs besides the pile: loans out now, libraries, collections, the home shelf. */
@@ -162,7 +171,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     () =>
       data
         ? stackItems(
-            data.summaries,
+            data.events,
             data.readers,
             (isbn) => data.books.get(isbn)?.title,
             { title: t.stackUntitled, avatar: t.stackNoAvatar },

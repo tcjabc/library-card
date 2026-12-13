@@ -21,30 +21,42 @@ Developer tools, until it's retired.
 
 ## What's on the pile
 
-- **One book on the pile = one reader + one book**: that reader's first **confirmed** read of it (a read
-  summary). Pending reads (waiting for a grown-up) are not on the pile. The same title read by two readers is on
-  the pile twice. Grown-ups' reads count.
-- **Order and step numbers**: the same rule as before (`staircaseOrder`): by `first_read_at`, then reader id, then
-  ISBN. Step 1 is the bottom of the pile; step N is the household's Nth first read. The total in the title is the
-  number of books on the pile.
-- A read confirmed later keeps its own `read_at`, so it can land in the middle of the pile. Each book's size comes
-  from the book itself (its ISBN and its cover's shape, below), never its step, so the books above it don't change.
-  With "Cover shapes" off, sizes are seeded by reader + ISBN as before 1.13.0.
+- **One book on the pile = one confirmed read** (1.34.0): every **confirmed** read event in the household
+  (`listHouseholdReadEvents`), re-reads included, so a book read three times is on the pile three times (the same
+  book, the same cover). Pending reads (waiting for a grown-up) are not on the pile until a grown-up confirms them.
+  The same title read by two readers is on the pile twice. Grown-ups' reads count. Reads from before reads had a
+  status (before v7) are confirmed. Each pile book's key is its read event's id (the same on every device).
+  Before 1.34.0 the pile had one book per reader + book (their first confirmed read, a read summary).
+- **When a read counts** (`countedAt`): when a grown-up confirmed it (`confirmed_at`), or when it was read
+  (`read_at`) for a read confirmed as it was made and for reads with no confirmation time. So a read checked later
+  lands on **top** of the pile (and falls, below), not in the middle where its read date would put it.
+- **Order and step numbers** (`stackReadOrder`): by `countedAt`, then `read_at`, then the event id, so every device
+  with the same reads builds the same pile. Step 1 is the bottom of the pile; step N is the household's Nth
+  confirmed read. The total in the title is the number of books on the pile, and the hub's "N books read together"
+  is the same number (`countHouseholdReads`: every confirmed read in the household).
+- **Read number** (`readNumber`): 1 for a reader's first confirmed read of a book, 2 for their second, and so on (by
+  `read_at`, then id); the sheet says "Read again" for 2 and up.
+- A read that arrives late by sync (made offline on another device) still takes its own place by `countedAt`, so it
+  can land in the middle of the pile (accepted). Each book's size comes from the book itself (its ISBN and its
+  cover's shape, below), never its step, so the books above it don't change. With "Cover shapes" off, sizes are
+  seeded by the pile book's key (its event id since 1.34.0, so each copy has its own size).
+- **Journeys are unchanged**: they count a reader's FIRST confirmed read of each book (read summaries,
+  `countReadsSince`), dated by when it was read. Re-reads never fill a journey step.
 - **Spines**: the colour comes from a hash of the ISBN; the band and avatar are the reader's (the reader colours
   `--reader-1` … `--reader-8`, assigned as on the old staircase). A missing title shows "A book"; covers aren't used.
-- Counting elsewhere (milestones, the hub's total, journeys) is unchanged: no data, DataStore or sync changes.
+- No synced data changes: the pile is built from the read events every device already has.
 
 ## Filters
 
 Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts` (pure, unit-tested):
 
-- **Family | Mine**: the whole household's books, or only the signed-in reader's own (their first confirmed read
-  of each book; a child's or a grown-up's). A book a brother read first is still on Mine for its reader. The route
+- **Family | Mine**: the whole household's books, or only the signed-in reader's own (every confirmed read of
+  theirs, re-reads included; a child's or a grown-up's). A book a brother read first is still on Mine for its reader. The route
   always has a reader signed in; without one the row would be hidden and the pile would show the family.
   Another reader's stack opened from the overview adds their name as a third choice (Family | Mine | Bo), on
   until Family or Mine is pressed.
 - **All time | Year | Month**: every book, or the books read this calendar year or this calendar month. A book's
-  time is its `first_read_at` (when the child read it, not when a grown-up confirmed it) **in the household's
+  time is its `countedAt` (when its read counted: confirmed, or read if it was confirmed then) **in the household's
   time zone**, and "this year" and "this month" come from today's date in that zone or the pretend date (the same
   `useToday` as the due dates). So a book always sits under the month line of the month it's counted in.
   `stackPeriod(when, today, back)` gives a concrete period (all, a year, a year and month), so a later view can
@@ -193,7 +205,7 @@ keys) and `FamilyStack.tsx` (the state, the bar and the chip):
   no swipes). Only the overview steps; the 3D view and single-stack mode don't.
 - **Where it starts**: the current period (`stackPeriod(when, today)`: today in the household's zone, or the
   pretend date).
-- **Which periods**: `periodsWithReads(all, unit, zone)`, every year or month with a book first read in it in
+- **Which periods**: `periodsWithReads(all, unit, zone)`, every year or month with a book counted in it (`countedAt`) in
   any stack (one pass, placed by `monthIn` as the filters place books), plus the current period, which is always
   there even with no reads. `stepPeriod(current, step, periods, today)` gives the nearest one newer or older,
   skipping empty ones, or null: past the oldest period with reads, past the current one (never the future), and
@@ -429,7 +441,8 @@ Books differ in page size like real books: tall picture books, square books and 
   with their books; the cover on the top face fits the face (cropped like `object-fit: cover`, now very little);
   the spine's title and avatar are fitted to the book's own spine, their size scaled with its thickness (28 = the
   usual size). Spine labels and page edges are cached per size bucket (6 px of spine length, 0.5 px of thickness)
-  so the caches stay small. A new book's drop lands it on the books' own heights and its mass follows its thickness.
+  so the caches stay small. A label is keyed by what is drawn on it (the ISBN's hue, title, avatar, reader colour
+  and size), not by the pile book, so a book's re-read copies share one label (1.34.0). A new book's drop lands it on the books' own heights and its mass follows its thickness.
 - **The setting**: Developer tools → Book stack → "Cover shapes" (on by default, this device only, localStorage
   `library-card:stack-shapes`). Off, the books have the seeded sizes they had in 1.12.0 (176–230 × 104–132 × 28, 34
   or 42) and K as before. The page's readout shows the constants (strength, variety, area and clamps); a benchmark
@@ -559,7 +572,7 @@ them). Nothing changes in the data, sync or backups: the covers are the books' o
 
 ## Time zone
 
-A book's month is the month of its `first_read_at` **in the household's time zone** (`households.time_zone`, the
+A book's month is the month its read counted in (`countedAt`) **in the household's time zone** (`households.time_zone`, the
 same zone every "today" in the app uses; the device's zone if the household has none). Labels are written with
 `Intl.DateTimeFormat` in the app's language (`strings.app.locale`). So a book read at 00:30 on 1 November in Taipei
 is a November book even though it's still 31 October in UTC, and daylight saving time is followed.
@@ -582,15 +595,22 @@ onto the top of the pile, one after another, with weight. Code: `src/staircase/s
 count), `src/staircase/dropMotion.ts` (every constant and the physics, pure and unit-tested), `dropSound.ts` (the
 thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, sync or the fan model.
 
-- **The count**: per reader, on this device only, in localStorage `library-card:stack-seen:<readerId>`: the number
-  of stack books (the confirmed household first reads the pile shows) they had seen. Never synced, not in backups,
+- **The count**: per reader, on this device only, in localStorage `library-card:stack-seen:<readerId>`, stored as
+  `v2:<count>`: the number of stack books (the household's confirmed reads, re-reads included) they had seen. Never
+  synced, not in backups,
   cleared by "Reset this device" with the app's other `library-card:` keys (restoring a backup keeps it). It is
   written when the drop ends, when the reader leaves the screen and when the page is hidden (so an interrupted drop
   doesn't replay everything), always as the pile is then.
 - **The rule**: New = the pile now minus the count. First visit for that reader on this device (no count): nothing
   falls, the count is recorded. New <= 0 (or the pile shrank): nothing falls. Up to 40: the newest New books (the
-  pile's own order: first read, reader, ISBN) fall. More than 40: they show in place with the outline pulse. Pending
-  reads don't count until confirmed; a backdated read arriving by sync may not be among the newest (accepted).
+  pile's own order: `countedAt`, `read_at`, event id) fall. More than 40: they show in place with the outline
+  pulse. Pending reads don't count until confirmed, and then land on top, so they fall on the next visit (or at
+  once, if the reader is watching the newest book). A read made offline on another device and synced late may not
+  be among the newest (accepted).
+- **From before 1.34.0**: a stored count without `v2:` (a bare number) counted one book per reader + book, so it
+  would make every past re-read look new and drop the newest books in their place. It is read as a first visit:
+  nothing falls (no highlight either), and the count is recorded again as `v2:<count>`. The cost is one missed
+  drop per reader per device on the first visit after the update.
 - **The drop** (the approved mock-up's defaults): weight 5, so gravity 700 + 300 × 5 = 2,200 units/s² (the 28-unit
   book is the unit); each book falls from 420 above its place (0.62 s, landing at about 1,360 units/s), turned in by
   up to 60° × height / 420, unwinding as it falls; the first is let go after 120 ms, then one every 260 ms. With
@@ -628,7 +648,8 @@ thud), `CanvasStack.tsx` (running and drawing it). Nothing changes in the data, 
 
 ## Accessibility
 
-- Screen readers get a hidden list of every book in the view, newest first: "Book #N, title, read by reader, date".
+- Screen readers get a hidden list of every book in the view, newest first: "Book #N, title, read by reader, date",
+  one line per read (re-reads too), keyed by the read's event id; the date is when that read was made.
 - The filter rows are groups of buttons ("Whose books", "When they were read") with `aria-pressed`, like the
   Shelf's chips; the pile's label says which view it is ("Your own pile of 9 books from this month…").
 - Arrow Up and Down step one book (with the same ease); Left and Right go to the previous or next stack (see
@@ -668,9 +689,10 @@ and unit-tested in `src/staircase/sheetState.ts` (states), `src/staircase/bookFa
 1. The cover (bigger), title, subtitle (when the web has one the title doesn't already include) and authors.
 2. **The family's part**, from data the app already keeps (no new tables, no DataStore or sync changes):
    - "First read by <avatar + name> on <date>": the **pile book's own reader** (the stack item the sheet is open
-     on) and their first confirmed read of it, the same pile book as "Book #N". When two readers have read the
-     same title, each one's pile book names them, not whoever read the title first. The date is in the
-     household's time zone.
+     on) and that read, the same pile book as "Book #N". When two readers have read the same title, each one's
+     pile book names them, not whoever read the title first. A re-read's copy (the reader's 2nd, 3rd… read of it,
+     `readNumber` > 1) says "Read again by <avatar + name> on <date>" instead. The date is when the book was read
+     (`read_at`, not when a grown-up confirmed it), in the household's time zone.
    - "Book #N on the Bookstack": the stack item's own step, its number in the view shown.
    - "Read N times", with every reader's avatar and count (earliest reader first): the read summaries, which only
      count confirmed reads.

@@ -369,7 +369,7 @@ export function BookSheetContent({ item, book, family, status, retry, zone, toda
           <span className="stack-sheet__icon" aria-hidden="true">
             ⭐
           </span>
-          <span>{withReader(t.sheetFirstRead, { date: readDate(family.first.at, zone, locale) }, family.first)}</span>
+          <span>{withReader(family.first.again ? t.sheetReadAgain : t.sheetFirstRead, { date: readDate(family.first.at, zone, locale) }, family.first)}</span>
         </li>
         <li>
           <span className="stack-sheet__icon" aria-hidden="true">

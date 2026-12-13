@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HOUSEHOLD_ID, customJourneyRef, noteViewId } from '../../DataStore';
 import { rawAll, rawPut } from '../../testing/fixtures';
 import { SYNCED_TABLES } from '../schema';
+import { stackItems } from '../../../staircase/stackItems';
 import { createSyncStore } from '../adapter';
 import type { SyncDataStore } from '../types';
 import { generateKey } from '../../../sync/vendor/crypto.js';
@@ -457,9 +458,49 @@ describe('sync adapter: two devices converge', () => {
         first_read_at: '2026-06-02T09:00:00.000Z',
         last_read_at: '2026-06-03T09:00:00.000Z',
       });
-      expect(await d.store.countHouseholdReads(HOUSEHOLD_ID)).toBe(2);
+      // Every confirmed read, the re-read too: the Bookstack's count.
+      expect(await d.store.countHouseholdReads(HOUSEHOLD_ID)).toBe(3);
     }
     expect(await views(a)).toBe(await views(b));
+  });
+
+  it('the Bookstack: both devices build the same pile, re-reads and a read confirmed later included', async () => {
+    const { a, b, reader } = await household();
+    a.at = T0 + 5_000;
+    const grown = await a.store.createReader({ household_id: HOUSEHOLD_ID, display_name: 'Grown', avatar: '🦉', kind: 'grown_up' });
+    await send(a, b);
+    // Reads on both devices at the same moment (a tie only the event id breaks), a re-read, and a pending read.
+    await a.store.markRead(reader.id, ISBN_A, '2026-06-02T09:00:00.000Z');
+    await b.store.markRead(grown.id, ISBN_A, '2026-06-02T09:00:00.000Z');
+    await b.store.markRead(reader.id, ISBN_A, '2026-06-05T09:00:00.000Z');
+    const waiting = await a.store.markRead(reader.id, ISBN_B, '2026-06-01T09:00:00.000Z', { status: 'pending' });
+    // An older device's read (no status, so confirmed).
+    const older = await a.store.markRead(grown.id, ISBN_B, '2026-06-03T09:00:00.000Z');
+    const fromA = (await ops(a)).filter((o) => !(o.rec === `read_events:${older!.id}` && ['status', 'how', 'confirmed_at', 'confirmed_by'].includes(o.f)));
+    // Out of order, twice over.
+    await send(b, a);
+    await send(a, b, [...fromA].reverse());
+    await send(a, b, fromA);
+    const pile = async (d: Device) => {
+      const readers = await d.store.listReaders(HOUSEHOLD_ID);
+      const items = stackItems(await d.store.listHouseholdReadEvents(HOUSEHOLD_ID), readers, () => 'Moon Soup', { title: 'A book', avatar: '📖' });
+      expect(await d.store.countHouseholdReads(HOUSEHOLD_ID)).toBe(items.length);
+      return items.map((i) => [i.key, i.step, i.readerId, i.isbn, i.readNumber, i.countedAt]);
+    };
+    expect(await pile(a)).toEqual(await pile(b));
+    expect((await pile(a)).length).toBe(4);
+    expect((await pile(a)).map((x) => x[0])).not.toContain(waiting!.id);
+
+    // B's grown-up confirms the pending read: it goes on top of both piles.
+    b.at = Date.parse('2026-06-10T08:00:00.000Z'); // after every read above
+    await b.store.confirmRead(waiting!.id, grown.id);
+    await send(b, a);
+    const [onA, onB] = [await pile(a), await pile(b)];
+    expect(onA).toEqual(onB);
+    expect(onA.length).toBe(5);
+    expect(onA[4][0]).toBe(waiting!.id);
+    // The reader's second read of A is their re-read; everything else is a first read.
+    expect(onA.filter((x) => x[4] === 2).map((x) => [x[2], x[3]])).toEqual([[reader.id, ISBN_A]]);
   });
 
   it('concurrent journey starts: one is active on both, the other shows as abandoned', async () => {

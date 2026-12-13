@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isAppStorageKey } from '../../grownups/helpers';
 import { STACK_SOUNDS_KEY } from '../soundSetting';
-import { MAX_DROP, SEEN_PREFIX, SeenTracker, arrival, newBooks, parseSeen, pretendAway, seenKey, type SeenStorage } from '../stackSeen';
+import { MAX_DROP, SEEN_PREFIX, SEEN_VERSION, SeenTracker, arrival, newBooks, parseSeen, pretendAway, seenKey, seenValue, type SeenStorage } from '../stackSeen';
 
 // "Since your last visit" on the Family Staircase (src/staircase/stackSeen.ts).
 
@@ -20,12 +20,23 @@ describe('the stored count', () => {
 
   it('reads a count, a "behind" request, or nothing usable', () => {
     expect(parseSeen(null)).toBeNull();
-    expect(parseSeen('12')).toEqual({ seen: 12 });
-    expect(parseSeen('0')).toEqual({ seen: 0 });
-    expect(parseSeen('-5')).toEqual({ behind: 5 });
+    expect(parseSeen('v2:12')).toEqual({ seen: 12 });
+    expect(parseSeen(' v2:0 ')).toEqual({ seen: 0 });
+    expect(parseSeen('v2:-5')).toEqual({ behind: 5 });
     expect(parseSeen('')).toBeNull();
-    expect(parseSeen('abc')).toBeNull();
-    expect(parseSeen('1.5')).toBeNull();
+    expect(parseSeen('v2:')).toBeNull();
+    expect(parseSeen('v2:abc')).toBeNull();
+    expect(parseSeen('v2:1.5')).toBeNull();
+    expect(parseSeen('v3:12')).toBeNull();
+    expect(seenValue(12)).toBe('v2:12');
+    expect(seenValue(-3)).toBe('v2:0');
+    expect(SEEN_VERSION).toBe('v2:');
+  });
+
+  it('a count saved before 1.34.0 (a bare number, one book per reader + book) is a first visit', () => {
+    expect(parseSeen('12')).toBeNull();
+    expect(parseSeen('0')).toBeNull();
+    expect(parseSeen('-5')).toBeNull();
   });
 });
 
@@ -68,23 +79,23 @@ describe('when the count is written', () => {
   it('first visit, nothing new and highlights: straight away', () => {
     const store = memory();
     new SeenTracker(store, 'r').open(12, false);
-    expect(store.data.get(seenKey('r'))).toBe('12');
+    expect(store.data.get(seenKey('r'))).toBe('v2:12');
     expect(new SeenTracker(store, 'r').open(12, false).kind).toBe('none');
-    store.data.set(seenKey('r'), '2');
+    store.data.set(seenKey('r'), 'v2:2');
     expect(new SeenTracker(store, 'r').open(60, false).kind).toBe('highlight');
-    expect(store.data.get(seenKey('r'))).toBe('60');
+    expect(store.data.get(seenKey('r'))).toBe('v2:60');
   });
 
   it('a drop: only when it ends, the reader leaves or the page is hidden (the pile as it is then)', () => {
     const store = memory();
-    store.data.set(seenKey('r'), '10');
+    store.data.set(seenKey('r'), 'v2:10');
     const visit = new SeenTracker(store, 'r');
     expect(visit.open(13, false)).toEqual({ kind: 'drop', count: 3 });
-    expect(store.data.get(seenKey('r'))).toBe('10');
+    expect(store.data.get(seenKey('r'))).toBe('v2:10');
     expect(visit.done).toBe(false);
     // Hidden half way (or the drop ends, or the reader leaves): recorded, with any live arrivals.
     visit.record(14);
-    expect(store.data.get(seenKey('r'))).toBe('14');
+    expect(store.data.get(seenKey('r'))).toBe('v2:14');
     expect(visit.done).toBe(true);
     // The next visit has nothing new.
     expect(new SeenTracker(store, 'r').open(14, false).kind).toBe('none');
@@ -92,9 +103,33 @@ describe('when the count is written', () => {
 
   it('each reader has their own count', () => {
     const store = memory();
-    store.data.set(seenKey('a'), '5');
+    store.data.set(seenKey('a'), 'v2:5');
     expect(new SeenTracker(store, 'a').open(8, false).count).toBe(3);
     expect(new SeenTracker(store, 'b').open(8, false).kind).toBe('first');
+  });
+
+  it('release day: an old count drops nothing (re-reads joining the pile are not new), then counts the new way', () => {
+    const store = memory();
+    // 120 reader + book pairs seen before 1.34.0; the pile now has 175 books (55 past re-reads).
+    store.data.set(seenKey('r'), '120');
+    const visit = new SeenTracker(store, 'r');
+    expect(visit.open(175, false)).toEqual({ kind: 'first', count: 0 });
+    expect(store.data.get(seenKey('r'))).toBe('v2:175');
+    // Next visit: two new reads (one a re-read) fall.
+    expect(new SeenTracker(store, 'r').open(177, false)).toEqual({ kind: 'drop', count: 2 });
+    // An old count that happens to be 41+ behind is still not a highlight.
+    store.data.set(seenKey('q'), '3');
+    expect(new SeenTracker(store, 'q').open(400, false).kind).toBe('first');
+  });
+
+  it('a version 2 count drops up to MAX_DROP new books, and only highlights more', () => {
+    const store = memory();
+    store.data.set(seenKey('r'), seenValue(100));
+    expect(new SeenTracker(store, 'r').open(100 + MAX_DROP, false)).toEqual({ kind: 'drop', count: MAX_DROP });
+    store.data.set(seenKey('r'), seenValue(100));
+    const many = new SeenTracker(store, 'r');
+    expect(many.open(100 + MAX_DROP + 1, false)).toEqual({ kind: 'highlight', count: MAX_DROP + 1 });
+    expect(store.data.get(seenKey('r'))).toBe(seenValue(100 + MAX_DROP + 1));
   });
 
   it('without storage nothing breaks (and nothing is remembered)', () => {
@@ -112,14 +147,14 @@ describe('when the count is written', () => {
 
   it('"Pretend I’ve been away" sets the count back (never below 0), or asks for that many next time', () => {
     const store = memory();
-    store.data.set(seenKey('r'), '10');
+    store.data.set(seenKey('r'), 'v2:10');
     pretendAway(store, 'r', 3);
-    expect(store.data.get(seenKey('r'))).toBe('7');
+    expect(store.data.get(seenKey('r'))).toBe('v2:7');
     pretendAway(store, 'r', 50);
-    expect(store.data.get(seenKey('r'))).toBe('0');
+    expect(store.data.get(seenKey('r'))).toBe('v2:0');
     pretendAway(store, 'new', 4);
-    expect(store.data.get(seenKey('new'))).toBe('-4');
+    expect(store.data.get(seenKey('new'))).toBe('v2:-4');
     pretendAway(store, 'new', 2);
-    expect(store.data.get(seenKey('new'))).toBe('-6');
+    expect(store.data.get(seenKey('new'))).toBe('v2:-6');
   });
 });

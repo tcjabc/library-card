@@ -3,11 +3,11 @@ import type { StackItem } from './stackItems';
 
 /**
  * The family's own part of the Family Staircase's book sheet, from data the app already keeps
- * (pure, unit-tested): whose first read the pile book is and when, its number on the pile, how
+ * (pure, unit-tested): whose read the pile book is, when they read it and whether it was a re-read, its number on the pile, how
  * many times each reader has read it, whether it's a home book or out on loan, and its collection.
  *
- * Reads are the read summaries, which only ever count CONFIRMED reads (a read still waiting for
- * a grown-up isn't in them), the same as the pile itself.
+ * Counts are the read summaries, which only ever count CONFIRMED reads (a read still waiting for
+ * a grown-up isn't in them), the same as the pile itself (one pile book per confirmed read).
  */
 
 export interface FamilyReader {
@@ -26,10 +26,11 @@ export interface FamilyLoan {
 
 export interface FamilyPart {
   /**
-   * The pile book's own reader and their first confirmed read of it (the stack item's), as "Book
-   * #N" is: not the household's earliest read of the title, which may be another reader's book.
+   * The pile book's own reader and that read (the stack item's), as "Book #N" is: not the
+   * household's earliest read of the title, which may be another reader's book. `at` is when they
+   * read it (read_at, not when it was confirmed); `again` when it was a re-read (their 2nd, 3rd…).
    */
-  first: FamilyReader & { at: string };
+  first: FamilyReader & { at: string; again: boolean };
   /** The stack item's number on the pile ("Book #N"). */
   step: number;
   /** Each reader who has read it, with their confirmed reads, first reader first. */
@@ -44,7 +45,7 @@ export interface FamilyPart {
 }
 
 export interface FamilyInput {
-  item: Pick<StackItem, 'isbn' | 'step' | 'readerId' | 'firstReadAt'>;
+  item: Pick<StackItem, 'isbn' | 'step' | 'readerId' | 'readAt' | 'readNumber'>;
   summaries: readonly ReadSummary[];
   readers: readonly Reader[];
   loans: readonly Loan[];
@@ -77,7 +78,7 @@ export function familyPart(input: FamilyInput): FamilyPart {
 
   const mine = input.summaries.filter((s) => s.isbn === item.isbn && s.count > 0).sort(byFirstRead);
   const reads = mine.map((s) => ({ ...who(s.reader_id), count: s.count }));
-  const first = { ...who(item.readerId), at: item.firstReadAt };
+  const first = { ...who(item.readerId), at: item.readAt, again: item.readNumber > 1 };
 
   const libraries = new Map(input.libraries.map((l) => [l.id, l.name]));
   const loans = input.loans

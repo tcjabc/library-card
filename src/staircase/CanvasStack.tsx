@@ -555,7 +555,11 @@ function hsl(hue: number, saturation: string, lightness: string): string {
 }
 
 interface BookPaint {
-  /** The spine label's cache key: the book and everything drawn on its spine. */
+  /**
+   * The spine label's cache key: everything drawn on its spine (the ISBN's hue, title, avatar and
+   * reader colour), not the stack book, so re-read copies of a book share a label (1.34.0). The
+   * size is added where the label is drawn (spineLabel).
+   */
   labelKey: string;
   title: string;
   avatar: string;
@@ -868,7 +872,7 @@ function spineLabel(book: BookPaint, kit: FaceKit, own = false, shape: { width: 
   // With cover shapes a label is drawn for its size bucket (a few per book at most, also while a
   // shape eases in) and stretched to the face; the text is fitted to that spine.
   const size = kit.shaped ? { width: sizeBucket(shape.width, WIDTH_BUCKET), thickness: sizeBucket(shape.thickness, THICKNESS_BUCKET) } : book;
-  const sized = kit.shaped ? `${book.labelKey}\u0000${size.width}x${size.thickness}` : book.labelKey;
+  const sized = `${book.labelKey}\u0000${size.width}x${size.thickness}`;
   const key = tint ? `${sized}\u0000${tint.spine}` : sized;
   let spine = kit.labels.get(key);
   if (!spine) {
@@ -1202,7 +1206,7 @@ function CanvasStack({
         const hue = spineHue(item.isbn);
         const band = theme.readers[(item.readerColour - 1 + READER_COLOURS) % READER_COLOURS] || theme.readers[0];
         return {
-          labelKey: `${item.key}\u0000${item.title}\u0000${item.avatar}\u0000${item.readerColour}`,
+          labelKey: `${item.isbn}\u0000${item.title}\u0000${item.avatar}\u0000${item.readerColour}`,
           title: item.title,
           avatar: item.avatar,
           spineHue: hue,

@@ -6,7 +6,8 @@ import { SeenTracker, type SeenStorage } from '../stackSeen';
 
 // The Bookstack's filters (src/staircase/stackFilter.ts): whose books and when they were read.
 
-const read = (reader_id: string, isbn: string, first_read_at: string) => ({ reader_id, isbn, first_read_at });
+/** A confirmed read (confirmed as it was made); these piles have no re-reads, so reader|isbn is a unique id. */
+const read = (reader_id: string, isbn: string, read_at: string) => ({ id: `${reader_id}|${isbn}`, reader_id, isbn, read_at, confirmed_at: null });
 const readers = [
   { id: 'kid-a', avatar: '🦊' },
   { id: 'kid-b', avatar: '🐢' },
@@ -94,7 +95,7 @@ describe('filterStack', () => {
     expect(filterStack(household, FAMILY, { kind: 'all' }, 'UTC')).toBe(household);
   });
 
-  it('Mine: only the reader’s own first reads, child or grown-up (a book a sibling read too stays theirs)', () => {
+  it('Mine: only the reader’s own reads, child or grown-up (a book a sibling read too stays theirs)', () => {
     const mine = filterStack(household, 'kid-a', { kind: 'all' }, 'UTC');
     expect(mine.map((b) => b.isbn)).toEqual(['001', '004', '005']);
     expect(mine.every((b) => b.readerId === 'kid-a')).toBe(true);
@@ -171,7 +172,7 @@ describe('the seen count stays the household’s', () => {
     const counts = stackCounts(household, month);
     expect(counts).toEqual({ seen: 7, shown: 2 });
     visit.record(counts.seen);
-    expect(storage.data.get('library-card:stack-seen:kid-a')).toBe('7');
+    expect(storage.data.get('library-card:stack-seen:kid-a')).toBe('v2:7');
     expect(new SeenTracker(storage, 'kid-a').open(household.length, false)).toEqual({ kind: 'none', count: 0 });
   });
 });
