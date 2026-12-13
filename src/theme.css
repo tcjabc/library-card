@@ -409,9 +409,16 @@
   --tap-target-sm: 2.5rem;
   --content-max: 40rem;
   --content-max-wide: 64rem;
-  /* My Bookshelf and Library Books (.page--books): the wide column, and wider in the landscape band
-     (below), so a tablet on its side uses its width for more columns of books. */
+  /* Screens laid out for the landscape band (docs/layout.md) use up to this much width there: the
+     hub, and My Bookshelf and Library Books through --content-max-books. */
+  --content-max-landscape: 80rem;
+  /* My Bookshelf and Library Books (.page--books): the wide column, and --content-max-landscape in
+     the landscape band (below), so a tablet on its side uses its width for more columns of books. */
   --content-max-books: var(--content-max-wide);
+  /* The hub's tiles: their least height, 2 x 2 in portrait; four in a row in the landscape band,
+     taller on a tablet and shorter on a phone on its side (below). No vh: Chrome 103's 100vh is
+     taller than the visible height there. */
+  --hub-tile-height: calc(var(--tap-target-lg) * 2);
   --avatar-size: 2.75rem;
   --avatar-size-lg: 5.5rem;
   --avatar-size-sm: 2rem;
@@ -568,7 +575,8 @@
 @media (orientation: landscape) and (max-height: 50rem) {
   :root {
     --scanner-max-height: 55vh;
-    --content-max-books: 80rem;
+    --content-max-books: var(--content-max-landscape);
+    --hub-tile-height: 13rem;
   }
 
   @supports (height: 1svh) {
@@ -582,6 +590,7 @@
 @media (orientation: landscape) and (max-height: 30rem) {
   :root {
     --scanner-max-height: 50vh;
+    --hub-tile-height: 8.5rem;
   }
 
   @supports (height: 1svh) {

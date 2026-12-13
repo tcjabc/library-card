@@ -116,16 +116,23 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(files.some(({ css }) => css.includes('@media (min-width:48rem)'))).toBe(true);
   });
 
-  it('keeps the shared landscape bands and the books header in min-/max- form (docs/layout.md)', () => {
+  it('keeps the shared landscape bands, the books header and the hub in min-/max- form (docs/layout.md)', () => {
     const all = files.map(({ css }) => css).join('\n');
     // Both bands survive minifying as orientation + max-height (src/ui/layoutBands.ts).
     expect(all).toContain('@media (orientation:landscape) and (max-height:50rem)');
     expect(all).toContain('@media (orientation:landscape) and (max-height:30rem)');
     const rules = files.flatMap(({ css }) => declarations(css));
-    // My Bookshelf / Library Books: 80rem wide in the landscape band, two header rows from 40rem wide.
-    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:50rem) > :root', property: '--content-max-books', value: '80rem' }));
+    // The landscape width (80rem): My Bookshelf / Library Books take it in the band; two header rows from 40rem wide.
+    expect(rules).toContainEqual(expect.objectContaining({ where: ':root', property: '--content-max-landscape', value: '80rem' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:50rem) > :root', property: '--content-max-books', value: 'var(--content-max-landscape)' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-bar', property: 'position', value: 'sticky' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-tools', property: 'display', value: 'flex' }));
+    // The hub (1.37.0): four tiles in a row between two rows in the band, the tiles' height by band.
+    const band = '@media (orientation:landscape) and (max-height:50rem)';
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub .tile-grid`, property: 'grid-template-columns', value: 'repeat(4,minmax(0,1fr))' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub__top,.hub__footer`, property: 'display', value: 'flex' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > :root`, property: '--hub-tile-height', value: '13rem' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--hub-tile-height', value: '8.5rem' }));
   });
 });
 

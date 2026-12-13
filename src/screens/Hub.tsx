@@ -35,19 +35,24 @@ export function Hub({ reader }: { reader: Reader }) {
   };
 
   return (
-    <main className="page page--kid">
-      <header className="hub__header">
-        <span className="avatar avatar--lg" aria-hidden="true">
-          {reader.avatar}
-        </span>
-        <h1 className="kid-title">{fmt(t.greeting, { name: reader.display_name })}</h1>
-      </header>
+    <main className="page page--kid hub">
+      {/* Two rows round the tiles in the landscape band (docs/layout.md): the greeting and a grown-up's
+          reads to check on top, the rest underneath. Elsewhere both wrappers are display: contents, so
+          the page stacks in this order as it always has. */}
+      <div className="hub__top">
+        <header className="hub__header">
+          <span className="avatar avatar--lg" aria-hidden="true">
+            {reader.avatar}
+          </span>
+          <h1 className="kid-title hub__greeting">{fmt(t.greeting, { name: reader.display_name })}</h1>
+        </header>
 
-      {toCheck > 0 && (
-        <a className="btn btn--primary btn--big hub__to-check" href={href('/check')}>
-          <span aria-hidden="true">📝</span> {toCheck === 1 ? strings.reads.hubBannerOne : fmt(strings.reads.hubBanner, { count: toCheck })}
-        </a>
-      )}
+        {toCheck > 0 && (
+          <a className="btn btn--primary btn--big hub__to-check" href={href('/check')}>
+            <span aria-hidden="true">📝</span> {toCheck === 1 ? strings.reads.hubBannerOne : fmt(strings.reads.hubBanner, { count: toCheck })}
+          </a>
+        )}
+      </div>
       <nav className="tile-grid" aria-label={t.navLabel}>
         <a className="tile tile--shelf" href={href('/shelf')}>
           <span className="tile__emoji" aria-hidden="true">📚</span>
@@ -92,15 +97,17 @@ export function Hub({ reader }: { reader: Reader }) {
         </a>
       </nav>
 
-      {grownUp && (
-        <button type="button" className="btn btn--big" onClick={() => setWriting(true)}>
-          <span aria-hidden="true">✏️</span> {strings.notes.write}
+      <div className="hub__footer">
+        {grownUp && (
+          <button type="button" className="btn btn--big hub__note" onClick={() => setWriting(true)}>
+            <span aria-hidden="true">✏️</span> {strings.notes.write}
+          </button>
+        )}
+        <button type="button" className="btn btn--big btn--quiet hub__not-me" onClick={notMe}>
+          {t.notMe}
         </button>
-      )}
-      <button type="button" className="btn btn--big btn--quiet hub__not-me" onClick={notMe}>
-        {t.notMe}
-      </button>
-      <GrownUpsLink className="hub__grown-ups" />
+        <GrownUpsLink className="hub__grown-ups" />
+      </div>
       {writing && store && <NoteEditor store={store} householdId={reader.household_id} note={null} authorId={reader.id} onClose={() => setWriting(false)} />}
     </main>
   );

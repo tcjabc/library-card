@@ -735,12 +735,19 @@ img {
   gap: var(--space-4);
 }
 
+/* The rows round the tiles (Hub.tsx): only in the landscape band, below; elsewhere their children
+   are the page's own. */
+.hub__top,
+.hub__footer {
+  display: contents;
+}
+
 .hub__not-me,
 .hub__grown-ups {
   align-self: center;
 }
 
-/* Always 2 x 2 so the four tiles never leave one orphan on its own row. */
+/* 2 x 2, or four in a row in the landscape band, so the four tiles never leave one orphan on its own row. */
 .tile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -753,7 +760,7 @@ img {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: calc(var(--tap-target-lg) * 2);
+  min-height: var(--hub-tile-height);
   padding: var(--space-4);
   border-radius: var(--radius-xl);
   background: var(--color-surface);
@@ -797,6 +804,75 @@ img {
 .tile__detail {
   font-size: var(--text-sm);
   font-weight: var(--weight-regular);
+}
+
+/*
+ * The hub on a tablet or phone on its side (LANDSCAPE_BAND, docs/layout.md): three rows that fit the
+ * screen without scrolling. On top the greeting (a long name ends in "…" rather than wrapping) and a
+ * grown-up's reads to check; the four tiles in a row (--hub-tile-height); underneath Write a note,
+ * Not you? and Grown-ups. Buttons drop to the standard 56px tap target. Portrait is unchanged.
+ */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .hub {
+    max-width: var(--content-max-landscape);
+    gap: var(--space-4);
+  }
+
+  .hub__top,
+  .hub__footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .hub__header {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .hub__greeting {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hub__to-check,
+  .hub__note {
+    flex: none;
+    width: auto;
+    min-height: var(--tap-target);
+    padding: 0 var(--space-5);
+    font-size: var(--text-md);
+  }
+
+  .hub .tile-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .hub__not-me {
+    min-height: var(--tap-target);
+    padding: 0 var(--space-4);
+  }
+
+  .hub__not-me,
+  .hub__grown-ups {
+    flex: none;
+    align-self: auto;
+  }
+
+  .hub__grown-ups {
+    margin-left: auto;
+  }
+}
+
+/* A phone on its side: a smaller avatar beside the greeting. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .hub__header .avatar--lg {
+    width: var(--avatar-size-md);
+    height: var(--avatar-size-md);
+    font-size: var(--text-2xl);
+  }
 }
 
 /* Filter chips */
