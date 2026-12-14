@@ -26,9 +26,11 @@ export const SPINE_HEIGHT_RANGE: readonly [number, number] = [0.84, 1];
 export const SLIPCASE_BOOKS: readonly [number, number] = [2, 4];
 /**
  * Where the spine shelf has room: a row of spines and the selected book's panel above it (or
- * beside it). Narrower or shorter screens (a phone upright, a phone on its side) show Covers.
+ * beside it; on a phone on its side, PHONE_LANDSCAPE_BAND, always beside it). Only a phone upright
+ * (narrower than 30rem) shows Covers instead, and a window too short for even the phone layout
+ * (18rem: Safari on a small phone on its side, toolbar showing, is about 20rem).
  */
-export const SPINE_ROOM_QUERY = '(min-width: 30rem) and (min-height: 32rem)';
+export const SPINE_ROOM_QUERY = '(min-width: 30rem) and (min-height: 18rem)';
 
 /** A book's spine width as a share of --spine-width: its thickness in the pile over the reference book's. */
 export function spineWidthScale(isbn: string): number {

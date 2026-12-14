@@ -486,7 +486,10 @@
      scales it, as in the Bookstack's pile; a set's slipcase is 2 to 4 books thick), the tallest
      spine --spine-height (less in the landscape band, below; with the panel on the left the row
      takes the column's height). The selected spine rises --spine-raise and grows by --spine-grow
-     (a share), its nearest three each side less. --spine-side-width is the panel's column. */
+     (a share), its nearest three each side less. --spine-side-width is the panel's column.
+     --spine-title-size is the title along a spine. A phone on its side (below) has narrower,
+     shorter spines that rise less, the panel in a --spine-side-width column with a
+     --spine-focus-cover-width cover beside the title. */
   --spine-width: 2.75rem;
   --spine-height: 15rem;
   --spine-gap: 0.125rem;
@@ -496,6 +499,8 @@
   --spine-badge: 1.5rem;
   --spine-set-frame: 0.25rem;
   --spine-side-width: 22rem;
+  --spine-title-size: var(--text-sm);
+  --spine-focus-cover-width: 6rem;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
@@ -655,6 +660,12 @@
     --hub-tile-height: 8.5rem;
     --focus-info-width: 16rem;
     --shelf-cover-height: 9rem;
+    /* The spine shelf: the panel in a narrower column, spines that fit about 330 px of Safari's height. */
+    --spine-width: 2.5rem;
+    --spine-height: 15rem;
+    --spine-raise: 0.5rem;
+    --spine-grow: 0.06;
+    --spine-side-width: 18rem;
   }
 
   @supports (height: 1svh) {

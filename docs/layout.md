@@ -258,14 +258,29 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   (`useReadAction`/`ReadButton`; in Library Books also Renewed / Returned through `useLoanActions`).
 - **Two layouts in the landscape band**: the panel on top (cover and words side by side, the row under it) or the
   panel in a left column (`--spine-side-width`) with the row filling the right. Portrait has the panel on top.
-- **No room** (`SPINE_ROOM_QUERY`, under 30rem wide or 32rem tall: phones, 844×390, 390×760): the page shows
-  Covers instead, with a note, and `data-spine-fallback="covers"` on `<main>`.
+- **A phone on its side** (`PHONE_LANDSCAPE_BAND`, 1.42.0): designed for about 330 px of height (Safari's toolbar
+  takes about 50 px of the screen) as well as the installed app's full height. The panel is always on the left, an
+  18rem column (`--spine-side-width` in the band) the page's full height: a `--spine-focus-cover-width` (6rem) cover
+  beside the title (`--text-md`), author and chips, which scroll in the rare case they can't fit; under them the
+  buttons, the read button full width and Renewed / Returned side by side (56 px each, labelled). Right of it the
+  developer bar is one slim row (Back as a 44 px icon, the title, an **Options** menu holding Which books and
+  Rise / Still; it closes on a tap outside or Escape), and under it the row stands on the bottom with whatever
+  height is left, at most the band's `--spine-height` (15rem) grown and raised. Spines are narrower
+  (`--spine-width` 2.5rem), rise less (`--spine-raise` 0.5rem, `--spine-grow` 0.06); the title along a spine is
+  `--spine-title-size` (14 px, as on tablets: the spines are tall enough). The page is a two-column grid there
+  (`.spine-shelf` and `.book-focus__info` are `display: contents`); the safe-area insets pad it, so a notch on
+  either side stays clear. On the tablet emulator nothing scrolls the page at 844×390, 932×430, 667×375,
+  740×360, 844×340 or 667×320, and the read sheet fits at 667×320 (its 72 px choices and Back on screen). The
+  tablet sizes are unchanged from 1.41.0 to the pixel.
+- **No room** (`SPINE_ROOM_QUERY`, under 30rem wide, or under 18rem tall: a phone upright, 390×760, 360×740,
+  320×640): the page shows Covers instead, with a note, and `data-spine-fallback="covers"` on `<main>`. Before
+  1.42.0 it also needed 32rem of height, so phones on their side fell back too.
 
 ## Who uses the bands
 
 - `LANDSCAPE_BAND`: the cover shelf's `--shelf-cover-height`, the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
   the rail; docs/staircase.md, "Filters" and "The book sheet"), the hub, the journey screen's side column, `--content-max-books` (My Bookshelf,
   Library Books), `--hub-tile-height` and the scanner's viewfinder token.
-- `PHONE_LANDSCAPE_BAND`: the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
+- `PHONE_LANDSCAPE_BAND`: the spine shelf prototype's phone layout and its `--spine-*` tokens, the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
   journey screen's narrower side column, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.

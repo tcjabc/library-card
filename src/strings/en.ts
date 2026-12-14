@@ -706,6 +706,7 @@ export const en = {
     spineSourceLibrary: 'Library',
     spineLayoutTop: 'Top',
     spineLayoutSide: 'Left',
+    spineMenu: 'Options',
     spineFalloff: 'Neighbours rise as the row moves',
     spineOn: 'Rise',
     spineOff: 'Still',

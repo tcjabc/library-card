@@ -13,10 +13,12 @@ import {
   scrollLeftFor,
   slipcaseWidthScale,
   SPINE_HEIGHT_RANGE,
+  SPINE_ROOM_QUERY,
   spineHeightScale,
   spineWidthScale,
   stepIndex,
 } from '../spineLayout';
+import { PHONE_LANDSCAPE_BAND } from '../../../ui/layoutBands';
 
 // The spine shelf prototype's arithmetic (spineLayout.ts, SpineRow.tsx).
 
@@ -147,5 +149,35 @@ describe('spine sizes', () => {
     }
     expect(seen.size).toBeGreaterThan(5);
     expect(spineHeightScale('x')).toBe(spineHeightScale('x'));
+  });
+});
+
+describe('SPINE_ROOM_QUERY', () => {
+  /** The query's min-width / min-height in px (1rem = 16px): it's written in the min/max form only. */
+  function minimums(query: string) {
+    const m = query.match(/^\(min-width: (\d+)rem\) and \(min-height: (\d+)rem\)$/);
+    expect(m).not.toBeNull();
+    return { width: Number(m![1]) * 16, height: Number(m![2]) * 16 };
+  }
+  const room = (w: number, h: number) => {
+    const min = minimums(SPINE_ROOM_QUERY);
+    return w >= min.width && h >= min.height;
+  };
+
+  it('falls back to Covers only on a phone held upright', () => {
+    for (const [w, h] of [[390, 760], [360, 740], [320, 640], [375, 667], [430, 932]]) expect(room(w, h), `${w}x${h}`).toBe(false);
+  });
+
+  it('shows spines on a phone on its side, Safari toolbar showing or not, and on tablets', () => {
+    // 844x340 and 667x320: Safari's visible height on its side with the toolbar showing.
+    for (const [w, h] of [[844, 390], [932, 430], [667, 375], [740, 360], [844, 340], [667, 320], [1280, 620], [960, 560], [800, 1100]]) {
+      expect(room(w, h), `${w}x${h}`).toBe(true);
+    }
+  });
+
+  it('the phone landscape layout covers every landscape phone it lets in', () => {
+    const phoneMax = Number(PHONE_LANDSCAPE_BAND.match(/max-height: (\d+)rem/)![1]) * 16;
+    expect(minimums(SPINE_ROOM_QUERY).height).toBeLessThan(phoneMax);
+    expect(430).toBeLessThanOrEqual(phoneMax);
   });
 });

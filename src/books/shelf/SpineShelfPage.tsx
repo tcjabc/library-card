@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Reader } from '../../data';
 import { href } from '../../router';
 import { strings } from '../../strings';
 import { BookFocus } from '../../ui/BookFocus';
-import { LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
+import { LANDSCAPE_BAND, PHONE_LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
 import { Segmented } from '../../ui/Segmented';
 import { CoverShelf } from './CoverShelf';
 import { SpineShelf, type SpineLayout } from './SpineShelf';
@@ -14,8 +14,9 @@ import { useHomeSpines, useLibrarySpines, type SpineSource } from './spineSource
  * #/dev/shelf — the spine shelf prototype (docs/layout.md), behind the developer tools' gate and
  * linked only from them: My Bookshelf or Library Books as one row of spines with the selected book
  * big above it (or beside it), for the active reader, with real books and real buttons. Not on
- * either screen yet. Where there's no room for spines (SPINE_ROOM_QUERY: a phone upright or on its
- * side) it says so and shows Covers, as those screens would. The choices last for the tab.
+ * either screen yet. Where there's no room for spines (SPINE_ROOM_QUERY: a phone upright) it says
+ * so and shows Covers, as those screens would. On a phone on its side the panel is always on the
+ * left and the bar is one slim row with the choices in an Options menu. The choices last for the tab.
  */
 
 type Source = 'home' | 'library';
@@ -47,6 +48,8 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
   const [choices, setChoices] = useState(readChoices);
   const room = useMediaQuery(SPINE_ROOM_QUERY);
   const band = useMediaQuery(LANDSCAPE_BAND);
+  const phone = useMediaQuery(PHONE_LANDSCAPE_BAND);
+  const slim = room && phone;
   const choose = (next: Partial<Choices>) => {
     const all = { ...choices, ...next };
     setChoices(all);
@@ -57,21 +60,47 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
     }
   };
 
-  const bar = (
+  const source = (
+    <Segmented
+      label={t.spineSource}
+      value={choices.source}
+      onChange={(source) => choose({ source })}
+      options={[
+        { value: 'home', label: t.spineSourceHome },
+        { value: 'library', label: t.spineSourceLibrary },
+      ]}
+    />
+  );
+  const falloff = (
+    <Segmented
+      label={t.spineFalloff}
+      value={choices.falloff ? 'on' : 'off'}
+      onChange={(v) => choose({ falloff: v === 'on' })}
+      options={[
+        { value: 'on', label: t.spineOn },
+        { value: 'off', label: t.spineOff },
+      ]}
+    />
+  );
+
+  const bar = slim ? (
+    <header className="spine-page__bar spine-page__bar--slim">
+      <a href={href('/dev')} className="btn btn--small spine-page__back" aria-label={t.spineBack}>
+        <span aria-hidden="true">←</span>
+      </a>
+      <h1 className="spine-page__title">{t.spineTitle}</h1>
+      <OptionsMenu>
+        {source}
+        {falloff}
+      </OptionsMenu>
+    </header>
+  ) : (
     <header className="spine-page__bar">
       <a href={href('/dev')} className="btn btn--small back-link">
         <span aria-hidden="true">←</span> {t.spineBack}
       </a>
       <h1 className="spine-page__title">{t.spineTitle}</h1>
-      <Segmented
-        label={t.spineSource}
-        value={choices.source}
-        onChange={(source) => choose({ source })}
-        options={[
-          { value: 'home', label: t.spineSourceHome },
-          { value: 'library', label: t.spineSourceLibrary },
-        ]}
-      />
+      {source}
       {room && band && (
         <Segmented
           label={t.spineLayout}
@@ -83,22 +112,46 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
           ]}
         />
       )}
-      {room && (
-        <Segmented
-          label={t.spineFalloff}
-          value={choices.falloff ? 'on' : 'off'}
-          onChange={(v) => choose({ falloff: v === 'on' })}
-          options={[
-            { value: 'on', label: t.spineOn },
-            { value: 'off', label: t.spineOff },
-          ]}
-        />
-      )}
+      {room && falloff}
     </header>
   );
 
-  const shown = { bar, room, layout: band ? choices.layout : 'top', falloff: choices.falloff } as const;
+  const layout: SpineLayout = phone ? 'side' : band ? choices.layout : 'top';
+  const shown = { bar, room, layout, falloff: choices.falloff } as const;
   return choices.source === 'home' ? <HomeSpines reader={reader} {...shown} /> : <LibrarySpines reader={reader} {...shown} />;
+}
+
+/** The slim bar's Options: a disclosure whose panel opens over the page; a tap outside or Escape closes it. */
+function OptionsMenu({ children }: { children: ReactNode }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      const el = menu.current;
+      if (!el) return;
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) {
+        el.open = false;
+        if (e instanceof KeyboardEvent) el.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+
+  return (
+    <details ref={menu} className="spine-page__menu" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="btn btn--small">
+        <span aria-hidden="true">⚙️</span> {t.spineMenu}
+      </summary>
+      <div className="spine-page__menu-panel">{children}</div>
+    </details>
+  );
 }
 
 interface ShownProps {

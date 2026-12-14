@@ -45,6 +45,58 @@
   font-size: var(--text-lg);
 }
 
+/* A phone on its side (SpineShelfPage): Back, the title and an Options menu holding the choices, in
+   one slim row above the spines. Grown-up targets; the menu opens over the page, under any sheet. */
+.spine-page__bar--slim {
+  gap: var(--space-2);
+  overflow: visible;
+}
+
+.spine-page__bar--slim .spine-page__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+}
+
+.spine-page__back,
+.spine-page__menu > summary {
+  min-width: var(--tap-target-grownup);
+  min-height: var(--tap-target-grownup);
+}
+
+.spine-page__menu {
+  position: relative;
+}
+
+.spine-page__menu > summary {
+  list-style: none;
+}
+
+.spine-page__menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.spine-page__menu-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  z-index: var(--z-menu);
+}
+
+.spine-page__menu-panel .segmented__option {
+  min-height: var(--segmented-height-compact);
+}
+
 /* Covers instead (no room for spines): the bar wraps like any page's header. */
 .spine-page--covers .spine-page__bar {
   flex-wrap: wrap;
@@ -238,7 +290,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--text-sm);
+  font-size: var(--spine-title-size);
   font-weight: var(--weight-bold);
   line-height: var(--line-height-title);
 }
@@ -328,5 +380,109 @@
     flex: 1 1 0;
     min-width: 0;
     height: auto;
+  }
+}
+
+/*
+ * A phone on its side (PHONE_LANDSCAPE_BAND; the panel always on the left): about 330 px of
+ * height in Safari with its toolbar, so nothing stacks that needn't. The panel is a column the
+ * page's full height: a small cover beside the title, author and chips (they scroll in the rare
+ * case they can't fit), the buttons under them, the read button full width and Renewed / Returned
+ * side by side. Right of it, the slim bar and under it the row, standing on the bottom with
+ * whatever height is left (at most --spine-height, grown and raised), the spines a share of it.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .spine-page {
+    display: grid;
+    grid-template-columns: var(--spine-side-width) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    padding: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right))
+      max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  }
+
+  .spine-page > .spine-page__bar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /* Loading, or no books: under the bar. */
+  .spine-page > p {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .spine-page .spine-shelf {
+    display: contents;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-columns: var(--spine-focus-cover-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    width: auto;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus__cover {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    height: 100%;
+    align-items: flex-start;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__info {
+    display: contents;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__text {
+    grid-column: 2;
+    grid-row: 1;
+    max-height: 100%;
+    gap: var(--space-1);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__title {
+    font-size: var(--text-md);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__author {
+    font-size: var(--text-sm);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__actions .btn {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus .book-focus__actions .read-toggle,
+  .spine-page .spine-shelf--side .spine-focus .book-focus__actions .btn--big {
+    flex-basis: 100%;
+  }
+
+  .spine-page .spine-shelf--side .spine-row {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    min-width: 0;
+    height: calc(var(--spine-height) * (1 + var(--spine-grow)) + var(--spine-raise) + var(--shelf-board-height));
+    max-height: 100%;
   }
 }
