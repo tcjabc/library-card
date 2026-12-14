@@ -1,4 +1,5 @@
 import { CONFIRMED_BY_PIN, type MarkReadOptions, type ReadEvent, type ReadHow, type Reader } from '../data';
+import { fmt, strings } from '../strings';
 
 /**
  * "I read this!" for a child: first how ("By myself" / "With help"), then, for a child whose
@@ -44,4 +45,12 @@ export type ReadButtonState = { kind: 'first' | 'again'; disabled: boolean } | {
 export function readButtonState(confirmedCount: number, waiting: boolean, busy = false): ReadButtonState {
   if (waiting) return { kind: 'waiting', disabled: true };
   return { kind: confirmedCount > 0 ? 'again' : 'first', disabled: busy };
+}
+
+/** The read state in words: "Read" / "Read 3 times", and/or "Waiting for a grown-up" ('' when neither). */
+export function readStateText(count: number, waiting: boolean): string {
+  const t = strings.shelf;
+  return [count > 1 ? fmt(t.readCount, { count }) : count === 1 ? t.readStateLabel : '', waiting ? strings.reads.waiting : '']
+    .filter(Boolean)
+    .join(', ');
 }

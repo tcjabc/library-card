@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { fmt, strings } from '../strings';
 import { BookCover } from '../ui/BookCover';
 import { everything, firstRows, sameRange, VIRTUALISE_OVER, windowRange, type WindowRange } from './listWindow';
-import { ReadButton } from './ReadButton';
+import { ReadButton, ReadState } from './ReadButton';
 
 /** A row's height before it has been measured (px): a little over --list-row-min. */
 const ROW_ESTIMATE = 96;
@@ -118,7 +117,6 @@ interface BookRowProps {
 
 /** One List row: a small whole cover, the title (two lines at most) and author, the read state (✓ ×N, ⏳) and the read button. */
 export function BookRow({ isbn, title, authors, coverUrl, count, waiting, busy, onRead, info, actions, returned = false }: BookRowProps) {
-  const t = strings.shelf;
   return (
     <div className={`book-row${returned ? ' book-row--returned' : ''}`}>
       <div className="book-row__cover">
@@ -129,17 +127,7 @@ export function BookRow({ isbn, title, authors, coverUrl, count, waiting, busy, 
         {authors.length > 0 && <p className="book-row__author">{authors.join(', ')}</p>}
         {(count > 0 || waiting || info) && (
           <div className="book-row__state">
-            {count > 0 && (
-              <span className="read-state" role="img" aria-label={count > 1 ? fmt(t.readCount, { count }) : t.readStateLabel}>
-                {t.readTick}
-                {count > 1 && ` ${fmt(t.readTimes, { count })}`}
-              </span>
-            )}
-            {waiting && (
-              <span className="read-state read-state--waiting" role="img" aria-label={strings.reads.waiting}>
-                ⏳
-              </span>
-            )}
+            <ReadState count={count} waiting={waiting} />
             {info}
           </div>
         )}

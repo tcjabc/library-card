@@ -1,10 +1,9 @@
 import type { MouseEvent } from 'react';
 import { BookRow } from '../../books/BookList';
-import { ReadBadge, ReadButton } from '../../books/ReadButton';
+import { CoverCard } from '../../books/CoverCard';
 import type { Book, Loan, Reader } from '../../data';
 import { DueChip } from '../../library/DueChip';
 import { fmt, strings } from '../../strings';
-import { BookCover } from '../../ui/BookCover';
 
 interface LoanCardProps {
   loan: Loan;
@@ -14,51 +13,54 @@ interface LoanCardProps {
   /** A read of this book waits for a grown-up's check. */
   waiting?: boolean;
   today: string;
-  busy: boolean;
   /** Shown as an avatar on the cover ("My house"). */
   borrower?: Reader | null;
+  /** Opens the book's focus view (its read button, Renewed / Returned). */
+  onOpen: (from: HTMLButtonElement) => void;
+}
+
+interface LoanRowProps extends Omit<LoanCardProps, 'onOpen'> {
+  busy: boolean;
   onRead: (click: MouseEvent<HTMLButtonElement>) => void;
   /** Renewed / Returned: only passed for the active reader's own current loans. */
   onRenew?: () => void;
   onReturn?: () => void;
 }
 
+/** The borrower's avatar (My house). */
+function Borrower({ reader, small = false }: { reader: Reader; small?: boolean }) {
+  return (
+    <span className={small ? 'avatar avatar--sm' : 'avatar loan-card__borrower'} role="img" aria-label={fmt(strings.library.borrowedBy, { name: reader.display_name })}>
+      {reader.avatar}
+    </span>
+  );
+}
+
 /**
- * One library book: cover (with the borrower's avatar in "My house"), title, due chip, read button,
- * and Renewed / Returned when it's the active reader's own current loan.
+ * One library book in the Covers view: its cover (with the borrower's avatar in "My house") and
+ * read state, and the due chip under it. A tap opens its focus view, where its buttons are.
  */
-export function LoanCard({ loan, book, readCount, waiting = false, today, busy, borrower, onRead, onRenew, onReturn }: LoanCardProps) {
-  const t = strings.library;
+export function LoanCard({ loan, book, readCount, waiting = false, today, borrower, onOpen }: LoanCardProps) {
   const title = book?.title ?? strings.shelf.thisBook;
   const active = loan.returned_at === null;
   return (
-    <li className={`shelf-book loan-card${active ? '' : ' loan-card--returned'}`}>
-      <div className="shelf-book__cover">
-        <BookCover title={title} coverUrl={book?.cover_url ?? null} seed={loan.isbn} fit="whole" />
-        {borrower && (
-          <span className="avatar loan-card__borrower" role="img" aria-label={fmt(t.borrowedBy, { name: borrower.display_name })}>
-            {borrower.avatar}
-          </span>
-        )}
-        <ReadBadge count={readCount} />
-      </div>
-      <p className="shelf-book__title" title={title}>
-        {title}
-      </p>
-      {active && <DueChip due={loan.due_date} today={today} />}
-      <ReadButton title={title} count={readCount} disabled={busy} waiting={waiting} onRead={onRead} />
-      {active && (onRenew || onReturn) && (
-        <div className="loan-card__actions">
-          <LoanActions busy={busy} onRenew={onRenew} onReturn={onReturn} />
-        </div>
-      )}
-    </li>
+    <CoverCard
+      isbn={loan.isbn}
+      title={title}
+      coverUrl={book?.cover_url ?? null}
+      count={readCount}
+      waiting={waiting}
+      className={`loan-card${active ? '' : ' loan-card--returned'}`}
+      corner={borrower && <Borrower reader={borrower} />}
+      cornerLabel={borrower ? fmt(strings.library.borrowedBy, { name: borrower.display_name }) : undefined}
+      below={active && <DueChip due={loan.due_date} today={today} />}
+      onOpen={onOpen}
+    />
   );
 }
 
 /** The same library book as a List row: the due chip and (My house) the borrower after the read state. */
-export function LoanRow({ loan, book, readCount, waiting = false, today, busy, borrower, onRead, onRenew, onReturn }: LoanCardProps) {
-  const t = strings.library;
+export function LoanRow({ loan, book, readCount, waiting = false, today, busy, borrower, onRead, onRenew, onReturn }: LoanRowProps) {
   const title = book?.title ?? strings.shelf.thisBook;
   const active = loan.returned_at === null;
   return (
@@ -75,11 +77,7 @@ export function LoanRow({ loan, book, readCount, waiting = false, today, busy, b
       info={
         <>
           {active && <DueChip due={loan.due_date} today={today} />}
-          {borrower && (
-            <span className="avatar avatar--sm" role="img" aria-label={fmt(t.borrowedBy, { name: borrower.display_name })}>
-              {borrower.avatar}
-            </span>
-          )}
+          {borrower && <Borrower reader={borrower} small />}
         </>
       }
       actions={active ? <LoanIconActions busy={busy} onRenew={onRenew} onReturn={onReturn} /> : undefined}
@@ -111,17 +109,18 @@ function LoanIconActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?:
   );
 }
 
-function LoanActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?: () => void; onReturn?: () => void }) {
+/** Renewed / Returned in the book focus view: full-width kid buttons under "I read this!". */
+export function LoanActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?: () => void; onReturn?: () => void }) {
   const t = strings.library;
   return (
     <>
       {onRenew && (
-        <button type="button" className="btn btn--small-kid" disabled={busy} onClick={onRenew}>
+        <button type="button" className="btn" disabled={busy} onClick={onRenew}>
           <span aria-hidden="true">🔄</span> {t.renewed}
         </button>
       )}
       {onReturn && (
-        <button type="button" className="btn btn--small-kid" disabled={busy} onClick={onReturn}>
+        <button type="button" className="btn" disabled={busy} onClick={onReturn}>
           <span aria-hidden="true">📥</span> {t.returned}
         </button>
       )}

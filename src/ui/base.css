@@ -265,6 +265,16 @@ img {
   max-height: 100%;
 }
 
+/* A sharper copy over the cover (the book focus view), faded in once it has loaded. */
+.cover-whole__img--large {
+  opacity: 0;
+  transition: opacity var(--duration-crossfade) ease-out;
+}
+
+.cover-whole__img--shown {
+  opacity: 1;
+}
+
 /* A List row's cover: a fixed height, its own width (a wide cover is kept to a square, so the titles line up). */
 .cover-row {
   display: block;
@@ -1016,16 +1026,15 @@ img {
   font-size: var(--text-lg);
 }
 
-.read-badge {
+.cover-card__state {
   position: absolute;
   right: var(--space-2);
   bottom: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-read);
-  color: var(--color-on-read);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  display: flex;
+  gap: var(--space-1);
+}
+
+.cover-card__state .read-state {
   box-shadow: var(--shadow-card);
 }
 
@@ -1220,7 +1229,21 @@ img {
   cursor: pointer;
 }
 
-/* The cover's box inside a button (a set card, a grown-up tile) takes the button's full width. */
+/* A book in the Covers view (CoverCard.tsx): the whole cover is one button that opens its focus view. */
+.cover-card__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The cover's box inside a button (a book or set card, a grown-up tile) takes the button's full width. */
+.cover-card__open .shelf-book__cover,
 .set-card__open .shelf-book__cover,
 .gu-tile__open .shelf-book__cover {
   display: block;
@@ -1550,7 +1573,8 @@ img {
   }
 }
 
-.sheet::backdrop {
+.sheet::backdrop,
+.book-focus::backdrop {
   background: var(--color-backdrop);
 }
 
@@ -1593,6 +1617,174 @@ img {
   grid-template-columns: minmax(var(--cover-min), 8rem) 1fr;
   gap: var(--space-4);
   align-items: start;
+}
+
+/* Book focus view (BookFocus.tsx, docs/layout.md) -------------------------- */
+
+/* The whole screen: the card in the middle; a tap on the rest lands on the dialog and closes it. */
+.book-focus {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  overflow: hidden;
+}
+
+.book-focus[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Upright: the cover on top (shrinking to fit the height), then the title, chips and buttons. */
+.book-focus__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(100%, var(--focus-card-width));
+  max-height: 100%;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  /* A swipe down moves the card (BookFocus.tsx); the text below scrolls when a long title needs it. */
+  touch-action: none;
+  /* From below the screen to its resting place: the finished state is the card's own style. */
+  animation: book-focus-rise var(--duration-sheet) ease-out;
+}
+
+/* Back into place after a swipe that didn't close it. */
+.book-focus__card--settling {
+  transition: transform var(--duration-sheet) ease-out;
+}
+
+@keyframes book-focus-rise {
+  from {
+    transform: translateY(calc(50vh + 50%));
+  }
+}
+
+.book-focus__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+}
+
+/* Clear of the close button on either side. */
+.book-focus__cover {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: min(100% - 2 * var(--tap-target), var(--focus-cover-width));
+  aspect-ratio: var(--cover-aspect);
+}
+
+.book-focus__cover .cover-whole {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.book-focus__info {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.book-focus__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* The whole title, never cut (a long Chinese one wraps anywhere). */
+.book-focus__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--line-height-title);
+  overflow-wrap: anywhere;
+}
+
+.book-focus__author {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.book-focus__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.book-focus__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.book-focus__actions .btn {
+  width: 100%;
+}
+
+/* The landscape band: the cover the card's height on the left, the details column beside it. */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .book-focus__card {
+    flex-direction: row;
+    align-items: stretch;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    gap: var(--space-6);
+  }
+
+  .book-focus__cover {
+    width: auto;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .book-focus__info {
+    flex: 0 1 var(--focus-info-width);
+    width: var(--focus-info-width);
+    justify-content: center;
+  }
+
+  .book-focus__title {
+    padding-inline-end: var(--tap-target);
+  }
+}
+
+/* A phone on its side: less room round everything. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .book-focus__card {
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .book-focus__info {
+    gap: var(--space-2);
+  }
+
+  .book-focus__title {
+    font-size: var(--text-lg);
+  }
 }
 
 /* Toast ------------------------------------------------------------------- */
@@ -1707,13 +1899,6 @@ img {
 .due-chip--none {
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
-}
-
-/* Stacked: two side by side don't fit a phone-width card column. */
-.loan-card__actions {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
 }
 
 /* Secondary kid buttons: still a full 56px tap target, smaller text. */
@@ -2004,7 +2189,10 @@ img {
   .toast,
   .tile,
   .reader-tile,
-  .btn {
+  .btn,
+  .book-focus__card,
+  .book-focus__card--settling,
+  .cover-whole__img--large {
     animation: none;
     transition: none;
   }

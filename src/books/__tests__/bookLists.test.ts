@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loansInView } from '../../library/loans';
 import { foldForSearch, isSearching, matchesBookSearch, searchBooks } from '../../lib/search';
 import { isAppStorageKey, matchesBookSearch as grownUpSearch } from '../../grownups/helpers';
-import { bookViewKey, getBookView, setBookView } from '../bookView';
+import { BOOK_VIEWS, bookViewKey, getBookView, parseBookView, setBookView } from '../bookView';
 import { everything, firstRows, VIRTUALISE_OVER, windowRange } from '../listWindow';
 import { filterShelf } from '../shelfFilter';
 
@@ -73,11 +73,10 @@ describe('Find a book', () => {
   });
 });
 
-describe('Grid / List', () => {
+describe('Covers / List', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('is Grid until List is chosen, per screen and per reader, on this device', () => {
-    const data = new Map<string, string>();
+  const storage = (data: Map<string, string>) =>
     vi.stubGlobal('window', {
       localStorage: {
         getItem: (k: string) => data.get(k) ?? null,
@@ -85,23 +84,46 @@ describe('Grid / List', () => {
         removeItem: (k: string) => void data.delete(k),
       },
     });
-    expect(getBookView('shelf', 'ada')).toBe('grid');
+
+  it('is Covers until List is chosen, per screen and per reader, on this device', () => {
+    const data = new Map<string, string>();
+    storage(data);
+    expect(getBookView('shelf', 'ada')).toBe('covers');
     setBookView('shelf', 'ada', 'list');
-    expect([getBookView('shelf', 'ada'), getBookView('library', 'ada'), getBookView('shelf', 'ben')]).toEqual(['list', 'grid', 'grid']);
+    expect([getBookView('shelf', 'ada'), getBookView('library', 'ada'), getBookView('shelf', 'ben')]).toEqual(['list', 'covers', 'covers']);
     // Under the library-card: prefix, so "Reset this device" clears it.
     expect([...data.keys()].every(isAppStorageKey)).toBe(true);
     expect(data.has(bookViewKey('shelf', 'ada'))).toBe(true);
-    setBookView('shelf', 'ada', 'grid');
+    // The default is never stored.
+    setBookView('shelf', 'ada', 'covers');
     expect(data.size).toBe(0);
   });
 
-  it('falls back to Grid when storage is blocked', () => {
+  it('reads a value stored before 1.39.0: "grid" is Covers, "list" stays List', () => {
+    const data = new Map([
+      [bookViewKey('shelf', 'ada'), 'grid'],
+      [bookViewKey('library', 'ada'), 'list'],
+    ]);
+    storage(data);
+    expect(getBookView('shelf', 'ada')).toBe('covers');
+    expect(getBookView('library', 'ada')).toBe('list');
+  });
+
+  it('parses only the views a reader can pick: Spines (not ready) and anything unknown are the default', () => {
+    expect(BOOK_VIEWS).toEqual(['covers', 'list']);
+    expect(['covers', 'grid', 'list', 'spines', 'tiles', '', 'GRID'].map(parseBookView)).toEqual(['covers', 'covers', 'list', null, null, null, null]);
+    const data = new Map([[bookViewKey('shelf', 'ada'), 'spines']]);
+    storage(data);
+    expect(getBookView('shelf', 'ada')).toBe('covers');
+  });
+
+  it('falls back to Covers when storage is blocked', () => {
     const blocked = () => {
       throw new Error('blocked');
     };
     vi.stubGlobal('window', { localStorage: { getItem: blocked, setItem: blocked, removeItem: blocked } });
     expect(() => setBookView('library', 'ada', 'list')).not.toThrow();
-    expect(getBookView('library', 'ada')).toBe('grid');
+    expect(getBookView('library', 'ada')).toBe('covers');
   });
 });
 

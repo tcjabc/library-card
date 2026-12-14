@@ -137,6 +137,25 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(rules).toContainEqual(expect.objectContaining({ where: '.back-fab', property: 'position', value: 'fixed' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .page.journey-page`, property: 'display', value: 'grid' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .journey-page>.journey-page__side`, property: 'position', value: 'sticky' }));
+    // The book focus view (1.39.0): the cover beside the details in the band, upright otherwise.
+    expect(rules).toContainEqual(expect.objectContaining({ where: '.book-focus__card', property: 'flex-direction', value: 'column' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .book-focus__card`, property: 'flex-direction', value: 'row' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > .book-focus__title', property: 'font-size', value: 'var(--text-lg)' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--focus-info-width', value: '16rem' }));
+  });
+
+  it('the book focus view: shown only while open, rises with a from-only keyframe, still for reduced motion', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    // Only an open dialog is laid out: a display on .book-focus itself would show it closed.
+    expect(rules).toContainEqual(expect.objectContaining({ where: '.book-focus[open]', property: 'display', value: 'flex' }));
+    expect(rules.filter((d) => d.where === '.book-focus' && d.property === 'display')).toEqual([]);
+    // From below the screen; the resting style is the finished state (so animation:none shows it).
+    const rise = rules.filter((d) => d.where.startsWith('@keyframes book-focus-rise'));
+    expect(rise.map((d) => d.where)).toEqual(['@keyframes book-focus-rise > 0%']);
+    expect(rise[0].value).toMatch(/^translateY\(calc\(50vh \+ 50%\)\)$/);
+    const still = rules.filter((d) => d.where.startsWith('@media (prefers-reduced-motion:reduce) > ') && d.where.includes('.book-focus__card'));
+    expect(still.map((d) => `${d.property}:${d.value}`)).toEqual(expect.arrayContaining(['animation:none', 'transition:none']));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '.book-focus::backdrop', property: 'background', value: 'var(--color-backdrop)' }));
   });
 });
 

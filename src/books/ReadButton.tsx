@@ -45,8 +45,25 @@ export function ReadButton({
   );
 }
 
-/** "Read N times", shown on a cover when a book was read more than once. */
-export function ReadBadge({ count }: { count: number }) {
-  if (count < 2) return null;
-  return <span className="read-badge">{fmt(strings.shelf.readCount, { count })}</span>;
+/**
+ * The read state as badges: ✓ (×N) once read, ⏳ while a read waits for a grown-up's check. In a
+ * List row, on a cover in the Covers view, and in the book focus view.
+ */
+export function ReadState({ count, waiting }: { count: number; waiting: boolean }) {
+  const t = strings.shelf;
+  return (
+    <>
+      {count > 0 && (
+        <span className="read-state" role="img" aria-label={count > 1 ? fmt(t.readCount, { count }) : t.readStateLabel}>
+          {t.readTick}
+          {count > 1 && ` ${fmt(t.readTimes, { count })}`}
+        </span>
+      )}
+      {waiting && (
+        <span className="read-state read-state--waiting" role="img" aria-label={strings.reads.waiting}>
+          ⏳
+        </span>
+      )}
+    </>
+  );
 }

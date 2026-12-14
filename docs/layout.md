@@ -57,18 +57,65 @@ A layout value a screen needs and doesn't find here goes into `src/theme.css` fi
   Back, the icon and title, and "Find a book" filling the rest; the whole row sticks to the top while the books
   scroll (the search bar's own sticking is off inside it), so a search in progress and its ✕ stay in view.
   Row 2, `.books-tools`: the filters on the left (All / Read / Not read; Library Books' Mine / My house, then its
-  Scan a book and Scan to return buttons), Grid / List at the right end. It wraps where the width runs out:
-  Library Books is one row at 1280 wide and two at 960 (the buttons beside Mine / My house, Grid / List under
+  Scan a book and Scan to return buttons), Covers / List (Grid / List before 1.39.0) at the right end. It wraps where the width runs out:
+  Library Books is one row at 1280 wide and two at 960 (the buttons beside Mine / My house, Covers / List under
   them, on the right).
 - **Narrower than 40rem** both rows are `display: contents`, so everything stacks in the page's column as
   before and the search bar sticks on its own; the page's gap is `--space-4` there (was `--space-5`). The
-  stacked order follows the DOM: the filters now come before Grid / List.
+  stacked order follows the DOM: the filters now come before Covers / List.
 - Every control stays visible and at least 56 px tall (Library Books' scan buttons stay 72 px,
   `--tap-target-lg`).
 - Measured on the tablet emulator with 155 home books (first book row y / books fully on the first screen,
   Grid): My Bookshelf 419 / 0 → 152 / 7 at 1280×620, 419 / 0 → 152 / 5 at 960×600 and 960×560, 419 / 4 →
   152 / 8 at 800×1100. Library Books' cards (three stacked 56 px buttons, 535–543 px tall) are taller than a
-  landscape tablet's room under the header, so its Grid still shows none fully; its List shows 3–4 (was 0–1).
+  landscape tablet's room under the header, so its Grid still showed none fully; its List shows 3–4 (was 0–1).
+  Since 1.39.0 the cards are covers only (see the next section).
+
+## Covers / List and the book focus view (1.39.0)
+
+**The view choice** (`src/books/bookView.ts`, the toggle `BookViewToggle.tsx`): My Bookshelf and Library Books
+show **Covers** (the default) or **List**, per screen and per reader on this device. The type is
+`'covers' | 'spines' | 'list'`; only Covers and List can be picked (`BOOK_VIEWS`): Spines is a later prototype and
+a stored `spines` reads as the default. A value stored before 1.39.0 still works: `grid` reads as Covers (it was
+the default, so it was never actually written) and `list` stays List. The default is never stored. The
+grown-up screens keep their Grid / List (`src/lib/viewChoice.ts`, `grownups/views.ts`) on the same generic
+`readStoredView` / `useStoredView`.
+
+**Covers** (`CoverCard.tsx`): each book is its whole cover and nothing else to press, one button that opens the
+book's focus view. On the cover: its read state (`ReadState`: ✓, ✓ ×N, ⏳ while a read waits for a grown-up)
+and, in Library Books' My house, the borrower's avatar; under it a library book's due chip. Its spoken name is
+the title, the read state and the borrower. A collection still opens its set sheet; **List is unchanged**, with
+every button in the row.
+
+**The book focus view** (`src/ui/BookFocus.tsx`, beside `Sheet.tsx`; pure parts in `src/books/bookFocus.ts`):
+
+- A modal dialog over the whole screen (`showModal`: focus stays inside, the page under it is inert). The card
+  rises from below the screen (`book-focus-rise`, a `from`-only keyframe, so the resting style is the finished
+  one) and appears at once with reduced motion. It is labelled by its title, which shows whole (wrapping
+  anywhere, never cut); its text scrolls in the rare case it can't fit.
+- **Upright**: the cover on top, at most `--focus-cover-width` wide and clear of the ✕, shrinking to leave room,
+  then the title, author, chips and buttons, in a card at most `--focus-card-width` wide. **In
+  `LANDSCAPE_BAND`**: the cover is the card's full height on the left, the details column
+  (`--focus-info-width`, narrower in `PHONE_LANDSCAPE_BAND`) beside it.
+- **Buttons**: My Bookshelf has the read button; Library Books has the read button, then Renewed and Returned
+  on the reader's own current loans. Every button is a 56 px kid target. The read button is `ReadButton` with the
+  same `useReadAction` (so "⏳ Waiting for a grown-up" shows here too); its read sheet opens as a second dialog
+  over the view. Returned closes the view first, so the toast with Undo shows on the page.
+- **Chips**: the read state, a library book's due chip (`DueChip`) and, in My house, the borrower.
+- **Closing**: the ✕ (56 px), a tap outside the card, Escape, the browser's Back, or a swipe down on the card
+  (past `FOCUS_SWIPE_DISTANCE` or a third of the card, or a flick, as the Bookstack's sheet; otherwise it
+  settles back). Focus goes back to the cover that opened it.
+- **Back** closes only the topmost dialog: the view keeps a history entry while open (like the Bookstack's
+  book sheet); when Back leaves it while a dialog opened over the view (the read sheet) is on top, that dialog
+  gets a `cancel` (as for Escape) and the view's entry is put back (`focusBackStep`).
+- **Presses** are ignored for 300 ms after it opens (`pressGuard.ts`), so a quick second tap on the cover can't
+  land on "I read this!", which upright sits where the cover was.
+- **A sharper cover**: the grid's Open Library `-M` cover (cached) shows at once and the `-L` copy fades in over
+  it once loaded (`--duration-crossfade`; `largerCoverUrl`); a photo cover is already full size.
+- Measured on the tablet emulator (Chrome 103), a library book with three 56 px buttons (card / details
+  column): 728×588 / 288 wide at 1280×620, 688×528 at 960×560, 521×358 / 256 at 844×390, 480×792 at 800×1100
+  and 600×960, 358×716 at 390×760; all on screen. A cover is up to 360×540 at 1280×620. Library Books' cards,
+  covers only now, are about 300 px tall: 5 fully on the first screen at 1280×620 and 960×560 (was 0).
 
 ## The hub (1.37.0)
 

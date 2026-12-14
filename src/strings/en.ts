@@ -317,9 +317,10 @@ export const en = {
     readStateLabel: 'Read',
   },
 
-  /** My Bookshelf and Library Books: big covers in a grid, or a list of rows. */
+  /** My Bookshelf and Library Books: big covers (Covers), or a list of rows; the grown-up screens: Grid / List. */
   bookView: {
     label: 'Show books as',
+    covers: 'Covers',
     grid: 'Grid',
     list: 'List',
   },

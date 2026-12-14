@@ -15,6 +15,13 @@ interface BookCoverProps {
   /** Picks the placeholder colour (default: the title). The kids' grid and list use the ISBN. */
   seed?: string;
   fit?: CoverFit;
+  /**
+   * "whole" only: a sharper copy of the same cover (bookFocus.largerCoverUrl), faded in over it
+   * once loaded (--duration-crossfade), while `coverUrl` (cached from the grid) shows at once.
+   */
+  largeUrl?: string | null;
+  /** Load at once rather than when near the screen (the book focus view). */
+  eager?: boolean;
 }
 
 // Placeholder colours rotate through --cover-placeholder-* tokens by seed.
@@ -29,8 +36,10 @@ function placeholderIndex(seed: string): number {
 }
 
 /** Cover image, or a friendly coloured placeholder with the title when there's no cover or it fails to load. */
-export function BookCover({ title, coverUrl, seed, fit = 'frame' }: BookCoverProps) {
+export function BookCover({ title, coverUrl, seed, fit = 'frame', largeUrl = null, eager = false }: BookCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  // The sharper copy, once it has loaded (and when it fails, never shown).
+  const [largeShown, setLargeShown] = useState<string | null>(null);
   // Wider than the area (by its own shape, once loaded): it fits the width instead of the height.
   const [wideUrl, setWideUrl] = useState<string | null>(null);
   const tone = `cover--tone-${placeholderIndex(seed ?? title)}`;
@@ -59,7 +68,7 @@ export function BookCover({ title, coverUrl, seed, fit = 'frame' }: BookCoverPro
       className={className}
       src={coverUrl}
       alt={fmt(strings.common.coverAlt, { title })}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       referrerPolicy="no-referrer"
       onLoad={
@@ -74,7 +83,25 @@ export function BookCover({ title, coverUrl, seed, fit = 'frame' }: BookCoverPro
     />
   );
 
-  if (fit === 'whole') return <div className="cover-whole">{img(`cover-whole__img${wideUrl === coverUrl ? ' cover-whole__img--wide' : ''}`)}</div>;
+  if (fit === 'whole') {
+    const shape = `cover-whole__img${wideUrl === coverUrl ? ' cover-whole__img--wide' : ''}`;
+    return (
+      <div className="cover-whole">
+        {img(shape)}
+        {largeUrl && (
+          <img
+            className={`${shape} cover-whole__img--large${largeShown === largeUrl ? ' cover-whole__img--shown' : ''}`}
+            src={largeUrl}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onLoad={() => setLargeShown(largeUrl)}
+          />
+        )}
+      </div>
+    );
+  }
   if (fit === 'row') return img('cover-row');
   return img('cover');
 }

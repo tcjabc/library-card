@@ -363,6 +363,8 @@
   --line-height: 1.45;
   /* Short labels that may take two lines inside a tap target (the Bookstack's "All stacks"), and Segmented choices. */
   --line-height-tight: 1.1;
+  /* A big title over several lines (the book focus view's). */
+  --line-height-title: 1.25;
 
   /* Spacing (4px scale) */
   --space-1: 0.25rem;
@@ -440,6 +442,12 @@
   --summary-cover: 7rem;
   --cover-min: 6.5rem;
   --cover-aspect: 2 / 3;
+  /* The book focus view (BookFocus, docs/layout.md): a tapped cover rises into a card. Upright, the
+     card is this wide at most with the cover on top at most this wide (it shrinks to fit the height);
+     in the landscape bands the cover is the card's height and the details column beside it is this wide. */
+  --focus-card-width: 30rem;
+  --focus-cover-width: 17rem;
+  --focus-info-width: 18rem;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
@@ -594,6 +602,7 @@
   :root {
     --scanner-max-height: 50vh;
     --hub-tile-height: 8.5rem;
+    --focus-info-width: 16rem;
   }
 
   @supports (height: 1svh) {

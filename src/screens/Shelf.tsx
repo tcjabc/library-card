@@ -1,7 +1,9 @@
 import { useCallback, useState, type MouseEvent } from 'react';
 import { BookList, BookRow } from '../books/BookList';
 import { useBookView } from '../books/bookView';
-import { ReadBadge, ReadButton } from '../books/ReadButton';
+import { BookViewToggle } from '../books/BookViewToggle';
+import { CoverCard } from '../books/CoverCard';
+import { ReadButton, ReadState } from '../books/ReadButton';
 import { filterShelf, type ShelfFilter } from '../books/shelfFilter';
 import { useReadAction } from '../books/useReadAction';
 import { SetCard, SetRow, SetSheet } from '../collections/KidsSet';
@@ -10,18 +12,18 @@ import { groupShelf, setSearchables, type ShelfItem } from '../collections/shelf
 import { useDataQuery, type Book, type DataStore, type HomeItem, type ReadSummary, type Reader } from '../data';
 import { isSearching } from '../lib/search';
 import { fmt, strings } from '../strings';
-import { BookCover } from '../ui/BookCover';
+import { BookFocus } from '../ui/BookFocus';
 import { NoSearchMatch, SearchBar } from '../ui/SearchBar';
 import { useReaderSearch } from '../ui/useReaderSearch';
-import { ViewToggle } from '../ui/ViewToggle';
 import { BackToHub } from './BackToHub';
 
 /**
- * #/shelf — the household's Home books, as a Grid of whole covers (the default) or a List, with
- * "Find a book" and the All / Read / Not read filters. A collection (box set or series) shows as
- * one card that opens its books, each with its own read button. Each tap of "I read this!" /
- * "Read again!" adds one read event for the active reader, with an Undo toast. There is
- * deliberately no way to clear all reads here.
+ * #/shelf — the household's Home books, as Covers (the default: whole covers; a tap opens the
+ * book's focus view, with its read button) or a List (rows, the read button inline), with "Find a
+ * book" and the All / Read / Not read filters. A collection (box set or series) shows as one card
+ * that opens its books, each with its own read button. Each tap of "I read this!" / "Read again!"
+ * adds one read event for the active reader, with an Undo toast. There is deliberately no way to
+ * clear all reads here.
  */
 
 interface ShelfEntry {
@@ -56,6 +58,8 @@ export function Shelf({ reader }: { reader: Reader }) {
   const [search, setSearch] = useReaderSearch(reader.id);
   const [view, setView] = useBookView('shelf', reader.id);
   const [openSet, setOpenSet] = useState<string | null>(null);
+  /** The home item whose focus view is open, and the cover that opened it. */
+  const [focus, setFocus] = useState<{ id: string; from: HTMLElement } | null>(null);
 
   const query = useCallback((s: DataStore) => loadShelf(s, reader), [reader]);
   const { data, store, loading } = useDataQuery(query, SHELF_TABLES);
@@ -84,6 +88,8 @@ export function Shelf({ reader }: { reader: Reader }) {
   const countOf = (isbn: string) => data?.summaries.get(isbn)?.count ?? 0;
   const onRead = (isbn: string, title: string, click: MouseEvent<HTMLElement>) => read(isbn, title, countOf(isbn) > 0, click);
   const opened = data?.collections.find((v) => v.collection.id === openSet);
+  // Found in every book, not just those showing: a read can take it out of "Not read".
+  const focused = focus ? all.find((e) => e.item.id === focus.id) : undefined;
 
   const setProps = (it: Extract<ShelfItem<ShelfEntry>, { kind: 'set' }>) => ({
     collection: it.view.collection,
@@ -127,7 +133,7 @@ export function Shelf({ reader }: { reader: Reader }) {
                 </button>
               ))}
             </div>
-            <ViewToggle view={view} onChange={setView} />
+            <BookViewToggle view={view} onChange={setView} />
           </div>
 
           {visible.length === 0 ? (
@@ -167,22 +173,15 @@ export function Shelf({ reader }: { reader: Reader }) {
                 const title = titleOf(entry);
                 const count = countOf(entry.item.isbn);
                 return (
-                  <li key={it.key} className={`shelf-book${count ? ' shelf-book--read' : ''}`}>
-                    <div className="shelf-book__cover">
-                      <BookCover title={title} coverUrl={entry.book?.cover_url ?? null} seed={entry.item.isbn} fit="whole" />
-                      <ReadBadge count={count} />
-                    </div>
-                    <p className="shelf-book__title" title={title}>
-                      {title}
-                    </p>
-                    <ReadButton
-                      title={title}
-                      count={count}
-                      disabled={pending.has(entry.item.isbn)}
-                      waiting={waiting.has(entry.item.isbn)}
-                      onRead={(e) => onRead(entry.item.isbn, title, e)}
-                    />
-                  </li>
+                  <CoverCard
+                    key={it.key}
+                    isbn={entry.item.isbn}
+                    title={title}
+                    coverUrl={entry.book?.cover_url ?? null}
+                    count={count}
+                    waiting={waiting.has(entry.item.isbn)}
+                    onOpen={(from) => setFocus({ id: entry.item.id, from })}
+                  />
                 );
               })}
             </ul>
@@ -201,6 +200,26 @@ export function Shelf({ reader }: { reader: Reader }) {
           onClose={() => setOpenSet(null)}
         />
       )}
+      {focused && (
+        <BookFocus
+          title={titleOf(focused)}
+          authors={focused.book?.authors ?? []}
+          coverUrl={focused.book?.cover_url ?? null}
+          seed={focused.item.isbn}
+          chips={<ReadState count={countOf(focused.item.isbn)} waiting={waiting.has(focused.item.isbn)} />}
+          returnFocus={focus?.from}
+          onClose={() => setFocus(null)}
+        >
+          <ReadButton
+            title={titleOf(focused)}
+            count={countOf(focused.item.isbn)}
+            disabled={pending.has(focused.item.isbn)}
+            waiting={waiting.has(focused.item.isbn)}
+            onRead={(e) => onRead(focused.item.isbn, titleOf(focused), e)}
+          />
+        </BookFocus>
+      )}
+      {/* After the focus view and the set sheet: a read's sheet opens over them. */}
       {sheet}
     </main>
   );
