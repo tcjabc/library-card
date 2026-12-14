@@ -7,7 +7,7 @@ interface SearchBarProps {
 }
 
 /** The books (or "No books match") after the bar on the same screen. */
-const RESULTS = '.shelf-grid, .book-list, .empty-state, .returned-books';
+const RESULTS = '.cover-shelf, .book-list, .empty-state, .returned-books';
 
 /**
  * The kids' "Find a book" bar: a big field that filters as you type (no submit button), with a

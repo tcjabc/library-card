@@ -3,6 +3,7 @@ import { BookList } from '../../books/BookList';
 import { useBookView } from '../../books/bookView';
 import { BookViewToggle } from '../../books/BookViewToggle';
 import { ReadButton, ReadState } from '../../books/ReadButton';
+import { CoverShelf, type ShelfPlace } from '../../books/shelf/CoverShelf';
 import { useReadAction } from '../../books/useReadAction';
 import { useDataQuery, type Book, type DataStore, type Loan, type Reader } from '../../data';
 import { DueChip } from '../../library/DueChip';
@@ -24,8 +25,8 @@ import { ReturnSheet } from './ReturnSheet';
 /**
  * #/library — library books (public-library loans; Home Library books are on the Shelf), for the
  * active reader ("Mine") or the whole house ("My house"): what's out (soonest due first),
- * borrowing and returning by scan, and the books given back, as Covers (a tap opens the book's
- * focus view with its buttons) or a List (the buttons inline). Any book's "I read this!" records
+ * borrowing and returning by scan, and the books given back, as Covers (on shelves, CoverShelf;
+ * a tap opens the book's focus view with its buttons) or a List (the buttons inline). Any book's "I read this!" records
  * the read for the active reader; Renewed / Returned only show on their own loans. "Find a book"
  * narrows both lists (what's out and the returned books) within Mine or My house.
  */
@@ -106,11 +107,12 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   const anyLoans = inView.active.length + inView.returned.length > 0;
   const house = view === 'house';
   const countOf = (loan: Loan) => data?.readCounts.get(loan.isbn) ?? 0;
+  const coverOf = (loan: Loan) => data?.books.get(loan.isbn)?.cover_url ?? null;
   const borrowerOf = (loan: Loan) => (house ? (data?.readers.get(loan.reader_id) ?? null) : null);
   /** Renewed / Returned only on the reader's own loans that are still out. */
   const loanButtons = (loan: Loan) => (loan.reader_id === reader.id && loan.returned_at === null ? { onRenew: () => renew(loan), onReturn: () => giveBack(loan) } : {});
-  /** One card (a tap opens its focus view) or List row (its buttons inline); the borrower's avatar in My house. */
-  const card = (loan: Loan, list: boolean) => {
+  /** One card on the shelf (a tap opens its focus view) or, with no place, a List row (its buttons inline); the borrower's avatar in My house. */
+  const card = (loan: Loan, place: ShelfPlace | null) => {
     const shared = {
       loan,
       book: data?.books.get(loan.isbn) ?? null,
@@ -119,15 +121,7 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
       today,
       borrower: borrowerOf(loan),
     };
-    if (!list) {
-      return (
-        <LoanCard
-          key={loan.id}
-          {...shared}
-          onOpen={(from) => setFocus({ id: loan.id, from })}
-        />
-      );
-    }
+    if (place) return <LoanCard {...shared} place={place} onOpen={(from) => setFocus({ id: loan.id, from })} />;
     const own = loan.reader_id === reader.id;
     return (
       <LoanRow
@@ -190,14 +184,14 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
           <p className="kid-lead">{house ? t.emptyHouse : t.empty}</p>
         </div>
       ) : (
-        <Loans loans={active} list={bookView === 'list'} label={house ? t.activeLabelHouse : t.activeLabel} show={card} />
+        <Loans loans={active} list={bookView === 'list'} label={house ? t.activeLabelHouse : t.activeLabel} show={card} coverOf={coverOf} />
       )}
 
       {returned.length > 0 && (
         // Opened while searching, so the matches show.
         <details className="returned-books" open={searching || undefined}>
           <summary className="returned-books__summary">{fmt(t.returnedHeading, { count: returned.length })}</summary>
-          <Loans loans={returned} list={bookView === 'list'} show={card} />
+          <Loans loans={returned} list={bookView === 'list'} show={card} coverOf={coverOf} />
         </details>
       )}
 
@@ -250,22 +244,20 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   );
 }
 
-/** Loans as the Covers grid, or as List rows. */
+/** Loans on the cover shelf, or as List rows. */
 function Loans({
   loans,
   list,
   label,
   show,
+  coverOf,
 }: {
   loans: Loan[];
   list: boolean;
   label?: string;
-  show: (loan: Loan, list: boolean) => ReactNode;
+  show: (loan: Loan, place: ShelfPlace | null) => ReactNode;
+  coverOf: (loan: Loan) => string | null;
 }) {
-  if (list) return <BookList items={loans} keyOf={(loan) => loan.id} renderRow={(loan) => show(loan, true)} label={label} />;
-  return (
-    <ul className="shelf-grid" aria-label={label}>
-      {loans.map((loan) => show(loan, false))}
-    </ul>
-  );
+  if (list) return <BookList items={loans} keyOf={(loan) => loan.id} renderRow={(loan) => show(loan, null)} label={label} />;
+  return <CoverShelf items={loans} keyOf={(loan) => loan.id} coverOf={coverOf} renderItem={show} label={label} />;
 }

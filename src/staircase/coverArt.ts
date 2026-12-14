@@ -1,7 +1,5 @@
 import {
   COLOUR_SAMPLE_PX,
-  COLOURS_KEY,
-  SHAPES_KEY,
   afterFailure,
   bitmapSize,
   coverKey,
@@ -11,23 +9,21 @@ import {
   isGoogleCover,
   isPhotoUrl,
   mayTry,
-  parseColours,
-  parseShapes,
   pixelSource,
   rememberColour,
   rememberShape,
-  serialiseColours,
-  serialiseShapes,
   spineColours,
   type Attempts,
   type BookColours,
   type CoverSourceKind,
-  type StoredColours,
-  type StoredShapes,
 } from './coverColour';
 import { coverAspect } from './bookShapes';
+import { saveColoursSoon, saveShapesSoon, storedColours, storedShapes } from './coverCache';
 import { evictions, fadeProgress, fadeStart, sliceHasRoom, worthKeeping } from './coverPlan';
 import { drawGuarded, markTainted, readPixels } from './pixelGuard';
+
+// The caches moved to coverCache.ts (the cover shelf looks them up too); callers still find this here.
+export { forgetCoverColours } from './coverCache';
 
 /**
  * Loads the Family Staircase's real covers, away from the draw loop (CanvasStack asks for the
@@ -63,8 +59,6 @@ const MEASURES_PER_SLICE = 2;
 const TINTS_PER_SLICE = 40;
 /** Without requestIdleCallback (Safari): a slice just after a frame, of at most this long (ms). */
 const FALLBACK_SLICE_MS = 6;
-/** The colour cache is written this long after the last new colour (ms). */
-const SAVE_AFTER_MS = 1000;
 /** A cover waiting to be tried again is looked at this long after its wait ends (ms). */
 const WAKE_SLACK_MS = 50;
 
@@ -110,67 +104,6 @@ export interface CoverState {
   colour: 'yes' | 'none' | 'no';
   /** This device's shape cache has its shape. */
   shape: boolean;
-}
-
-// The device's colour cache, read once per page and shared by every pile.
-let stored: StoredColours | null = null;
-let saveTimer = 0;
-
-function colours(): StoredColours {
-  if (!stored) {
-    let text: string | null;
-    try {
-      text = window.localStorage.getItem(COLOURS_KEY);
-    } catch {
-      text = null;
-    }
-    stored = parseColours(text);
-  }
-  return stored;
-}
-
-function saveSoon(): void {
-  window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    try {
-      if (stored) window.localStorage.setItem(COLOURS_KEY, serialiseColours(stored));
-    } catch {
-      // No room or no storage: the colours are kept for this visit only.
-    }
-  }, SAVE_AFTER_MS);
-}
-
-let storedShapes: StoredShapes | null = null;
-let shapesTimer = 0;
-
-function shapes(): StoredShapes {
-  if (!storedShapes) {
-    let text: string | null;
-    try {
-      text = window.localStorage.getItem(SHAPES_KEY);
-    } catch {
-      text = null;
-    }
-    storedShapes = parseShapes(text);
-  }
-  return storedShapes;
-}
-
-function saveShapesSoon(): void {
-  window.clearTimeout(shapesTimer);
-  shapesTimer = window.setTimeout(() => {
-    try {
-      if (storedShapes) window.localStorage.setItem(SHAPES_KEY, serialiseShapes(storedShapes));
-    } catch {
-      // No room or no storage: the shapes are kept for this visit only.
-    }
-  }, SAVE_AFTER_MS);
-}
-
-/** Forget this page's copies (tests, or after "Reset this device" cleared the stored ones). */
-export function forgetCoverColours(): void {
-  stored = null;
-  storedShapes = null;
 }
 
 /**
@@ -346,7 +279,7 @@ export class CoverArt {
   aspect(url: string | null): number | null {
     if (!url) return null;
     const key = this.keyOf(url);
-    return key ? (shapes().get(key) ?? null) : null;
+    return key ? (storedShapes().get(key) ?? null) : null;
   }
 
   /** The spine colours for a cover, if known (a lookup, or a little arithmetic once). */
@@ -356,7 +289,7 @@ export class CoverArt {
     if (!key) return null;
     let tint = this.tints.get(key);
     if (tint === undefined) {
-      const raw = colours().get(key);
+      const raw = storedColours().get(key);
       if (raw === undefined) return null;
       tint = raw ? spineColours(raw, this.ink) : null;
       this.tints.set(key, tint);
@@ -398,9 +331,9 @@ export class CoverArt {
   /** A cover's state on this device now (developer tools' Cover diagnostics; a few lookups). */
   describe(url: string, isbn: string): CoverState {
     const key = this.keyOf(url);
-    const raw = key ? colours().get(key) : undefined;
+    const raw = key ? storedColours().get(key) : undefined;
     const colour = raw === undefined ? 'no' : raw ? 'yes' : 'none';
-    const shape = !!key && shapes().has(key);
+    const shape = !!key && storedShapes().has(key);
     const corsFailed = this.openLibraryFailed(url);
     const source = coverSource(url, isbn, corsFailed).kind;
     const google = source === 'google';
@@ -489,7 +422,7 @@ export class CoverArt {
    */
   private job(w: CoverWish, key: string | null | undefined): Job {
     const now = Date.now();
-    const known = key ? colours().has(key) : false;
+    const known = key ? storedColours().has(key) : false;
     const picture = this.wantsPicture(w.url);
     const source = coverSource(w.url, w.isbn, this.openLibraryFailed(w.url));
     if (source.kind === 'none') return null;
@@ -503,7 +436,7 @@ export class CoverArt {
 
   private needsShape(w: CoverWish, key: string | null | undefined): boolean {
     if (!this.wantShapes || !mayTry(this.shapeAttempts.get(w.url), Date.now())) return false;
-    return !(key && shapes().has(key));
+    return !(key && storedShapes().has(key));
   }
 
   private needs(w: CoverWish): boolean {
@@ -546,7 +479,7 @@ export class CoverArt {
       this.shapeAttempts.set(url, afterFailure(undefined, Date.now(), true));
       return;
     }
-    rememberShape(shapes(), key, aspect);
+    rememberShape(storedShapes(), key, aspect);
     saveShapesSoon();
     this.startFade(url, 'shape');
     this.note(url);
@@ -566,7 +499,7 @@ export class CoverArt {
       for (let n = 0; this.tintCursor < this.queue.length && sliceHasRoom(n, TINTS_PER_SLICE, timeRemaining()); this.tintCursor++) {
         const url = this.queue[this.tintCursor].url;
         const key = this.keyOf(url);
-        if (key && !this.tints.has(key) && colours().has(key)) {
+        if (key && !this.tints.has(key) && storedColours().has(key)) {
           this.colour(url);
           n++;
         }
@@ -618,7 +551,7 @@ export class CoverArt {
         if (key === undefined) {
           key = `photo:${await sha256(blob)}`;
           this.keys.set(w.url, key);
-          if (colours().has(key)) {
+          if (storedColours().has(key)) {
             this.startFade(w.url, 'colour');
             this.note(w.url);
           }
@@ -652,8 +585,8 @@ export class CoverArt {
         const source = pixelSource(w.url, w.isbn);
         if (!source) {
           // Nowhere to read it from: the book keeps its own colour.
-          rememberColour(colours(), key, null);
-          saveSoon();
+          rememberColour(storedColours(), key, null);
+          saveColoursSoon();
           this.failures.set(w.url, 'no source');
           this.attempts.set(w.url, afterFailure(undefined, Date.now(), true));
           return;
@@ -699,7 +632,7 @@ export class CoverArt {
   /** In an idle slice: draw an arrived cover small, read its colour if it's new (never a tainted one), keep the picture if it's still wanted. */
   private measure({ wish: w, key, decoded }: Measure): void {
     try {
-      const wantColour = !decoded.tainted && !colours().has(key);
+      const wantColour = !decoded.tainted && !storedColours().has(key);
       // The latest ask decides (it may want the picture of a cover first loaded for its colour only).
       const wantPicture = this.wantsPicture(w.url);
       if (!wantColour && !wantPicture) return;
@@ -718,9 +651,9 @@ export class CoverArt {
         if (ctx) {
           drawGuarded(ctx, small, 0, 0, COLOUR_SAMPLE_PX, COLOUR_SAMPLE_PX);
           const colour = dominantColour(readPixels(ctx, 0, 0, COLOUR_SAMPLE_PX, COLOUR_SAMPLE_PX));
-          rememberColour(colours(), key, colour);
+          rememberColour(storedColours(), key, colour);
           this.tints.delete(key);
-          saveSoon();
+          saveColoursSoon();
           if (colour) this.startFade(w.url, 'colour');
         }
       }

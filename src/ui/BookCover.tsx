@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fmt, strings } from '../strings';
+import { placeholderIndex } from './coverTone';
 
 /**
  * - "frame": the cover fills a 2:3 frame, cropped to fit (grown-up screens, journeys, sheets).
@@ -24,16 +25,8 @@ interface BookCoverProps {
   eager?: boolean;
 }
 
-// Placeholder colours rotate through --cover-placeholder-* tokens by seed.
-const PLACEHOLDER_COLOURS = 4;
 /** The cover area's shape (width / height), as --cover-aspect. */
 const AREA_RATIO = 2 / 3;
-
-function placeholderIndex(seed: string): number {
-  let hash = 0;
-  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return (Math.abs(hash) % PLACEHOLDER_COLOURS) + 1;
-}
 
 /** Cover image, or a friendly coloured placeholder with the title when there's no cover or it fails to load. */
 export function BookCover({ title, coverUrl, seed, fit = 'frame', largeUrl = null, eager = false }: BookCoverProps) {

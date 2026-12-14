@@ -944,27 +944,12 @@ img {
   color: var(--color-on-chip-active);
 }
 
-/* Bookshelf */
-.shelf-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
-  gap: var(--space-5) var(--space-4);
-}
-
-.shelf-book {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
+/* A cover's box with things on it (a grown-up tile's). */
 .shelf-book__cover {
   position: relative;
 }
 
-/* Who borrowed a library book (Library Books, "My house"): an avatar on the cover. */
+/* Who borrowed a library book (Library Books, "My house"): an avatar on the cover's top left. */
 .loan-card__borrower {
   position: absolute;
   left: var(--space-2);
@@ -1033,29 +1018,6 @@ img {
   font-size: var(--text-lg);
 }
 
-.cover-card__state {
-  position: absolute;
-  right: var(--space-2);
-  bottom: var(--space-2);
-  display: flex;
-  gap: var(--space-1);
-}
-
-.cover-card__state .read-state {
-  box-shadow: var(--shadow-card);
-}
-
-/* Always two lines high (an ellipsis after two), so the read buttons line up along each row. */
-.shelf-book__title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  line-height: 1.25;
-  height: calc(2em * 1.25);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
 .read-toggle {
   width: 100%;
@@ -1221,37 +1183,7 @@ img {
   }
 }
 
-/* Collections (box sets and series) on My Bookshelf: one card, opened into its books. */
-.set-card__open {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* A book in the Covers view (CoverCard.tsx): the whole cover is one button that opens its focus view. */
-.cover-card__open {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-/* The cover's box inside a button (a book or set card, a grown-up tile) takes the button's full width. */
-.cover-card__open .shelf-book__cover,
-.set-card__open .shelf-book__cover,
+/* The cover's box inside a grown-up tile's button takes the button's full width. */
 .gu-tile__open .shelf-book__cover {
   display: block;
   width: 100%;
@@ -1552,6 +1484,219 @@ img {
 
 .note-editor__count {
   text-align: right;
+}
+
+/* Cover shelf (CoverShelf.tsx, docs/layout.md) ----------------------------- */
+
+/*
+ * The Covers view of My Bookshelf and Library Books: rows of covers, each standing on a plank.
+ * Every size is a token (theme.css): upright, --shelf-columns across; in the landscape bands the
+ * covers are --shelf-cover-height tall and as many fit as the width allows. The hidden probe
+ * hands those sizes to CoverShelf, which works out the columns and each cover's box (its own
+ * shape, on the bottom of its cell). Rows are all one height, so only those near the screen are
+ * on the page (the shelf's top and bottom padding stands in for the rest).
+ */
+.cover-shelf {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shelf-row-gap);
+  /* Room for the planks, a little wider than their rows. */
+  padding-inline: var(--shelf-board-overhang);
+}
+
+.cover-shelf__probe {
+  position: absolute;
+  top: 0;
+  left: var(--shelf-board-overhang);
+  right: var(--shelf-board-overhang);
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--shelf-gap);
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* A cell's least width, and the covers' height: upright, --shelf-columns cells across at the cover area's shape. */
+.cover-shelf__probe-cell {
+  flex: none;
+  width: calc((100% - (var(--shelf-columns) - 1) * var(--shelf-gap)) / var(--shelf-columns));
+  aspect-ratio: var(--cover-aspect);
+}
+
+.cover-shelf__probe-step {
+  flex: none;
+  width: var(--shelf-set-step);
+  height: 0;
+}
+
+.cover-shelf__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--shelf-cols, var(--shelf-columns)), minmax(0, 1fr));
+  column-gap: var(--shelf-gap);
+  padding-bottom: var(--shelf-board-height);
+}
+
+/* The plank: a little wider than its row, floating like a wall shelf, a soft shadow under it and a faint highlight on top. */
+.cover-shelf__row::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--shelf-board-overhang));
+  right: calc(-1 * var(--shelf-board-overhang));
+  bottom: 0;
+  height: var(--shelf-board-height);
+  border-radius: var(--shelf-board-radius);
+  background: linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom));
+  box-shadow: inset 0 var(--border-thin) 0 var(--shelf-board-highlight), var(--shelf-board-shadow);
+}
+
+/* One book's place: as tall as the row's covers (CoverShelf sets --shelf-row-cover), the cover on its bottom, centred. */
+.cover-shelf__cell {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  height: var(--shelf-row-cover);
+}
+
+/* A book (or set) on the shelf: the cover is the button (CoverCard, ShelfSet). */
+.cover-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shelf-cover-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The cover's box (ShelfCover.tsx): its own colour (or a placeholder tone) until the picture fades in over it. */
+.shelf-cover {
+  position: relative;
+  display: block;
+  border-radius: var(--shelf-cover-radius);
+  background-color: var(--cover-placeholder-1);
+  box-shadow: var(--shelf-cover-shadow);
+}
+
+.shelf-cover--tone-2 {
+  background-color: var(--cover-placeholder-2);
+}
+
+.shelf-cover--tone-3 {
+  background-color: var(--cover-placeholder-3);
+}
+
+.shelf-cover--tone-4 {
+  background-color: var(--cover-placeholder-4);
+}
+
+.shelf-cover__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--duration-crossfade) ease-out;
+}
+
+.shelf-cover__img--shown {
+  opacity: 1;
+}
+
+/* Already loaded when its row arrived: no fade. */
+.shelf-cover__img--instant {
+  transition: none;
+}
+
+/* No picture: the title on the coloured card. */
+.shelf-cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  overflow: hidden;
+  color: var(--color-on-cover-placeholder);
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+/* On the cover: the read state top right (a loan's borrower top left, loan-card__borrower). */
+.cover-card__state {
+  position: absolute;
+  right: var(--space-2);
+  top: var(--space-2);
+  display: flex;
+}
+
+.cover-card__state .read-state {
+  box-shadow: var(--shadow-card);
+}
+
+/* Along the cover's bottom, centred: a loan's due chip, a set's progress. */
+.cover-card__below {
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  bottom: var(--space-2);
+  display: flex;
+  justify-content: center;
+}
+
+.cover-card__below .due-chip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: var(--shadow-card);
+}
+
+/* A set stands like a box set: the books behind its cover step up and to the right. */
+.shelf-set {
+  margin-inline-end: calc(2 * var(--shelf-set-step));
+}
+
+.shelf-set__box {
+  box-shadow:
+    var(--shelf-set-step) calc(-1 * var(--shelf-set-step)) 0 0 var(--shelf-set-edge-1),
+    calc(2 * var(--shelf-set-step)) calc(-2 * var(--shelf-set-step)) 0 0 var(--shelf-set-edge-2),
+    var(--shelf-cover-shadow);
+}
+
+.shelf-set__progress {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-card);
+}
+
+.shelf-set__progress--trophy {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* In the landscape bands the covers are a set height (--shelf-cover-height); as many fit across as the width allows. */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .cover-shelf__probe-cell {
+    width: auto;
+    height: var(--shelf-cover-height);
+  }
 }
 
 /* Sheet ------------------------------------------------------------------- */
@@ -1920,8 +2065,7 @@ img {
   gap: var(--space-1);
 }
 
-.loan-card--returned .cover,
-.loan-card--returned .cover-whole,
+.loan-card--returned .shelf-cover,
 .book-row--returned .book-row__cover {
   opacity: 0.85;
 }
@@ -2204,7 +2348,8 @@ img {
   .btn,
   .book-focus__card,
   .book-focus__card--settling,
-  .cover-whole__img--large {
+  .cover-whole__img--large,
+  .shelf-cover__img {
     animation: none;
     transition: none;
   }

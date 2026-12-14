@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { BookRow } from '../../books/BookList';
 import { CoverCard } from '../../books/CoverCard';
+import type { ShelfPlace } from '../../books/shelf/CoverShelf';
 import type { Book, Loan, Reader } from '../../data';
 import { DueChip } from '../../library/DueChip';
 import { fmt, strings } from '../../strings';
@@ -15,11 +16,13 @@ interface LoanCardProps {
   today: string;
   /** Shown as an avatar on the cover ("My house"). */
   borrower?: Reader | null;
+  /** Where it stands on the cover shelf (CoverShelf). */
+  place: ShelfPlace;
   /** Opens the book's focus view (its read button, Renewed / Returned). */
   onOpen: (from: HTMLButtonElement) => void;
 }
 
-interface LoanRowProps extends Omit<LoanCardProps, 'onOpen'> {
+interface LoanRowProps extends Omit<LoanCardProps, 'onOpen' | 'place'> {
   busy: boolean;
   onRead: (click: MouseEvent<HTMLButtonElement>) => void;
   /** Renewed / Returned: only passed for the active reader's own current loans. */
@@ -37,10 +40,10 @@ function Borrower({ reader, small = false }: { reader: Reader; small?: boolean }
 }
 
 /**
- * One library book in the Covers view: its cover (with the borrower's avatar in "My house") and
- * read state, and the due chip under it. A tap opens its focus view, where its buttons are.
+ * One library book on the cover shelf: its cover, with the borrower's avatar (My house), its read
+ * state and its due chip on it. A tap opens its focus view, where its buttons are.
  */
-export function LoanCard({ loan, book, readCount, waiting = false, today, borrower, onOpen }: LoanCardProps) {
+export function LoanCard({ loan, book, readCount, waiting = false, today, borrower, place, onOpen }: LoanCardProps) {
   const title = book?.title ?? strings.shelf.thisBook;
   const active = loan.returned_at === null;
   return (
@@ -54,6 +57,7 @@ export function LoanCard({ loan, book, readCount, waiting = false, today, borrow
       corner={borrower && <Borrower reader={borrower} />}
       cornerLabel={borrower ? fmt(strings.library.borrowedBy, { name: borrower.display_name }) : undefined}
       below={active && <DueChip due={loan.due_date} today={today} />}
+      place={place}
       onOpen={onOpen}
     />
   );

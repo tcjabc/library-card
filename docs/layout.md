@@ -37,7 +37,7 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | `--content-max` | 40rem | Kid pages' column. |
 | `--content-max-wide` | 64rem | Wide pages (the journey gallery) and the Bookstack in portrait; the Bookstack drops it in `LANDSCAPE_BAND`. |
 | `--content-max-landscape` | 80rem | The width a screen laid out for `LANDSCAPE_BAND` may use there: the hub, and the books screens through `--content-max-books`. `--content-max` stays 40rem: single-column pages, forms and sheets don't stretch. |
-| `--content-max-books` | 64rem (`--content-max-wide`), `--content-max-landscape` in `LANDSCAPE_BAND` | My Bookshelf and Library Books (`.page--books`): a tablet on its side uses its width, so the grid gets more columns (7 at 1280×620, was 6). |
+| `--content-max-books` | 64rem (`--content-max-wide`), `--content-max-landscape` in `LANDSCAPE_BAND` | My Bookshelf and Library Books (`.page--books`): a tablet on its side uses its width, so the cover shelf gets more covers per row (8 at 1280×620 since 1.40.0; 7 in 1.39.0, 6 before). |
 | `--stack-rail-width` | 20rem | The Bookstack's rail in `LANDSCAPE_BAND` on a tablet: the header, the count, the filters (All time \| Year \| Month on one row), the stack switcher and the book sheet. |
 | `--stack-rail-width-compact` | 16.5rem | The same rail in `PHONE_LANDSCAPE_BAND`: still Back, the mode button and the sound button on one row, the filters one under another. |
 | `--stack-switch-width` | 16rem | The Bookstack's stack switcher's least width over the pile (portrait), so its arrows stay put. |
@@ -46,6 +46,13 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | `--segmented-height` / `--segmented-height-compact` | 3rem / 2.75rem | Segmented rows; compact in the phone rail. |
 | `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | Camera viewfinders. |
 | `--tap-target` / `--tap-target-lg` | 3.5rem / 4.5rem | Kid tap targets (56 px at least). |
+| `--shelf-columns` | 3 | Covers per row on the cover shelf upright (all sizes, phones too). |
+| `--shelf-cover-height` | 12.375rem (198 px) in `LANDSCAPE_BAND`, 9rem in `PHONE_LANDSCAPE_BAND` | The cover shelf's row height in the bands: as many covers as fit at that height (8 per row and 2 rows at 1280×620). |
+| `--shelf-gap` / `--shelf-row-gap` | 1rem / 1.5rem (`--space-4` / `--space-5`) | Between covers / between a plank and the covers of the row under it. |
+| `--shelf-board-height` / `--shelf-board-overhang` / `--shelf-board-radius` | 0.75rem / 0.5rem / 0.1875rem | The plank under each row: its thickness, how far it reaches past the row on each side, its corners. |
+| `--shelf-board-top` / `--shelf-board-bottom` / `--shelf-board-highlight` / `--shelf-board-shadow` | light cream, dark wood (colour tokens, light and dark) | The plank's gradient, its top highlight and the shadow under it. |
+| `--shelf-cover-shadow` / `--shelf-cover-radius` | (colour token) / 0.25rem | A cover's contact shadow on the plank, its corners. |
+| `--shelf-set-step` / `--shelf-set-edge-1` / `--shelf-set-edge-2` | 0.3125rem / (colour tokens) | A collection's box-set look: two layers behind its cover, each a step up and to the right. |
 
 A layout value a screen needs and doesn't find here goes into `src/theme.css` first, then gets used from there.
 
@@ -81,7 +88,7 @@ the default, so it was never actually written) and `list` stays List. The defaul
 grown-up screens keep their Grid / List (`src/lib/viewChoice.ts`, `grownups/views.ts`) on the same generic
 `readStoredView` / `useStoredView`.
 
-**Covers** (`CoverCard.tsx`): each book is its whole cover and nothing else to press, one button that opens the
+**Covers** (`CoverCard.tsx`, on the cover shelf since 1.40.0: next section): each book is its whole cover and nothing else to press, one button that opens the
 book's focus view. On the cover: its read state (`ReadState`: ✓, ✓ ×N, ⏳ while a read waits for a grown-up)
 and, in Library Books' My house, the borrower's avatar; under it a library book's due chip. Its spoken name is
 the title, the read state and the borrower. A collection still opens its set sheet; **List is unchanged**, with
@@ -110,7 +117,7 @@ every button in the row.
   gets a `cancel` (as for Escape) and the view's entry is put back (`focusBackStep`).
 - **Presses** are ignored for 300 ms after it opens (`pressGuard.ts`), so a quick second tap on the cover can't
   land on "I read this!", which upright sits where the cover was.
-- **A sharper cover**: the grid's Open Library `-M` cover (cached) shows at once and the `-L` copy fades in over
+- **A sharper cover**: the shelf's Open Library `-M` cover (cached) shows at once and the `-L` copy fades in over
   it once loaded (`--duration-crossfade`; `largerCoverUrl`); a photo cover is already full size.
 - Measured on the tablet emulator (Chrome 103), a library book with three 56 px buttons (card / details
   column): 728×588 / 288 wide at 1280×620, 688×528 at 960×560, 521×358 / 256 at 844×390, 480×792 at 800×1100
@@ -168,11 +175,48 @@ the page whatever its z-index, and everything outside it is inert.
   bar). `base.css` draws no ring on a marked element; the mark goes when it loses the focus or at the next key
   press, so Tab and the arrows show the ring as before. Any new code that moves the focus uses these.
 
+## Covers on shelves (1.40.0)
+
+The Covers view of My Bookshelf and Library Books is a **cover shelf** (`src/books/shelf/CoverShelf.tsx`, pure
+parts in `shelfLayout.ts`; List is unchanged).
+
+- **The look**: each row of covers stands on a plank, CSS only (a gradient between `--shelf-board-top` and
+  `--shelf-board-bottom`, a faint top highlight, a soft shadow under it; light cream in light mode, dark wood in
+  dark mode). The plank reaches `--shelf-board-overhang` past the row on each side. Covers keep their shape, are
+  bottom-aligned on the plank (all on one line), as tall as the row unless the cell's width caps them, and cast a
+  soft contact shadow. No titles: a cover's name is its alt text and the button's spoken name; the title shows in
+  the focus view, and on a book without a cover (its title card).
+- **Per row**: 3 covers upright at every size (`--shelf-columns`); in the bands as many as fit at
+  `--shelf-cover-height`. A hidden probe (`.cover-shelf__probe`) turns the tokens into pixels, and the columns
+  and each cover's box are worked out from those (`shelfColumns`, `coverBox`). The covers themselves are the
+  56 px kid targets.
+- **A collection** stands like a box set (`ShelfSet` in `KidsSet.tsx`): its cover with two layers behind it, the
+  Set badge, and its progress (🔒 n / m, 🏆 when done) under it. It still opens the set sheet.
+- **Library Books** uses the same shelf: a loan card is the cover with its read state, the borrower's avatar in My
+  house, and the due chip under it.
+- **Rows near the screen only**: over `VIRTUALISE_OVER` (60) books only the rows within `SHELF_OVERSCAN_PX`
+  (800 px) of the screen are on the page, the rest are the shelf's top and bottom padding. Every row is one
+  height, so that is arithmetic (`shelfWindow`, like List's `listWindow.ts`). Not `content-visibility`: it made
+  scrolling worse, and Safari 15.4 lacks it. The window is worked out again on scroll, resize and after every
+  change of the books (a search, a filter).
+- **Instant covers**: until its picture is there a cover shows the colour the Bookstack stored for it
+  (`cachedCoverLook` in `src/staircase/coverCache.ts`, read-only: the shelf never reads pixels; the pixel-read
+  lint rule and `pixelGuard.test.ts` cover `src/books/shelf` too), else one of the placeholder tones, and the
+  shape the Bookstack stored, else 2:3, so nothing jumps. The first `EAGER_ROWS` (2) rows load at once, the rest
+  lazily; the covers of the next rows are fetched ahead, nearest first in the direction of travel
+  (`preloadRows`, up to `PRELOAD_ROWS` past the window, 4 at a time: `coverPreload.ts`). A picture fades in over
+  `--duration-crossfade` (160 ms), or shows at once if it was already loaded; at once with reduced motion.
+- **The service worker's `book-covers` cache** keeps up to 1,200 covers (was 300; `vite.config.ts`). Open Library
+  covers are opaque responses, which Chrome counts at a padded size, so the cache also has `purgeOnQuotaError`.
+- Measured on the tablet emulator (Chrome 103), rows / covers fully on the first screen of My Bookshelf, 1.39.0
+  → 1.40.0: 1 / 7 → 2 / 16 at 1280×620, 1 / 5 → 1 / 6 at 960×560, 0 / 0 → 1 / 7 at 844×390, 2 / 8 → 2 / 6 at
+  800×1100 (3 bigger covers per row), 2 / 6 → 2 / 6 at 600×960, 1 / 2 → 1 / 3 at 390×760.
+
 ## Who uses the bands
 
-- `LANDSCAPE_BAND`: the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
+- `LANDSCAPE_BAND`: the cover shelf's `--shelf-cover-height`, the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
   the rail; docs/staircase.md, "Filters" and "The book sheet"), the hub, the journey screen's side column, `--content-max-books` (My Bookshelf,
   Library Books), `--hub-tile-height` and the scanner's viewfinder token.
-- `PHONE_LANDSCAPE_BAND`: the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
+- `PHONE_LANDSCAPE_BAND`: the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
   journey screen's narrower side column, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.

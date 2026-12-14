@@ -2,10 +2,12 @@ import type { MouseEvent } from 'react';
 import { ReadButton } from '../books/ReadButton';
 import type { Book, Collection } from '../data';
 import { fmt, strings } from '../strings';
+import type { ShelfPlace } from '../books/shelf/CoverShelf';
+import { ShelfCover } from '../books/shelf/ShelfCover';
 import { BookCover } from '../ui/BookCover';
 import { Sheet } from '../ui/Sheet';
 import type { Progress, Slot } from './progress';
-import { progressText, setCover } from './setDisplay';
+import { progressText, setCover, shortProgressText } from './setDisplay';
 
 const t = strings.collections;
 
@@ -16,29 +18,26 @@ interface SetCardProps {
   onOpen: () => void;
 }
 
-/** A set on the shelf grid: one card (whole cover, title, progress), no read button of its own. */
-export function SetCard({ collection, slots, progress, onOpen }: SetCardProps) {
-  const label = fmt(t.openSet, { title: collection.title });
+/**
+ * A set on the cover shelf: its cover standing on the plank like a box set (the books behind it
+ * show as layers, --shelf-set-step), with "Set" and its progress (🔒 while locked, 🏆 once the
+ * whole set is read) on it. One button: it opens the set's sheet, where each book has its read button.
+ */
+export function ShelfSet({ collection, slots, progress, place, onOpen }: SetCardProps & { place: ShelfPlace }) {
+  const label = `${fmt(t.openSet, { title: collection.title })}. ${progress.trophy ? t.trophy : fmt(t.progressLabel, { read: progress.read, total: progress.total })}${progress.locked ? `. ${t.locked}` : ''}`;
+  // Room for the layers above and beside the cover.
+  const room = { width: place.room.width - 2 * place.setStep, height: place.room.height - 2 * place.setStep };
   return (
-    <li className={`shelf-book set-card${progress.complete ? ' shelf-book--read' : ''}`}>
-      <button type="button" className="set-card__open" aria-label={label} onClick={onOpen}>
-        <span className="shelf-book__cover">
-          <BookCover title={collection.title} coverUrl={setCover(collection, slots)} seed={collection.id} fit="whole" />
-          <span className="set-badge" aria-hidden="true">
-            {t.setBadge}
-          </span>
+    <button type="button" className="cover-card shelf-set" aria-haspopup="dialog" aria-label={label} onClick={onOpen}>
+      <ShelfCover title={collection.title} coverUrl={setCover(collection, slots)} seed={collection.id} room={room} eager={place.eager} className="shelf-set__box">
+        <span className="set-badge" aria-hidden="true">
+          {t.setBadge}
         </span>
-        <span className="shelf-book__title">{collection.title}</span>
-      </button>
-      <button
-        type="button"
-        className={`btn read-toggle set-toggle${progress.trophy ? ' set-toggle--trophy' : ''}`}
-        aria-label={`${label}. ${progress.trophy ? t.trophy : fmt(t.progressLabel, { read: progress.read, total: progress.total })}`}
-        onClick={onOpen}
-      >
-        {progressText(progress)}
-      </button>
-    </li>
+        <span className="cover-card__below" aria-hidden="true">
+          <span className={`shelf-set__progress${progress.trophy ? ' shelf-set__progress--trophy' : ''}`}>{shortProgressText(progress)}</span>
+        </span>
+      </ShelfCover>
+    </button>
   );
 }
 

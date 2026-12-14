@@ -144,6 +144,34 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--focus-info-width', value: '16rem' }));
   });
 
+  it('the cover shelf: planks in both themes, three across upright, a cover height in each band, no content-visibility (1.40.0)', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    const at = (where: string, property: string) => rules.filter((d) => d.where === where && d.property === property).map((d) => d.value);
+    const dark = '@media (prefers-color-scheme:dark) > :root';
+    // The plank's colours in light and dark, its height and the covers' sizes as tokens.
+    for (const token of ['--shelf-board-top', '--shelf-board-bottom', '--shelf-board-highlight', '--shelf-board-shadow', '--shelf-cover-shadow', '--shelf-set-edge-1', '--shelf-set-edge-2']) {
+      expect(at(':root', token), token).toHaveLength(1);
+      expect(at(dark, token), token).toHaveLength(1);
+      expect(at(dark, token), token).not.toEqual(at(':root', token));
+    }
+    expect(at(':root', '--shelf-board-height')).toEqual(['.75rem']);
+    expect(at(':root', '--shelf-columns')).toEqual(['3']);
+    expect(at(':root', '--shelf-cover-height')).toEqual(['12.375rem']);
+    expect(at('@media (orientation:landscape) and (max-height:30rem) > :root', '--shelf-cover-height')).toHaveLength(1);
+    // The plank: a gradient between the two tokens, under each row.
+    expect(at('.cover-shelf__row:before', 'background')).toEqual(['linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom))']);
+    expect(at('.cover-shelf__row:before', 'height')).toEqual(['var(--shelf-board-height)']);
+    // Upright the probe cell is a share of the row; in the band it takes the band's cover height.
+    expect(at('.cover-shelf__probe-cell', 'aspect-ratio')).toEqual(['var(--cover-aspect)']);
+    expect(at('@media (orientation:landscape) and (max-height:50rem) > .cover-shelf__probe-cell', 'height')).toEqual(['var(--shelf-cover-height)']);
+    // The picture fades in, except for reduced motion.
+    expect(at('.shelf-cover__img', 'transition')).toEqual(['opacity var(--duration-crossfade) ease-out']);
+    const still = rules.filter((d) => d.where.startsWith('@media (prefers-reduced-motion:reduce) > ') && d.where.includes('.shelf-cover__img'));
+    expect(still.map((d) => d.property)).toEqual(expect.arrayContaining(['transition']));
+    // Rows near the screen are windowed in JS: content-visibility made scrolling worse, and Safari 15.4 lacks it.
+    for (const { name, css } of files) expect(css, name).not.toContain('content-visibility');
+  });
+
   it('the book focus view: shown only while open, rises with a from-only keyframe, still for reduced motion', () => {
     const rules = files.flatMap(({ css }) => declarations(css));
     // Only an open dialog is laid out: a display on .book-focus itself would show it closed.

@@ -41,8 +41,9 @@ export default tseslint.config(
   {
     // The Family Staircase draws Google covers loaded without CORS (they taint the canvas):
     // pixels are read only through src/staircase/pixelGuard.ts, which refuses a tainted canvas.
-    files: ['src/staircase/**/*.{ts,tsx}'],
-    ignores: ['src/staircase/pixelGuard.ts', 'src/staircase/__tests__/**'],
+    // The cover shelf (src/books/shelf) only looks up the colours the staircase read.
+    files: ['src/staircase/**/*.{ts,tsx}', 'src/books/shelf/**/*.{ts,tsx}'],
+    ignores: ['src/staircase/pixelGuard.ts', 'src/staircase/__tests__/**', 'src/books/shelf/__tests__/**'],
     rules: {
       'no-restricted-properties': [
         'error',

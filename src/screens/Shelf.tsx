@@ -4,10 +4,12 @@ import { useBookView } from '../books/bookView';
 import { BookViewToggle } from '../books/BookViewToggle';
 import { CoverCard } from '../books/CoverCard';
 import { ReadButton, ReadState } from '../books/ReadButton';
+import { CoverShelf } from '../books/shelf/CoverShelf';
 import { filterShelf, type ShelfFilter } from '../books/shelfFilter';
 import { useReadAction } from '../books/useReadAction';
-import { SetCard, SetRow, SetSheet } from '../collections/KidsSet';
+import { SetRow, SetSheet, ShelfSet } from '../collections/KidsSet';
 import { loadCollections, progressOf, type CollectionView } from '../collections/load';
+import { setCover } from '../collections/setDisplay';
 import { groupShelf, setSearchables, type ShelfItem } from '../collections/shelfItems';
 import { useDataQuery, type Book, type DataStore, type HomeItem, type ReadSummary, type Reader } from '../data';
 import { isSearching } from '../lib/search';
@@ -18,8 +20,8 @@ import { useReaderSearch } from '../ui/useReaderSearch';
 import { BackToHub } from './BackToHub';
 
 /**
- * #/shelf — the household's Home books, as Covers (the default: whole covers; a tap opens the
- * book's focus view, with its read button) or a List (rows, the read button inline), with "Find a
+ * #/shelf — the household's Home books, as Covers (the default: covers standing on shelves,
+ * CoverShelf; a tap opens the book's focus view, with its read button) or a List (rows, the read button inline), with "Find a
  * book" and the All / Read / Not read filters. A collection (box set or series) shows as one card
  * that opens its books, each with its own read button. Each tap of "I read this!" / "Read again!"
  * adds one read event for the active reader, with an Undo toast. There is deliberately no way to
@@ -166,25 +168,26 @@ export function Shelf({ reader }: { reader: Reader }) {
               }
             />
           ) : (
-            <ul className="shelf-grid">
-              {visible.map((it) => {
-                if (it.kind === 'set') return <SetCard key={it.key} {...setProps(it)} />;
+            <CoverShelf
+              items={visible}
+              keyOf={(it) => it.key}
+              coverOf={(it) => (it.kind === 'set' ? setCover(it.view.collection, it.view.slots) : (it.entry.book?.cover_url ?? null))}
+              renderItem={(it, place) => {
+                if (it.kind === 'set') return <ShelfSet {...setProps(it)} place={place} />;
                 const { entry } = it;
-                const title = titleOf(entry);
-                const count = countOf(entry.item.isbn);
                 return (
                   <CoverCard
-                    key={it.key}
                     isbn={entry.item.isbn}
-                    title={title}
+                    title={titleOf(entry)}
                     coverUrl={entry.book?.cover_url ?? null}
-                    count={count}
+                    count={countOf(entry.item.isbn)}
                     waiting={waiting.has(entry.item.isbn)}
+                    place={place}
                     onOpen={(from) => setFocus({ id: entry.item.id, from })}
                   />
                 );
-              })}
-            </ul>
+              }}
+            />
           )}
         </>
       )}

@@ -51,16 +51,22 @@ describe('never reading pixels from a canvas that holds a picture loaded without
     expect(marked.getImageData).not.toHaveBeenCalled();
   });
 
-  it('no staircase code but pixelGuard.ts calls getImageData, toDataURL, toBlob or convertToBlob', () => {
-    const dir = fileURLToPath(new URL('..', import.meta.url));
+  it('no staircase or cover shelf code but pixelGuard.ts calls getImageData, toDataURL, toBlob or convertToBlob', () => {
+    // The staircase, and the cover shelf (src/books/shelf), which only looks up the colours the staircase read.
+    const dirs = [fileURLToPath(new URL('..', import.meta.url)), fileURLToPath(new URL('../../books/shelf', import.meta.url))];
     const offenders: string[] = [];
-    for (const name of readdirSync(dir)) {
-      if (!/\.(ts|tsx)$/.test(name) || name === 'pixelGuard.ts') continue;
-      const text = readFileSync(join(dir, name), 'utf8');
-      // Comments may name them; code may not.
-      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-      if (/\.\s*(getImageData|toDataURL|toBlob|convertToBlob)\b/.test(code)) offenders.push(name);
+    let scanned = 0;
+    for (const dir of dirs) {
+      for (const name of readdirSync(dir)) {
+        if (!/\.(ts|tsx)$/.test(name) || name === 'pixelGuard.ts') continue;
+        scanned += 1;
+        const text = readFileSync(join(dir, name), 'utf8');
+        // Comments may name them; code may not.
+        const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        if (/\.\s*(getImageData|toDataURL|toBlob|convertToBlob)\b/.test(code)) offenders.push(join(dir, name));
+      }
     }
+    expect(scanned).toBeGreaterThan(5);
     expect(offenders).toEqual([]);
   });
 });

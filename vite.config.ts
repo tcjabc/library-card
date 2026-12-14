@@ -75,9 +75,13 @@ export default defineConfig(({ mode }) => {
           {
             // Catalogue cover images (Open Library, which redirects to
             // archive.org, and Google Books): cache-first, so a cover seen once
-            // still shows offline. Capped, and cross-origin <img> responses
-            // are opaque (status 0), so those are allowed. Photos taken in the
-            // app live in IndexedDB, not here.
+            // still shows offline. Capped at 1,200 covers (1.40.0, was 300: the
+            // cover shelf fetches the next rows ahead, and a big shelf and the
+            // library books outgrew 300), the oldest going first. Cross-origin
+            // <img> responses are opaque (status 0), so those are allowed; the
+            // browser may count each one as much bigger than it is, so a full
+            // storage quota empties this cache (purgeOnQuotaError). Photos
+            // taken in the app live in IndexedDB, not here.
             urlPattern: ({ url }) =>
               url.hostname === 'covers.openlibrary.org' ||
               url.hostname === 'archive.org' ||
@@ -88,7 +92,7 @@ export default defineConfig(({ mode }) => {
             handler: 'CacheFirst',
             options: {
               cacheName: 'book-covers',
-              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              expiration: { maxEntries: 1200, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
