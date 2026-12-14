@@ -1,8 +1,8 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
-import { cachedCoverLook } from '../../staircase/coverCache';
-import { bookSpineFill, type SpinePalette } from '../../staircase/spineFill';
+import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import type { SpinePalette } from '../../staircase/spineFill';
 import { strings } from '../../strings';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { readPalette, spineFillOf } from './spinePaint';
 import {
   falloffWeight,
   fractionalIndex,
@@ -44,6 +44,30 @@ interface SpineRowProps {
   /** Raise the spines near the middle as the row moves (off: only the selected one, once it settles). */
   falloff: boolean;
   label: string;
+  /** The row has started to move (the reader's scroll, a glide). */
+  onMove?: () => void;
+  /** The row has come to rest with spine `index` in the middle (and when it opens). */
+  onRest?: (index: number) => void;
+  /** Every scroll position the row takes (px): the pulled-out book follows it while it goes back. */
+  onTrack?: (scrollLeft: number) => void;
+  /** Enter or Space on the row, or a tap on the selected spine at rest: open spine `index`'s book. */
+  onOpen?: (index: number) => void;
+  /** A spine whose flat book is hidden (the 3D book stands in for it), or -1. */
+  away?: number;
+  /** Filled with what the shelf asks of the row (SpineRowHandle). */
+  handle?: RefObject<SpineRowHandle | null>;
+}
+
+/** What the shelf can ask the row. */
+export interface SpineRowHandle {
+  /** Spine `index`'s box on screen (its spine, which never moves within the row: untransformed), or null. */
+  spineBox: (index: number) => DOMRect | null;
+  /** The selected spine's rise at rest (px) and growth (a share). */
+  rise: () => { raise: number; grow: number };
+  /** The scroll position now (px). */
+  scrollLeft: () => number;
+  /** The row's listbox (focus goes back there). */
+  listbox: () => HTMLElement | null;
 }
 
 /** What the row measured: each spine's centre and width along the row, and the raise, growth and gaps (from the tokens). */
@@ -86,7 +110,7 @@ interface Glide {
  * (the row jumps), and only the selected spine is raised. A listbox: the selected spine is its
  * active descendant.
  */
-export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRowProps) {
+export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onOpen, away = -1, handle }: SpineRowProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const measured = useRef<Measured>({
@@ -115,7 +139,13 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
   const reduced = useReducedMotion();
   const [palette] = useState(readPalette);
   const idBase = useId();
+  /** The spine the row is coming to rest on (the one committed last). */
+  const aim = useRef(selected);
   const latest = useRef({
+    onMove,
+    onRest,
+    onTrack,
+    onOpen,
     selected,
     onSelect,
     falloff,
@@ -124,6 +154,10 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
   });
   useLayoutEffect(() => {
     latest.current = {
+      onMove,
+      onRest,
+      onTrack,
+      onOpen,
       selected,
       onSelect,
       falloff,
@@ -227,8 +261,17 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
 
   /** Come to rest: nothing moving, and where a tap or a key asked is reached. */
   const rest = useCallback(() => {
+    const was = moving.current;
     moving.current = false;
     target.current = null;
+    if (was) latest.current.onRest?.(aim.current);
+  }, []);
+
+  /** The row starts to move (once per move). */
+  const startMoving = useCallback(() => {
+    if (moving.current) return;
+    moving.current = true;
+    latest.current.onMove?.();
   }, []);
 
   /**
@@ -255,7 +298,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
       }
       const g: Glide = { raf: 0, shown: el.scrollLeft, target: left, last: 0 };
       glide.current = g;
-      moving.current = true;
+      startMoving();
       const tick = (now: number) => {
         if (glide.current !== g) return;
         const dt = g.last ? now - g.last : 1000 / 60;
@@ -264,6 +307,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
         g.shown = next.shown;
         el.scrollLeft = next.shown;
         ownLeft.current = el.scrollLeft;
+        latest.current.onTrack?.(el.scrollLeft);
         const { falloff: fall, reduced: still } = latest.current;
         if (fall && !still) {
           const position = fractionalIndex(measured.current.centres, next.shown + el.clientWidth / 2);
@@ -279,7 +323,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
       };
       g.raf = requestAnimationFrame(tick);
     },
-    [stopGlide, rest, layer, lift],
+    [stopGlide, rest, startMoving, layer, lift],
   );
 
   /** Puts spine `index` in the middle: at once, or gliding (a tap, a key, coming to rest). */
@@ -293,6 +337,8 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
       else {
         stopGlide();
         el.scrollLeft = left;
+        // Its scroll event is the row's own, not the reader's.
+        ownLeft.current = el.scrollLeft;
       }
     },
     [glideTo, stopGlide],
@@ -302,6 +348,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
   const commit = useCallback(
     (index: number) => {
       if (index < 0) return;
+      aim.current = index;
       const { falloff: fall, reduced: still, selected: current, onSelect: select } = latest.current;
       if (!fall || still) liftAtRest(index);
       else lift(index);
@@ -336,6 +383,8 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
     // (No scroll snap puts it back: a book gone or added moves the row's spines under the middle.)
     if (index >= 0 && target.current === null) centreOn(index, false);
     liftAtRest(index);
+    aim.current = index;
+    if (index >= 0) latest.current.onRest?.(index);
   }, [books, measure, centreOn, liftAtRest]);
 
   // The rise at rest on the selected book, and again when the falloff or reduced motion changes.
@@ -351,13 +400,14 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
       settle.current = setTimeout(settleNow, SETTLE_MS);
     };
     const onScroll = () => {
+      latest.current.onTrack?.(el.scrollLeft);
       // The glide's own scroll (it moves the spines itself), up to its last frame's.
       if (ownLeft.current !== null && Math.abs(el.scrollLeft - ownLeft.current) < 1.5) {
         if (!glide.current) ownLeft.current = null;
         return;
       }
       stopGlide();
-      moving.current = true;
+      startMoving();
       if (!frame.current) {
         frame.current = requestAnimationFrame(() => {
           frame.current = 0;
@@ -411,7 +461,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
       clearTimeout(settle.current);
       stopGlide();
     };
-  }, [settleNow, stopGlide, lift, layer, liftAtRest, measure, centreOn]);
+  }, [settleNow, stopGlide, startMoving, lift, layer, liftAtRest, measure, centreOn]);
 
   /** A tap or a key: select spine `index` at once and glide it to the middle. */
   const goTo = (index: number) => {
@@ -424,16 +474,36 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const spine = (event.target as HTMLElement).closest<HTMLElement>('.spine');
     const index = spine ? Number(spine.dataset.index) : NaN;
-    if (!Number.isInteger(index) || (index === selected && !moving.current)) return;
+    if (!Number.isInteger(index)) return;
+    if (index === selected && !moving.current) {
+      onOpen?.(index);
+      return;
+    }
     goTo(index);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if ((event.key === 'Enter' || event.key === ' ') && onOpen && selected >= 0 && !event.repeat) {
+      event.preventDefault();
+      onOpen(selected);
+      return;
+    }
     const next = stepIndex(target.current ?? selected, event.key, books.length);
     if (next === null) return;
     event.preventDefault();
     goTo(next);
   };
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      spineBox: (index: number) => measured.current.books[index]?.parentElement?.getBoundingClientRect() ?? null,
+      rise: () => ({ raise: measured.current.raise, grow: measured.current.grow }),
+      scrollLeft: () => scroller.current?.scrollLeft ?? 0,
+      listbox: () => scroller.current,
+    }),
+    [],
+  );
 
   const optionId = (index: number) => `${idBase}-spine-${index}`;
   return (
@@ -460,7 +530,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
       >
         <span className="spine-row__end" aria-hidden="true" />
         {books.map((book, index) => (
-          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} palette={palette} />
+          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} away={index === away} palette={palette} />
         ))}
         <span className="spine-row__end" aria-hidden="true" />
       </div>
@@ -468,49 +538,53 @@ export function SpineRow({ books, selected, onSelect, falloff, label }: SpineRow
   );
 }
 
-/** The Bookstack's spine colours (theme.css: --book-spine-saturation, --book-spine-lightness, --color-on-book), read once. */
-function readPalette(): SpinePalette {
-  const css = getComputedStyle(document.documentElement);
-  const v = (name: string) => css.getPropertyValue(name).trim();
-  return { saturation: v('--book-spine-saturation'), lightness: v('--book-spine-lightness'), ink: v('--color-on-book') || '#ffffff' };
-}
-
-const Spine = memo(function Spine({ book, index, id, selected, palette }: { book: SpineBook; index: number; id: string; selected: boolean; palette: SpinePalette }) {
-  // The Bookstack's colour for the book (its cover's own when this device knows it, else its ISBN's hue), kept readable under white.
-  const fill = useMemo(() => bookSpineFill(book.seed, cachedCoverLook(book.coverUrl).colour, palette, true), [book, palette]);
+const Spine = memo(function Spine({ book, index, id, selected, away, palette }: { book: SpineBook; index: number; id: string; selected: boolean; away: boolean; palette: SpinePalette }) {
   const style = {
     '--spine-w': book.set ? slipcaseWidthScale(book.set.books) : spineWidthScale(book.seed),
     '--spine-h': book.set ? 1 : spineHeightScale(book.key),
   } as CSSProperties;
-  const classes = ['spine', book.set ? 'spine--set' : ''].filter(Boolean).join(' ');
+  const classes = ['spine', book.set ? 'spine--set' : '', away ? 'spine--away' : ''].filter(Boolean).join(' ');
   return (
     <div id={id} className={classes} role="option" aria-selected={selected} aria-label={book.label} data-index={index} style={style}>
-      <span className="spine__book" style={{ backgroundColor: fill }}>
-        {book.set ? (
-          <span className="spine__badge set-badge set-badge--inline" aria-hidden="true">
-            {strings.collections.setBadge}
-          </span>
-        ) : (
-          book.count > 0 && (
-            <span className="spine__read" aria-hidden="true">
-              {strings.shelf.readTick}
-            </span>
-          )
-        )}
-        <span className="spine__title" aria-hidden="true">
-          {book.title}
-        </span>
-        {book.set && (
-          <span className="spine__progress" aria-hidden="true">
-            {book.set.progress}
-          </span>
-        )}
-        {book.waiting && (
-          <span className="spine__waiting" aria-hidden="true">
-            ⏳
-          </span>
-        )}
-      </span>
+      <SpineFace book={book} palette={palette} className="spine__book" />
     </div>
   );
 });
+
+/**
+ * A spine's face: its colour, the read tick (or a set's badge), the title down it, a set's
+ * progress and the waiting mark. The row's spines and the pulled-out 3D book (SpineBook3D) draw
+ * the same one.
+ */
+export function SpineFace({ book, palette, className, children }: { book: SpineBook; palette: SpinePalette; className: string; children?: ReactNode }) {
+  const fill = useMemo(() => spineFillOf(book, palette), [book, palette]);
+  return (
+    <span className={className} style={{ backgroundColor: fill }}>
+      {book.set ? (
+        <span className="spine__badge set-badge set-badge--inline" aria-hidden="true">
+          {strings.collections.setBadge}
+        </span>
+      ) : (
+        book.count > 0 && (
+          <span className="spine__read" aria-hidden="true">
+            {strings.shelf.readTick}
+          </span>
+        )
+      )}
+      <span className="spine__title" aria-hidden="true">
+        {book.title}
+      </span>
+      {book.set && (
+        <span className="spine__progress" aria-hidden="true">
+          {book.set.progress}
+        </span>
+      )}
+      {book.waiting && (
+        <span className="spine__waiting" aria-hidden="true">
+          ⏳
+        </span>
+      )}
+      {children}
+    </span>
+  );
+}

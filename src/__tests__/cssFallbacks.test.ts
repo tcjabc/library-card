@@ -303,6 +303,19 @@ describe('the production CSS uses nothing newer than Chrome 103 and Safari 15.4'
     expect(rules).toContainEqual(expect.objectContaining({ where: '.sheet::backdrop', property: 'background', value: 'var(--color-backdrop)' }));
   });
 
+  it('every token the focus view’s ::backdrop uses is declared on ::backdrop itself, as on :root (the 3D book fades its dim)', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    const onBackdrop = new Map(rules.filter((d) => d.where === '::backdrop').map((d) => [d.property, d.value]));
+    const onRoot = new Map(rules.filter((d) => d.where === ':root').map((d) => [d.property, d.value]));
+    // (The crop screen's backdrop uses --color-scanner-bg, unset there; its dialog paints the same black over it.)
+    const used = rules.filter((d) => d.where.endsWith('::backdrop') && d.where.includes('book-focus') && !d.property.startsWith('--')).flatMap((d) => [...d.value.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
+    expect(used).toEqual(expect.arrayContaining(['--color-backdrop', '--duration-spine-expand', '--ease-glide']));
+    for (const name of new Set(used)) {
+      expect(onBackdrop.has(name), name).toBe(true);
+      if (onRoot.has(name)) expect(onBackdrop.get(name), name).toBe(onRoot.get(name));
+    }
+  });
+
   it('focus the app moved after a tap shows no ring, above every component ring (quietFocus.ts, 1.39.1)', () => {
     const rules = files.flatMap(({ css }) => declarations(css));
     const rule = (where: string) => rules.filter((d) => d.where === where).map((d) => `${d.property}:${d.value}`);

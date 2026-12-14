@@ -502,6 +502,23 @@
   --spine-side-width: 22rem;
   --spine-title-size: var(--text-sm);
   --spine-focus-text-min: 9rem;
+  /* The spine shelf's 3D book (the "3D book" look; SpineShelf.tsx, book3d.ts): once the row is at
+     rest the selected book comes forward --spine-book-pull of its depth and turns
+     --spine-book-turn about its edge --spine-book-pivot along the spine (1: where the spine meets
+     the front cover) so its cover shows, tipped --spine-book-tip (towards the reader: a sliver of
+     its page edges on top). The camera is --spine-book-perspective away, --spine-book-eye above
+     the raised book. Its page edges are the Bookstack's pages (--color-book-pages, lines
+     --color-book-page-line), the covers' edges --spine-book-cover-edge either side of them.
+     --spine-info-width is the slim column of the title, chips and buttons beside the row (no
+     cover there: the 3D book is the cover). */
+  --spine-book-turn: 30deg;
+  --spine-book-pull: 0.5;
+  --spine-book-tip: -6deg;
+  --spine-book-perspective: 60rem;
+  --spine-book-eye: 6rem;
+  --spine-book-pivot: 1;
+  --spine-book-cover-edge: 0.125rem;
+  --spine-info-width: 14rem;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
@@ -571,6 +588,9 @@
      (camera.ts: 1 - e^(-t / 110 ms), 95% there by 330 ms), as a curve CSS can run. */
   --duration-spine-settle: 330ms;
   --ease-glide: cubic-bezier(0.1, 0.32, 0.35, 1);
+  /* The spine shelf's 3D book coming out of the row, and flying into the focus view (and back), on the same curve. */
+  --duration-spine-pull: 420ms;
+  --duration-spine-expand: 480ms;
   /* Journey scenes' gentle loops (Full Sky decoration only). */
   --duration-scene-bob: 5s;
   --duration-scene-drift: 18s;
@@ -628,6 +648,8 @@
   --z-celebration: 55;
   --z-tabbar: 40;
   --z-sticky: 30;
+  /* The spine shelf's 3D book: over the row and the page, under the bars and menus. */
+  --z-shelf-book: 20;
   /* Developer tools: the book stack's measurement panel, over the pile (above the tab bar, below menus). */
   --z-dev-panel: 42;
   --dev-panel-max: 22rem;
@@ -672,6 +694,7 @@
     --spine-grow: 0.105;
     --spine-select-gap: 0.25rem;
     --spine-side-width: 18rem;
+    --spine-info-width: 11.5rem;
   }
 
   @supports (height: 1svh) {
@@ -722,6 +745,9 @@
  */
 ::backdrop {
   --color-backdrop: rgba(20, 24, 33, 0.55);
+  /* The spine shelf's focus view fades its dim in with the 3D book's flight (the values above). */
+  --duration-spine-expand: 480ms;
+  --ease-glide: cubic-bezier(0.1, 0.32, 0.35, 1);
 }
 
 @media (prefers-color-scheme: dark) {

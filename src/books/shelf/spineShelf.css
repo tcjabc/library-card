@@ -331,6 +331,209 @@
   white-space: nowrap;
 }
 
+/* The 3D book look: no cover by the row, the title, chips and buttons only (the 3D book is the cover). */
+.spine-focus--info {
+  justify-content: center;
+}
+
+/* The selected spine stood in for by the 3D book (no double book): hidden at once; when the 3D
+   book goes back into the row it fades over this one, which is there again under it. */
+.spine--away .spine__book {
+  opacity: 0;
+}
+
+/*
+ * The 3D book (SpineBook3D.tsx, book3d.ts): a layer over the whole screen, so nothing that
+ * scrolls or clips holds 3D. Its track has the camera (perspective acts on its children only)
+ * and follows the row while the book goes back into it, fading; the book is one box of five
+ * faces, each turned into place. Opacity, overflow and filters stay off the book itself: any of
+ * them would flatten it.
+ */
+.book3d-stage {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-shelf-book);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.book3d-stage__track {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transition: opacity var(--duration-crossfade) linear;
+}
+
+.book3d-stage--leaving .book3d-stage__track {
+  opacity: 0;
+}
+
+/* In the focus view: over the card. */
+.book3d-stage--dialog {
+  z-index: 1;
+}
+
+.book3d {
+  position: absolute;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.book3d--tappable {
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.book3d__face {
+  position: absolute;
+  display: block;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* The spine: the flat spine's own face (the row's .spine__book styles), filling the box. */
+.book3d .book3d__spine {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+
+.book3d .book3d__spine--set {
+  box-shadow: inset 0 0 0 var(--spine-set-frame) var(--spine-set-frame-colour);
+}
+
+/* The front cover: the book's depth wide, out from the spine's right edge, turned to face right. */
+.book3d__cover {
+  top: 0;
+  left: 100%;
+  width: var(--book3d-depth);
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  background-color: var(--book3d-fill, var(--cover-placeholder-1));
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+}
+
+.book3d__cover .shelf-cover {
+  flex: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The back cover, out from the left edge, facing left. */
+.book3d__back {
+  top: 0;
+  right: 100%;
+  width: var(--book3d-depth);
+  height: 100%;
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+}
+
+/* The top: the pages' edges across the book's thickness (the Bookstack's paper and lines), the
+   covers' edges either side. */
+.book3d__head {
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: var(--book3d-depth);
+  background-color: var(--color-book-pages);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-book-pages) 0,
+    var(--color-book-pages) var(--book-page-stripe-paper),
+    var(--color-book-page-line) var(--book-page-stripe-paper),
+    var(--color-book-page-line)
+      calc(var(--book-page-stripe-paper) + var(--book-page-stripe-line))
+  );
+  box-shadow:
+    inset var(--spine-book-cover-edge) 0 0
+      var(--book3d-fill, var(--cover-placeholder-1)),
+    inset calc(-1 * var(--spine-book-cover-edge)) 0 0
+      var(--book3d-fill, var(--cover-placeholder-1));
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+}
+
+/* The fore-edge: the pages' edges at the back, facing away. */
+.book3d__edge {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-book-pages);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-book-pages) 0,
+    var(--color-book-pages) var(--book-page-stripe-paper),
+    var(--color-book-page-line) var(--book-page-stripe-paper),
+    var(--color-book-page-line)
+      calc(var(--book-page-stripe-paper) + var(--book-page-stripe-line))
+  );
+  transform: translateZ(calc(-1 * var(--book3d-depth))) rotateY(180deg);
+}
+
+/* The focus view the 3D book opens: the book flies in over the dimmed shelf, then the card and its
+   details fade in round it; closing, they fade first (SpineShelf.tsx). */
+.book-focus--book::backdrop {
+  opacity: 0;
+  transition: opacity var(--duration-spine-expand) var(--ease-glide);
+}
+
+.book-focus--dim::backdrop {
+  opacity: 1;
+}
+
+.book-focus--book .book-focus__card {
+  animation: none;
+  opacity: 0;
+  transition: opacity var(--duration-crossfade) linear;
+}
+
+.book-focus--shown .book-focus__card {
+  opacity: 1;
+}
+
+/* Reduced motion (no 3D book): the focus view fades in. */
+.book-focus--fade::backdrop {
+  opacity: 1;
+}
+
+.book-focus--fade .book-focus__card {
+  animation: book-focus-fade var(--duration-crossfade) linear;
+}
+
+@keyframes book-focus-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The focus view's cover when the 3D book opened it: the cover at the room's size, hidden until the book lands on it. */
+.spine-focus__slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spine-focus__slot--hidden {
+  visibility: hidden;
+}
+
 /* The landscape band, panel on top: the cover as tall as the panel on the left, the details beside it (as the focus view's card). */
 @media (orientation: landscape) and (max-height: 50rem) {
   .spine-focus {
@@ -514,5 +717,51 @@
     min-width: 0;
     height: calc(var(--spine-height) * (1 + var(--spine-grow)) + var(--spine-raise) + var(--shelf-board-height));
     max-height: 100%;
+  }
+}
+
+/* The 3D book look in the landscape bands: a slim column of the title, chips and buttons left of
+   the row (no cover), the rest of the width the row's. */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .spine-shelf--side .spine-focus--info {
+    flex: 0 0 var(--spine-info-width);
+    width: var(--spine-info-width);
+  }
+
+  .spine-shelf--side .spine-focus--info .book-focus__info {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    justify-content: space-between;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .spine-page--book {
+    grid-template-columns: var(--spine-info-width) minmax(0, 1fr);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus--info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus--info .book-focus__info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .spine-page .spine-shelf--side .spine-focus--info .book-focus__text,
+  .spine-page .spine-shelf--side .spine-focus--info .book-focus__actions {
+    max-height: none;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus--info .book-focus__text {
+    flex: 0 1 auto;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus--info .book-focus__actions .btn {
+    flex: 1 1 auto;
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { dragSpeed, focusBackStep, largerCoverUrl, swipeCloses } from '../books/bookFocus';
 import { TAP_SLOP } from '../staircase/sheetState';
 import { strings } from '../strings';
@@ -20,6 +20,15 @@ interface BookFocusProps {
   onClose: () => void;
   /** Focused again when the view closes: the cover that opened it. */
   returnFocus?: HTMLElement | null;
+  /**
+   * The spine shelf prototype's 3D book (#/dev/shelf): what stands in the cover's place (else the
+   * book's cover), a layer drawn over the card (its 3D book flying in), more classes for the view
+   * and the card's style (the cover's shape).
+   */
+  cover?: ReactNode;
+  stage?: ReactNode;
+  className?: string;
+  cardStyle?: CSSProperties;
 }
 
 /** Marks the history entry the view keeps while open (with a number, so a second view's is its own). */
@@ -44,7 +53,7 @@ interface Drag {
  * For a moment after it opens it ignores presses (pressGuard.ts), so the tap that opened it, or a
  * quick second one, can't land on "I read this!", which upright sits where the cover was.
  */
-export function BookFocus({ title, authors, coverUrl, seed, chips, children, onClose, returnFocus }: BookFocusProps) {
+export function BookFocus({ title, authors, coverUrl, seed, chips, children, onClose, returnFocus, cover, stage, className, cardStyle }: BookFocusProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -158,7 +167,7 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
   return (
     <dialog
       ref={dialog}
-      className="book-focus"
+      className={className ? `book-focus ${className}` : 'book-focus'}
       aria-labelledby={titleId}
       onClickCapture={(event) => {
         // The tap that opened the view, or a quick second one: not a press on what's now under it.
@@ -175,6 +184,7 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
       <div
         ref={card}
         className="book-focus__card"
+        style={cardStyle}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(e) => endDrag(e, false)}
@@ -183,13 +193,12 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
         <button type="button" className="btn btn--round btn--quiet book-focus__close" aria-label={strings.common.close} onClick={onClose}>
           ✕
         </button>
-        <div className="book-focus__cover">
-          <BookCover title={title} coverUrl={coverUrl} seed={seed} fit="whole" largeUrl={large} eager />
-        </div>
+        <div className="book-focus__cover">{cover ?? <BookCover title={title} coverUrl={coverUrl} seed={seed} fit="whole" largeUrl={large} eager />}</div>
         <BookFocusInfo titleId={titleId} title={title} authors={authors} chips={chips}>
           {children}
         </BookFocusInfo>
       </div>
+      {stage}
     </dialog>
   );
 }

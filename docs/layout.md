@@ -298,6 +298,35 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   either side stays clear. On the tablet emulator nothing scrolls the page at 844×390, 932×430, 667×375,
   740×360, 844×340 or 667×320, and the read sheet fits at 667×320 (its 72 px choices and Back on screen). The
   tablet sizes are unchanged from 1.41.0 to the pixel.
+- **The 3D book** (the developer bar's **3D book** / **Panel** switch, 3D book the default; 1.44.0 prototype): no
+  cover beside the row. Once the row is at rest, the selected book comes out of it as one CSS 3D box in a layer
+  over the whole screen (`SpineBook3D.tsx`; `book3d.ts` has the poses, unit-tested), never inside the scroller, so
+  nothing that scrolls or clips holds 3D and no snap target changes. Its spine is the flat spine's own face
+  (`SpineFace`, shared with the row), its front cover the shelf's `ShelfCover` (colour at once, -M, then -L faded;
+  a cover without CORS is fine, CSS only draws it), its top and fore-edge the Bookstack's page lines
+  (`--color-book-pages`, `--color-book-page-line`), its back the spine's colour. Its thickness and height are the
+  flat spine's, its depth the cover's shape (`bookDepth`). Every pose is the same transform list (`poseTransform`),
+  so CSS transitions between any two. It first stands exactly where the raised flat spine is (`inRowPose`) and the
+  flat spine hides in the same frame (`.spine--away`: no double book), then comes forward `--spine-book-pull`
+  (0.5) of its depth and turns `--spine-book-turn` (30°) about the edge where spine meets cover
+  (`--spine-book-pivot` 1), tipped `--spine-book-tip` (−6°), seen by a camera `--spine-book-perspective` (60rem)
+  away and `--spine-book-eye` (6rem) above it (a sliver of page lines on top), over `--duration-spine-pull`
+  (420 ms) on `--ease-glide`. It keeps its foot on the plank (`onPlank`) and is made smaller about it where it
+  would rise above the row (`fitPulled`): 9 % smaller than the raised spine at 1280×620, 3–4 % on phones. When
+  the row moves (a finger, a fling, a key, a tap on another spine) it goes back, fading over
+  `--duration-crossfade` while following the row's scroll, and the flat spine is there again under it: a fling
+  shows the flat rise only, and the book comes out after the settle (with Still, after the rise has eased in).
+  The 3D book is `aria-hidden`; the listbox stays the control.
+- **Tap to open** (the 3D book, a tap on the selected spine at rest, Enter or Space on the row): the focus view
+  (`BookFocus` with its `cover`, `stage`, `className` and `cardStyle` props) opens with its card hidden and a copy of
+  the 3D book in the dialog, where the other was. The book flies to the view's cover (`expandedPose`: turned a
+  quarter so the cover lies square in the screen's plane, grown to the cover's height) over
+  `--duration-spine-expand` (480 ms) while the dim fades in; then the card fades in round it and the flat cover in
+  the card takes over (sharp). Closing (✕, Back, Escape, a swipe down, a tap outside) plays it backwards from
+  where the cover is (after a swipe, where the finger left it). Reduced motion: no 3D book; a tap on the selected
+  spine opens the focus view, which fades in. In every landscape size the words stand in a slim column left of
+  the row, no cover (`--spine-info-width`: 14rem on tablets, 11.5rem on phones), "I read this!" (and Renewed /
+  Returned) one tap away; the freed width is the row's. Upright, the words stand above the row.
 - **No room** (`SPINE_ROOM_QUERY`, under 30rem wide, or under 18rem tall: a phone upright, 390×760, 360×740,
   320×640): the page shows Covers instead, with a note, and `data-spine-fallback="covers"` on `<main>`. Before
   1.42.0 it also needed 32rem of height, so phones on their side fell back too.
