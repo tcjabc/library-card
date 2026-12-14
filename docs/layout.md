@@ -212,6 +212,43 @@ parts in `shelfLayout.ts`; List is unchanged).
   → 1.40.0: 1 / 7 → 2 / 16 at 1280×620, 1 / 5 → 1 / 6 at 960×560, 0 / 0 → 1 / 7 at 844×390, 2 / 8 → 2 / 6 at
   800×1100 (3 bigger covers per row), 2 / 6 → 2 / 6 at 600×960, 1 / 2 → 1 / 3 at 390×760.
 
+## Spine shelf (prototype, #/dev/shelf)
+
+A prototype only, behind the developer tools' gate (the developer tools page, "Open the spine shelf"); My Bookshelf and
+Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfPage.tsx`, `SpineShelf.tsx`,
+`SpineRow.tsx`, `spineSources.tsx`, `spineShelf.css`, pure parts in `spineLayout.ts`). The pixel-read lint rule and
+`pixelGuard.test.ts` already cover that folder.
+
+- **The row**: one row of spines on the cover shelf's plank (the `--shelf-board-*` tokens) along the bottom. It
+  scrolls sideways, has an end (no wrap-around) and snaps each spine to the middle (`x mandatory`, no
+  `scroll-snap-stop`). The book in the middle is the selected one: it rises and grows (`--spine-raise`,
+  `--spine-grow`), and the 3 spines each side less and less (`falloffWeight`). The row leaves headroom for the
+  raised spine.
+- **The rise is on the spine's inner box** (`.spine__book`), never on `.spine`, the snap target. Chrome 103 snaps
+  the row again whenever a snap target's box changes, so a transform on it pulled the row back after every fling.
+- **Slow frames**: the books within `LAYER_REACH` (16) of the middle are layers (`will-change: transform`) while
+  the rise follows the row. Without that, Chrome redrew each rising spine at every new size (frames of 100–200 ms
+  on the tablet emulator during a fling). Making all 500 spines layers was smooth too, but costs 500 layers.
+- **Selection**: a scroll handler finds the spine in the middle by binary search over the measured centres
+  (`nearestIndex`; the falloff follows `fractionalIndex` while moving). The selection is committed `SETTLE_MS`
+  (120 ms) after the last scroll event (no `scrollend` on Chrome 103 or Safari 15.4). A tap on a spine, and the
+  arrow keys (Home, End), scroll to a worked-out position (`scrollLeftFor`, `scrollTo`; `scrollIntoView` did
+  nothing on Chrome 103). The row is a listbox with `aria-activedescendant`; a polite live region says the title.
+  Reduced motion: no rise while moving, the selected spine and its neighbours raised at once when it settles, taps
+  and keys jump.
+- **A spine**: as thick as the Bookstack's pile makes the book (`bookThickness`), 84–100 % of `--spine-height` by ISBN (`spineHeightScale`); the
+  cover colour the Bookstack stored (`cachedCoverLook`, darkened for white type), else a placeholder tone. The
+  title runs down the spine (`vertical-rl`: Chinese upright, Latin turned), one line with an ellipsis. A read book
+  has a ✓, a book waiting for a grown-up ⏳. A collection is a slipcase 2–4 books wide with the Set badge and its
+  progress.
+- **Above the row**: the selected book's cover (colour first, -M at once if it's loaded, then -L faded in;
+  neighbours fetched ahead, nearest first), and `BookFocusInfo` with the same chips and buttons as the focus view
+  (`useReadAction`/`ReadButton`; in Library Books also Renewed / Returned through `useLoanActions`).
+- **Two layouts in the landscape band**: the panel on top (cover and words side by side, the row under it) or the
+  panel in a left column (`--spine-side-width`) with the row filling the right. Portrait has the panel on top.
+- **No room** (`SPINE_ROOM_QUERY`, under 30rem wide or 32rem tall: phones, 844×390, 390×760): the page shows
+  Covers instead, with a note, and `data-spine-fallback="covers"` on `<main>`.
+
 ## Who uses the bands
 
 - `LANDSCAPE_BAND`: the cover shelf's `--shelf-cover-height`, the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in

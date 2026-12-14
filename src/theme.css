@@ -75,6 +75,16 @@
   /* A box set's books behind its cover. */
   --shelf-set-edge-1: #efe6d6;
   --shelf-set-edge-2: #ddd0b8;
+  /* The spine shelf's spines (prototype, #/dev/shelf, docs/layout.md). A spine in its cover's own
+     colour (made dark enough for white text by coverColour.spineColours, as the Bookstack's) has
+     --spine-ink text, in both themes; one in a placeholder tone has --color-on-cover-placeholder.
+     The edge is the spine's rounded back, the shadows a standing and a raised spine's, the frame a
+     set's slipcase. */
+  --spine-ink: #ffffff;
+  --spine-edge: inset -0.1875rem 0 0 rgba(0, 0, 0, 0.16), inset 0.125rem 0 0 rgba(255, 255, 255, 0.22);
+  --spine-shadow: 0 0.0625rem 0.125rem rgba(48, 32, 10, 0.3);
+  --spine-raised-shadow: 0 0.75rem 1rem -0.5rem rgba(48, 32, 10, 0.55);
+  --spine-set-frame-colour: rgba(255, 255, 255, 0.6);
 
   /* Confetti */
   --confetti-1: #f59f00;
@@ -471,6 +481,21 @@
   --shelf-board-radius: 0.1875rem;
   --shelf-cover-radius: 0.25rem;
   --shelf-set-step: 0.3125rem;
+  /* The spine shelf (prototype, #/dev/shelf, docs/layout.md): one row of spines on the cover
+     shelf's plank. A book of the reference thickness is --spine-width wide (each book's thickness
+     scales it, as in the Bookstack's pile; a set's slipcase is 2 to 4 books thick), the tallest
+     spine --spine-height (less in the landscape band, below; with the panel on the left the row
+     takes the column's height). The selected spine rises --spine-raise and grows by --spine-grow
+     (a share), its nearest three each side less. --spine-side-width is the panel's column. */
+  --spine-width: 2.75rem;
+  --spine-height: 15rem;
+  --spine-gap: 0.125rem;
+  --spine-raise: 1rem;
+  --spine-grow: 0.12;
+  --spine-radius: 0.1875rem;
+  --spine-badge: 1.5rem;
+  --spine-set-frame: 0.25rem;
+  --spine-side-width: 22rem;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
@@ -611,6 +636,7 @@
     --scanner-max-height: 55vh;
     --content-max-books: var(--content-max-landscape);
     --hub-tile-height: 13rem;
+    --spine-height: 10rem;
   }
 
   @supports (height: 1svh) {
@@ -722,6 +748,10 @@
     --shelf-cover-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.6), 0 0.25rem 0.5rem -0.25rem rgba(0, 0, 0, 0.6);
     --shelf-set-edge-1: #4a5268;
     --shelf-set-edge-2: #383f52;
+    --spine-edge: inset -0.1875rem 0 0 rgba(0, 0, 0, 0.3), inset 0.125rem 0 0 rgba(255, 255, 255, 0.12);
+    --spine-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.6);
+    --spine-raised-shadow: 0 0.75rem 1rem -0.5rem rgba(0, 0, 0, 0.85);
+    --spine-set-frame-colour: rgba(255, 255, 255, 0.35);
     --color-stair: #3a2c1c;
     --color-stair-edge: #5c4630;
     /* A dusk sky and a meadow in the evening (no stars). */

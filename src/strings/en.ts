@@ -325,6 +325,12 @@ export const en = {
     list: 'List',
   },
 
+  /** The spine shelf (a prototype for now, #/dev/shelf): one row of spines, the book in the middle shown big. */
+  spines: {
+    rowLabel: 'Books on the shelf',
+    seeBooks: 'See the books',
+  },
+
   /** Collections: box sets and series (kids' shelf, the trophy, and Grown-ups → Books). */
   collections: {
     setBadge: 'Set',
@@ -688,6 +694,23 @@ export const en = {
     stackLabel: 'A pile of {count} pretend books, newest on top',
     stackCentreBook: '{avatar} {title}',
     stackCentreTurned: 'Turned {degrees}° from you',
+
+    spineHeading: 'Spine shelf prototype',
+    spineIntro: 'My Bookshelf or Library Books as one row of spines on a plank, with the book in the middle shown big above it, for the reader using this device. Real books and real buttons: a read, a renewal or a return here is saved.',
+    spineOpen: 'Open the spine shelf',
+    spineTitle: 'Spine shelf (prototype)',
+    spineBack: 'Developer tools',
+    spineSource: 'Which books',
+    spineLayout: 'Where the book’s panel goes',
+    spineSourceHome: 'Bookshelf',
+    spineSourceLibrary: 'Library',
+    spineLayoutTop: 'Top',
+    spineLayoutSide: 'Left',
+    spineFalloff: 'Neighbours rise as the row moves',
+    spineOn: 'Rise',
+    spineOff: 'Still',
+    spineFallback: 'No room for spines on this screen, so it shows Covers, as My Bookshelf and Library Books would.',
+    spineEmpty: 'No books here yet.',
 
     measureHeading: 'Measurements',
     measureSummary: 'Measurements: {fps} FPS, {dropped} dropped',

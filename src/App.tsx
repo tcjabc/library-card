@@ -24,6 +24,7 @@ const FamilyStack = lazy(() => import('./screens/journeys/FamilyStack'));
 const JourneyScreen = lazy(() => import('./screens/journeys/JourneyScreen').then((m) => ({ default: m.JourneyScreen })));
 const DevPage = lazy(() => import('./dev/DevPage'));
 const StackDevPage = lazy(() => import('./dev/StackDevPage'));
+const SpineShelfPage = lazy(() => import('./books/shelf/SpineShelfPage'));
 const GrownUpsArea = lazy(() => import('./grownups/GrownUpsArea'));
 
 export function App() {
@@ -121,6 +122,19 @@ function Routes() {
           <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
             <StackDevPage />
           </Suspense>
+        </GrownUpGate>
+      );
+    case '/dev/shelf':
+      // The spine shelf prototype: the active reader's real books (developer tools link here).
+      return (
+        <GrownUpGate>
+          <RequireReader>
+            {(reader) => (
+              <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
+                <SpineShelfPage key={reader.id} reader={reader} />
+              </Suspense>
+            )}
+          </RequireReader>
         </GrownUpGate>
       );
     default:

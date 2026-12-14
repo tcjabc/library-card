@@ -186,17 +186,40 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
         <div className="book-focus__cover">
           <BookCover title={title} coverUrl={coverUrl} seed={seed} fit="whole" largeUrl={large} eager />
         </div>
-        <div className="book-focus__info">
-          <div className="book-focus__text">
-            <h2 id={titleId} className="book-focus__title">
-              {title}
-            </h2>
-            {authors.length > 0 && <p className="book-focus__author">{authors.join(', ')}</p>}
-            {chips && <div className="book-focus__chips">{chips}</div>}
-          </div>
-          <div className="book-focus__actions">{children}</div>
-        </div>
+        <BookFocusInfo titleId={titleId} title={title} authors={authors} chips={chips}>
+          {children}
+        </BookFocusInfo>
       </div>
     </dialog>
+  );
+}
+
+interface BookFocusInfoProps {
+  /** The title's id, for what it names (the dialog). */
+  titleId?: string;
+  title: string;
+  authors: readonly string[];
+  chips?: ReactNode;
+  /** The book's buttons. */
+  children: ReactNode;
+}
+
+/**
+ * The focus view's details: the whole title, the authors, the chips and the book's buttons. The
+ * focus view shows it beside or under the cover; the spine shelf prototype (#/dev/shelf) shows it
+ * for the book in the middle of its row.
+ */
+export function BookFocusInfo({ titleId, title, authors, chips, children }: BookFocusInfoProps) {
+  return (
+    <div className="book-focus__info">
+      <div className="book-focus__text">
+        <h2 id={titleId} className="book-focus__title">
+          {title}
+        </h2>
+        {authors.length > 0 && <p className="book-focus__author">{authors.join(', ')}</p>}
+        {chips && <div className="book-focus__chips">{chips}</div>}
+      </div>
+      <div className="book-focus__actions">{children}</div>
+    </div>
   );
 }

@@ -8,16 +8,17 @@ import { CoverShelf } from '../books/shelf/CoverShelf';
 import { filterShelf, type ShelfFilter } from '../books/shelfFilter';
 import { useReadAction } from '../books/useReadAction';
 import { SetRow, SetSheet, ShelfSet } from '../collections/KidsSet';
-import { loadCollections, progressOf, type CollectionView } from '../collections/load';
+import { progressOf } from '../collections/load';
 import { setCover } from '../collections/setDisplay';
 import { groupShelf, setSearchables, type ShelfItem } from '../collections/shelfItems';
-import { useDataQuery, type Book, type DataStore, type HomeItem, type ReadSummary, type Reader } from '../data';
+import { useDataQuery, type DataStore, type Reader } from '../data';
 import { isSearching } from '../lib/search';
 import { fmt, strings } from '../strings';
 import { BookFocus } from '../ui/BookFocus';
 import { NoSearchMatch, SearchBar } from '../ui/SearchBar';
 import { useReaderSearch } from '../ui/useReaderSearch';
 import { BackToHub } from './BackToHub';
+import { loadShelf, SHELF_TABLES, type ShelfEntry } from './shelfData';
 
 /**
  * #/shelf — the household's Home books, as Covers (the default: covers standing on shelves,
@@ -27,32 +28,6 @@ import { BackToHub } from './BackToHub';
  * adds one read event for the active reader, with an Undo toast. There is deliberately no way to
  * clear all reads here.
  */
-
-interface ShelfEntry {
-  item: HomeItem;
-  book: Book | null;
-  summary: ReadSummary | null;
-}
-
-interface ShelfData {
-  entries: ShelfEntry[];
-  collections: CollectionView[];
-  summaries: Map<string, ReadSummary>;
-}
-
-async function loadShelf(store: DataStore, reader: Reader): Promise<ShelfData> {
-  const [items, summaries] = await Promise.all([store.listHomeItems(reader.household_id), store.listReadSummaries(reader.id)]);
-  const [books, collections] = await Promise.all([store.getBooks(items.map((i) => i.isbn)), loadCollections(store, reader.household_id, items)]);
-  const bookByIsbn = new Map(books.map((b) => [b.isbn, b]));
-  const summaryByIsbn = new Map(summaries.map((s) => [s.isbn, s]));
-  return {
-    entries: items.map((item) => ({ item, book: bookByIsbn.get(item.isbn) ?? null, summary: summaryByIsbn.get(item.isbn) ?? null })),
-    collections,
-    summaries: summaryByIsbn,
-  };
-}
-
-const SHELF_TABLES = ['home_items', 'books', 'covers', 'read_events', 'collections'] as const;
 
 export function Shelf({ reader }: { reader: Reader }) {
   const t = strings.shelf;

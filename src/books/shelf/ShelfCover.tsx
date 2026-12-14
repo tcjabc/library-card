@@ -15,6 +15,11 @@ interface ShelfCoverProps {
   eager?: boolean;
   /** More classes for the cover's box (a set's). */
   className?: string;
+  /**
+   * A sharper copy of the same cover (bookFocus.largerCoverUrl), faded in over it once loaded: the
+   * spine shelf prototype's focus panel, where the cover is big.
+   */
+  largeUrl?: string | null;
   /** On the cover: read state, borrower, due chip, a set's badges. */
   children?: ReactNode;
 }
@@ -27,8 +32,10 @@ interface ShelfCoverProps {
  * (--duration-crossfade), or shows at once when it was already loaded. With no picture (none, or it
  * failed) the title shows on the coloured card.
  */
-export function ShelfCover({ title, coverUrl, seed, room, eager = false, className = '', children }: ShelfCoverProps) {
+export function ShelfCover({ title, coverUrl, seed, room, eager = false, largeUrl = null, className = '', children }: ShelfCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  /** The sharper copy, once it has loaded (one that fails is never shown). */
+  const [largeShown, setLargeShown] = useState<string | null>(null);
   /** The picture that has loaded, its shape, and whether it was there at once (no fade). */
   const [loaded, setLoaded] = useState<{ url: string; aspect: number; instant: boolean } | null>(null);
   const img = useRef<HTMLImageElement>(null);
@@ -68,6 +75,17 @@ export function ShelfCover({ title, coverUrl, seed, room, eager = false, classNa
         />
       ) : (
         <span className="cover__title">{title}</span>
+      )}
+      {picture && largeUrl && (
+        <img
+          className={`shelf-cover__img shelf-cover__img--large${largeShown === largeUrl ? ' shelf-cover__img--shown' : ''}`}
+          src={largeUrl}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLargeShown(largeUrl)}
+        />
       )}
       {children}
     </span>

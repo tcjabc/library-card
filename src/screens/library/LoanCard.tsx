@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { BookRow } from '../../books/BookList';
 import { CoverCard } from '../../books/CoverCard';
+import { ReadState } from '../../books/ReadButton';
 import type { ShelfPlace } from '../../books/shelf/CoverShelf';
 import type { Book, Loan, Reader } from '../../data';
 import { DueChip } from '../../library/DueChip';
@@ -114,6 +115,17 @@ function LoanIconActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?:
 }
 
 /** Renewed / Returned in the book focus view: full-width kid buttons under "I read this!". */
+/** A library book's chips in its focus view: when it's due (while out), its read state, the borrower (My house). */
+export function LoanFocusChips({ loan, today, readCount, waiting, borrower }: { loan: Loan; today: string; readCount: number; waiting: boolean; borrower: Reader | null }) {
+  return (
+    <>
+      {loan.returned_at === null && <DueChip due={loan.due_date} today={today} />}
+      <ReadState count={readCount} waiting={waiting} />
+      {borrower && <Borrower reader={borrower} small />}
+    </>
+  );
+}
+
 export function LoanActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?: () => void; onReturn?: () => void }) {
   const t = strings.library;
   return (

@@ -51,6 +51,15 @@ export default function DevPage() {
           </a>
         </div>
       </section>
+      <section className="stack card">
+        <h2>{t.spineHeading}</h2>
+        <p className="muted small">{t.spineIntro}</p>
+        <div className="row">
+          <a className="btn" href={href('/dev/shelf')}>
+            {t.spineOpen}
+          </a>
+        </div>
+      </section>
       <JourneyMotionPanel />
       <FinalePanel />
       <SelfTestPanel />

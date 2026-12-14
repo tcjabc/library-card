@@ -2,25 +2,24 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { BookList } from '../../books/BookList';
 import { useBookView } from '../../books/bookView';
 import { BookViewToggle } from '../../books/BookViewToggle';
-import { ReadButton, ReadState } from '../../books/ReadButton';
+import { ReadButton } from '../../books/ReadButton';
 import { CoverShelf, type ShelfPlace } from '../../books/shelf/CoverShelf';
 import { useReadAction } from '../../books/useReadAction';
-import { useDataQuery, type Book, type DataStore, type Loan, type Reader } from '../../data';
-import { DueChip } from '../../library/DueChip';
+import { useDataQuery, type DataStore, type Loan, type Reader } from '../../data';
 import { useToday } from '../../lib/clock';
-import { formatCalendarDate } from '../../lib/dates';
 import { getLibraryView, setLibraryView } from '../../library/libraryView';
 import { loansInView, type LibraryView } from '../../library/loans';
 import { isSearching, searchBooks } from '../../lib/search';
 import { fmt, strings } from '../../strings';
 import { BookFocus } from '../../ui/BookFocus';
 import { NoSearchMatch, SearchBar } from '../../ui/SearchBar';
-import { useToast } from '../../ui/Toast';
 import { useReaderSearch } from '../../ui/useReaderSearch';
 import { BackToHub } from '../BackToHub';
 import { BorrowSheet } from './BorrowSheet';
-import { LoanActions, LoanCard, LoanRow } from './LoanCard';
+import { LoanActions, LoanCard, LoanFocusChips, LoanRow } from './LoanCard';
 import { ReturnSheet } from './ReturnSheet';
+import { useLoanActions } from './useLoanActions';
+import { LIBRARY_TABLES, loadLibrary } from './libraryData';
 
 /**
  * #/library — library books (public-library loans; Home Library books are on the Shelf), for the
@@ -31,33 +30,8 @@ import { ReturnSheet } from './ReturnSheet';
  * narrows both lists (what's out and the returned books) within Mine or My house.
  */
 
-interface LibraryData {
-  loans: Loan[];
-  readers: Map<string, Reader>;
-  books: Map<string, Book>;
-  readCounts: Map<string, number>;
-}
-
-async function loadLibrary(store: DataStore, reader: Reader): Promise<LibraryData> {
-  const [loans, readers, summaries] = await Promise.all([
-    store.listLoans(reader.household_id),
-    store.listReaders(reader.household_id),
-    store.listReadSummaries(reader.id),
-  ]);
-  const books = await store.getBooks([...new Set(loans.map((loan) => loan.isbn))]);
-  return {
-    loans,
-    readers: new Map(readers.map((r) => [r.id, r])),
-    books: new Map(books.map((b) => [b.isbn, b])),
-    readCounts: new Map(summaries.map((s) => [s.isbn, s.count])),
-  };
-}
-
-const TABLES = ['loans', 'books', 'covers', 'read_events', 'libraries', 'readers'] as const;
-
 export function LibraryBooks({ reader }: { reader: Reader }) {
   const t = strings.library;
-  const toast = useToast();
   const today = useToday();
   const [sheet, setSheet] = useState<'borrow' | 'return' | null>(null);
   const [view, setView] = useState<LibraryView>(() => getLibraryView(reader.id));
@@ -71,33 +45,11 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   };
 
   const query = useCallback((s: DataStore) => loadLibrary(s, reader), [reader]);
-  const { data, store, loading } = useDataQuery(query, TABLES);
+  const { data, store, loading } = useDataQuery(query, LIBRARY_TABLES);
   const { read, pending, withPending, sheet: readSheet, waiting } = useReadAction(store, reader);
 
   const titleOf = (loan: Loan) => data?.books.get(loan.isbn)?.title ?? strings.shelf.thisBook;
-
-  const renew = (loan: Loan) => {
-    if (!store) return;
-    const previous = loan.due_date;
-    void withPending(loan.isbn, async () => {
-      const renewed = await store.renewLoan(loan.id);
-      toast({
-        message: fmt(t.renewedToast, { date: renewed.due_date ? formatCalendarDate(renewed.due_date) : '' }),
-        action: { label: strings.shelf.undo, onAction: () => void withPending(loan.isbn, async () => void (await store.unrenewLoan(loan.id, previous))) },
-      });
-    });
-  };
-
-  const giveBack = (loan: Loan) => {
-    if (!store) return;
-    void withPending(loan.isbn, async () => {
-      await store.returnLoan(loan.id);
-      toast({
-        message: fmt(t.returnedToast, { title: titleOf(loan) }),
-        action: { label: strings.shelf.undo, onAction: () => void withPending(loan.isbn, async () => void (await store.unreturnLoan(loan.id))) },
-      });
-    });
-  };
+  const { renew, giveBack, loanButtons } = useLoanActions(store, reader, withPending, titleOf);
 
   const inView = loansInView(data?.loans ?? [], view, reader.id);
   const searchable = (loan: Loan) => ({ title: titleOf(loan), authors: data?.books.get(loan.isbn)?.authors ?? [] });
@@ -109,8 +61,6 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   const countOf = (loan: Loan) => data?.readCounts.get(loan.isbn) ?? 0;
   const coverOf = (loan: Loan) => data?.books.get(loan.isbn)?.cover_url ?? null;
   const borrowerOf = (loan: Loan) => (house ? (data?.readers.get(loan.reader_id) ?? null) : null);
-  /** Renewed / Returned only on the reader's own loans that are still out. */
-  const loanButtons = (loan: Loan) => (loan.reader_id === reader.id && loan.returned_at === null ? { onRenew: () => renew(loan), onReturn: () => giveBack(loan) } : {});
   /** One card on the shelf (a tap opens its focus view) or, with no place, a List row (its buttons inline); the borrower's avatar in My house. */
   const card = (loan: Loan, place: ShelfPlace | null) => {
     const shared = {
@@ -203,17 +153,7 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
           authors={data?.books.get(focused.isbn)?.authors ?? []}
           coverUrl={data?.books.get(focused.isbn)?.cover_url ?? null}
           seed={focused.isbn}
-          chips={
-            <>
-              {focused.returned_at === null && <DueChip due={focused.due_date} today={today} />}
-              <ReadState count={countOf(focused)} waiting={waiting.has(focused.isbn)} />
-              {focusedBorrower && (
-                <span className="avatar avatar--sm" role="img" aria-label={fmt(t.borrowedBy, { name: focusedBorrower.display_name })}>
-                  {focusedBorrower.avatar}
-                </span>
-              )}
-            </>
-          }
+          chips={<LoanFocusChips loan={focused} today={today} readCount={countOf(focused)} waiting={waiting.has(focused.isbn)} borrower={focusedBorrower} />}
           returnFocus={focus?.from}
           onClose={() => setFocus(null)}
         >

@@ -172,6 +172,38 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     for (const { name, css } of files) expect(css, name).not.toContain('content-visibility');
   });
 
+  it('the spine shelf prototype: tokens in both themes, a mandatory snap without snap-stop, the plank, no vh (#/dev/shelf)', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    const at = (where: string, property: string) => rules.filter((d) => d.where === where && d.property === property).map((d) => d.value);
+    const dark = '@media (prefers-color-scheme:dark) > :root';
+    for (const token of ['--spine-edge', '--spine-shadow', '--spine-raised-shadow', '--spine-set-frame-colour']) {
+      expect(at(':root', token), token).toHaveLength(1);
+      expect(at(dark, token), token).toHaveLength(1);
+      expect(at(dark, token), token).not.toEqual(at(':root', token));
+    }
+    // Text on a cover's own colour is white in both themes (the colour is darkened for it).
+    expect(at(':root', '--spine-ink')).toEqual(['#fff']);
+    for (const token of ['--spine-width', '--spine-height', '--spine-raise', '--spine-grow', '--spine-side-width']) expect(at(':root', token), token).toHaveLength(1);
+    expect(at('@media (orientation:landscape) and (max-height:50rem) > :root', '--spine-height')).toHaveLength(1);
+    // One sideways row, every spine snapping to the middle; no snap-stop (a fling may pass many books).
+    expect(at('.spine-row__scroller', 'scroll-snap-type')).toEqual(['x mandatory']);
+    expect(at('.spine', 'scroll-snap-align')).toEqual(['center']);
+    for (const { name, css } of files) expect(css, name).not.toContain('scroll-snap-stop');
+    // The raise is a transform SpineRow writes a frame at a time: no transition on the spines.
+    expect(rules.filter((d) => d.where.startsWith('.spine') && d.property === 'transition')).toEqual([]);
+    // The cover shelf's plank under the row, and the title along the spine on one line.
+    expect(at('.spine-row:after', 'background')).toEqual(['linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom))']);
+    expect(at('.spine-row:after', 'height')).toEqual(['var(--shelf-board-height)']);
+    expect(at('.spine__title', 'writing-mode')).toEqual(['vertical-rl']);
+    expect(at('.spine__title', 'white-space')).toEqual(['nowrap']);
+    expect(at('.spine__title', 'text-overflow')).toEqual(['ellipsis']);
+    // The page is fixed to the view's edges: no viewport units at all.
+    expect(rules.filter((d) => /^\.spine/.test(d.where) && /\d(?:[dls]?v[hw]|vmin|vmax)\b/.test(d.value))).toEqual([]);
+    // The panel's sharper cover is one of the shelf cover's pictures: it fades in, and not for reduced motion.
+    const still = rules.filter((d) => d.where.startsWith('@media (prefers-reduced-motion:reduce) > ') && d.where.includes('.shelf-cover__img'));
+    expect(still.map((d) => d.property)).toEqual(expect.arrayContaining(['transition']));
+  });
+
   it('the book focus view: shown only while open, rises with a from-only keyframe, still for reduced motion', () => {
     const rules = files.flatMap(({ css }) => declarations(css));
     // Only an open dialog is laid out: a display on .book-focus itself would show it closed.
