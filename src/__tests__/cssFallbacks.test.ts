@@ -185,6 +185,14 @@ describe('the production CSS uses nothing newer than Chrome 103 and Safari 15.4'
     expect(seen).toBeGreaterThan(0);
   });
 
+  it('the sheets’ dim backdrop is declared on ::backdrop itself, in both themes (it inherits nothing from :root on Chrome 103 / Safari 15.4)', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    const backdrop = rules.filter((d) => d.property === '--color-backdrop');
+    expect(backdrop.map((d) => d.where).sort()).toEqual(['::backdrop', '@media (prefers-color-scheme:dark) > ::backdrop']);
+    for (const d of backdrop) expect(d.value, d.where).toMatch(/^(?:rgba?\(|#)/);
+    expect(rules).toContainEqual(expect.objectContaining({ where: '.sheet::backdrop', property: 'background', value: 'var(--color-backdrop)' }));
+  });
+
   it('the finale scene fills its dialog (100%), not the large viewport', () => {
     const scene = files.flatMap(({ css }) => declarations(css)).filter((d) => d.where === '.journey-finale .journey-scene');
     expect(scene.map((d) => `${d.property}:${d.value}`)).toEqual(expect.arrayContaining(['position:absolute', 'height:100%']));

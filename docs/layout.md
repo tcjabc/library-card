@@ -100,6 +100,19 @@ title, books to go and Change journey, and the track in the rest, up to `--conte
 rules are written `.page.journey-page`: `journeys.css` loads before `base.css`, whose `.page` would otherwise
 keep the 40rem column.
 
+## Sheets, toasts and the top layer (1.38.1)
+
+Every sheet and celebration opens with `showModal()`: the dialog goes in the top layer, above anything on
+the page whatever its z-index, and everything outside it is inert.
+
+- **Toasts** show inside the topmost open modal dialog (`topModal`, `src/ui/topLayer.ts`), as confetti does,
+  so Undo can be tapped after a read made in a sheet (a collection's set sheet). With no dialog open they show on
+  the page as before. While a toast shows it follows the dialogs: when its sheet closes it moves back to the
+  page. A new region is empty for one frame so screen readers hear the toast.
+- **The dim backdrop** is `--color-backdrop`, declared on `::backdrop` itself in both themes (`theme.css`):
+  `::backdrop` inherits nothing from `:root` on Chrome 103 and Safari 15.4 (Chrome inherits from 122), so
+  a token on `:root` left every sheet with no dim there. A backdrop token goes on `::backdrop`, never `:root`.
+
 ## Who uses the bands
 
 - `LANDSCAPE_BAND`: the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in

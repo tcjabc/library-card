@@ -336,8 +336,7 @@
   --stack-cloud: #ffffff;
   --stack-cloud-shade: #d3e2ef;
 
-  /* Overlays */
-  --color-backdrop: rgba(20, 24, 33, 0.55);
+  /* Overlays (the sheets' dim backdrop is declared on ::backdrop, below the print tokens) */
   --color-toast: #1f2430;
   --color-on-toast: #ffffff;
 
@@ -638,6 +637,15 @@
   --poster-paper: #ffffff;
 }
 
+/*
+ * A modal dialog's ::backdrop inherits nothing from the page on our oldest browsers (Chrome 103,
+ * Safari 15.4; Chrome inherits from 122), so a token on :root is unset there and the sheets had no
+ * dim behind them (1.38.1). The backdrop's tokens are declared on ::backdrop itself, in both themes.
+ */
+::backdrop {
+  --color-backdrop: rgba(20, 24, 33, 0.55);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --color-brand: #748ffc;
@@ -891,5 +899,9 @@
     --color-on-toast: #141821;
     --color-danger: #ff6b6b;
     --color-on-danger: #2b0a0a;
+  }
+
+  ::backdrop {
+    --color-backdrop: rgba(0, 0, 0, 0.6);
   }
 }
