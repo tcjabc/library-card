@@ -13,7 +13,11 @@
   padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right))
     max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
   background: var(--color-bg);
+  /* Clipped, never scrolled: the angled shelf's near end and the pulled-out book show past the
+     page's edges, and focusing the row scrolled a hidden-overflow page to them (Safari before 16
+     has no clip and scrolls). */
   overflow: hidden;
+  overflow: clip;
 }
 
 /* The developer bar: one row (it scrolls sideways where it doesn't fit), so the shelf's height is honest. */
@@ -343,12 +347,62 @@
 }
 
 /*
- * The 3D book (SpineBook3D.tsx, book3d.ts): a layer over the whole screen, so nothing that
- * scrolls or clips holds 3D. Its track has the camera (perspective acts on its children only)
- * and follows the row while the book goes back into it, fading; the book is one box of five
- * faces, each turned into place. Opacity, overflow and filters stay off the book itself: any of
- * them would flatten it.
+ * The angled shelf (the 3D book look without reduced motion: SpineShelf adds the class; book3d.ts).
+ * The row has the camera and is one 3D space: its scroller, its plank and the 3D books' layer
+ * (a sibling of the scroller, never inside it) are each turned about the row's middle, where the
+ * selected spine stands, so the 3D books sort with the spines (a book still in the row is behind
+ * its neighbours). Opacity, overflow and filters stay off everything between the row and a
+ * book's faces: any of them would flatten it.
  */
+.spine-shelf--angled .spine-row {
+  perspective: var(--spine-shelf-perspective);
+  perspective-origin: 50% var(--spine-shelf-eye);
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+.spine-shelf--angled .spine-row__scroller,
+.spine-shelf--angled .spine-row::after,
+.spine-shelf--angled .spine-row__layer {
+  transform: rotateY(var(--spine-shelf-angle));
+}
+
+.spine-row__layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+/* One book's track: follows the row while the book goes back into it (SpineShelf moves it). */
+.book3d-track {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+/* At the flat spine's place, moving, rising and growing as it does (SpineBook3D's followSpines copies
+   its transform; eased as the spine's is where the rise is only on the selected spine). */
+.book3d-follow {
+  position: absolute;
+  transform-origin: 50% 100%;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+
+.spine-row__scroller--ease ~ .spine-row__layer .book3d-follow {
+  transition: transform var(--duration-spine-settle) var(--ease-glide);
+}
+
+/* The focus view's copy: a layer over the dialog, its frame at the row's place with the row's camera. */
 .book3d-stage {
   position: fixed;
   top: 0;
@@ -360,17 +414,8 @@
   pointer-events: none;
 }
 
-.book3d-stage__track {
+.book3d-frame {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  transition: opacity var(--duration-crossfade) linear;
-}
-
-.book3d-stage--leaving .book3d-stage__track {
-  opacity: 0;
 }
 
 /* In the focus view: over the card. */
@@ -378,18 +423,24 @@
   z-index: 1;
 }
 
-.book3d {
+/* The book: the outer element slides (or, in the focus view, moves), the inner one tips (or turns), each with its own timing. */
+.book3d,
+.book3d__inner {
   position: absolute;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
+}
+
+.book3d {
   will-change: transform;
   pointer-events: none;
 }
 
-.book3d--tappable {
-  pointer-events: auto;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+.book3d__inner {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .book3d__face {
@@ -397,6 +448,18 @@
   display: block;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  transition: opacity var(--duration-crossfade) linear;
+}
+
+/* Standing in for the flat spine (the frame before it sets off): only its spine, as the flat one. On
+   the angled shelf its cover would show at once above shorter neighbours; it fades in as it slides. */
+.book3d--arriving .book3d__face:not(.book3d__spine) {
+  opacity: 0;
+}
+
+/* The last of the way back: the faces fade over the flat spine, which shows again under them. */
+.book3d--fading .book3d__face {
+  opacity: 0;
 }
 
 /* The spine: the flat spine's own face (the row's .spine__book styles), filling the box. */

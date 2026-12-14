@@ -3,11 +3,34 @@ import { cssLength } from '../../staircase/canvasHelpers';
 import { BookFocus, BookFocusInfo } from '../../ui/BookFocus';
 import { useReducedMotion } from '../../ui/useReducedMotion';
 import { largerCoverUrl } from '../bookFocus';
-import { bookDepth, expandedPose, eyePoint, fitPulled, inRowPose, pivotAt, pulledPose, type BookGeometry, type FlatRise, type Rect } from './book3d';
+import {
+  bookDepth,
+  eyeOf,
+  fitOut,
+  flightExpanded,
+  flightFromRow,
+  flightInnerTransform,
+  flightOuterTransform,
+  footOrigin,
+  inRowPose,
+  overlapDelay,
+  relativeToFlat,
+  slideTransform,
+  tipTransform,
+  type BookBox,
+  type BookLook,
+  type Flight,
+  type FlatRise,
+  type Rect,
+  type Room,
+  type RowPose,
+  type ShelfView,
+} from './book3d';
 import { knownAspect, readBookTokens, readSettleMs, type BookTokens } from './book3dTokens';
 import { preloadCovers } from './coverPreload';
 import { ShelfCover } from './ShelfCover';
-import { Book3D, BookStage } from './SpineBook3D';
+import { followSpines } from './followSpines';
+import { Book3D, BookLayer, BookStage, BookTrack, type Part } from './SpineBook3D';
 import { DEFAULT_ASPECT, type Box } from './shelfLayout';
 import { coverPlace, keptIndex, neighboursNearestFirst } from './spineLayout';
 import { SpineRow, type SpineBook, type SpineRowHandle } from './SpineRow';
@@ -25,39 +48,62 @@ export type SpineLayout = 'top' | 'side';
 /** The selected book shown as a cover in a panel by the row, or as a 3D book pulled out of it. */
 export type SpineLook = 'panel' | 'book';
 
+/** How the 3D book comes out: it slides out of the row, then tips; or it only tips, where it stands. */
+export type SpinePull = 'slide' | 'tip';
+
 interface SpineShelfProps {
   books: readonly SpineShelfBook[];
   /** The selected book's chips and buttons (the focus view's: "I read this!", Renewed / Returned, a set's "See the books"). */
   focusParts: (book: SpineShelfBook) => { chips: ReactNode; actions: ReactNode };
   layout: SpineLayout;
   look: SpineLook;
+  /** The shelf's angle (degrees, the developer bar's; null: the token's, --spine-shelf-angle). */
+  angle: number | null;
+  pull: SpinePull;
   falloff: boolean;
   label: string;
 }
 
-/** The book out of the row: which, where, and how far out. */
-interface Pulled {
+/** A 3D book in the row: which, where, and which way it is going. */
+interface RowBook {
+  /** Its own (the layer keeps its element, and so its transitions, from coming out to going back). */
+  id: number;
   key: string;
   index: number;
-  geometry: BookGeometry;
+  box: BookBox;
   flat: FlatRise;
   tokens: BookTokens;
-  /** The row's scroll position when it came out (the layer follows the row from there). */
+  view: ShelfView;
+  room: Room;
+  look: BookLook;
+  /** The row's scroll position when it came out (its track follows the row from there). */
   scrollLeft: number;
-  /** The row's top on screen: the book comes out no taller than that. */
-  roomTop: number;
-  /** In the row (its first frame, and on the way back), or out. */
-  out: boolean;
-  /** On its way back into the row, fading. */
-  leaving: boolean;
-  /** Moving to its next pose over this long (ms). */
-  durationMs: number;
+  /** Where the slide ends, and where it is at rest out of the row (book3d.ts: fitOut). */
+  slid: RowPose;
+  out: RowPose;
+  /** Standing in for the flat spine (its first frame), out (or on its way), or going back. */
+  phase: 'in' | 'out' | 'back';
+  /** When it set off out (ms, performance.now). */
+  outAt: number;
+  /** The stages' delays this way (ms). */
+  slideDelay: number;
+  tipDelay: number;
+  /** At its pose at once (a new size, the focus view opening before it was out). */
+  instant: boolean;
+  /** Back in the row, fading over the flat spine. */
+  fading: boolean;
 }
 
 /** The focus view opened from the 3D book. */
 interface Focus {
   key: string;
-  /** Where the focus view's cover is (the book flies there), once measured. */
+  /** The row's box on screen, its camera and the book as it was in the row: the flight starts there. */
+  frame: Rect;
+  view: ShelfView;
+  box: BookBox;
+  start: Flight;
+  tokens: BookTokens;
+  /** Where the focus view's cover is (the book flies there), once measured: in the row's box. */
   target: Rect | null;
   /** The 3D book square to the screen over the cover, or still out of the row. */
   expanded: boolean;
@@ -71,6 +117,29 @@ interface Focus {
   from: HTMLElement | null;
 }
 
+let nextId = 1;
+
+const NO_PART: Part = { transform: 'none', origin: '0px 0px 0px', transition: 'none' };
+const glide = (ms: number, delay = 0) => `transform ${Math.round(ms)}ms var(--ease-glide) ${Math.round(delay)}ms`;
+
+/** The row book's two elements in its phase: where each is going and how. */
+/** How far in front of the row's plane a book going back comes to rest (px), before the flat spine takes over. */
+const BACK_IN_FRONT = 1;
+
+function rowParts(b: RowBook): { outer: Part; inner: Part } {
+  const origin = footOrigin(b.box);
+  // Going back it ends a hair in front of the row: where the falloff's grown neighbours overlap its
+  // spine a little (as the flat row's do, which their z-order sorts) it is the one in front.
+  const pose = b.phase === 'out' ? b.out : b.phase === 'back' ? { ...inRowPose(b.flat), z: BACK_IN_FRONT } : inRowPose(b.flat);
+  const { slideMs, tipMs } = b.tokens;
+  const moving = b.phase !== 'in' && !b.instant;
+  return {
+    // Inside the follow box, which rises and grows as the flat spine at rest does: the slide is what is beyond that.
+    outer: { transform: slideTransform(relativeToFlat(pose, b.flat)), origin, transition: moving ? glide(slideMs, b.slideDelay) : 'none' },
+    inner: { transform: tipTransform(pose), origin, transition: moving ? glide(tipMs, b.tipDelay) : 'none' },
+  };
+}
+
 /**
  * The spine shelf (prototype, #/dev/shelf; docs/layout.md): one row of spines on a plank along the
  * bottom (SpineRow), and the book in the middle shown by the row.
@@ -80,19 +149,23 @@ interface Focus {
  * on a book. The cover shows at once like the shelf's (its colour, then the cached -M copy, then
  * the sharper -L one faded in).
  *
- * The book look: no cover beside the row. Once the row is at rest the selected book comes out of
- * it as a 3D book (SpineBook3D, book3d.ts), turned so its cover shows; the title, chips and
- * buttons stand in a slim column (above the row upright). When the row moves the book goes back,
- * fading as it goes, and the flat spine takes over; during a fling only the flat rise shows. A
- * tap on the book (or Enter on the row) opens the focus view: the book flies there, turning
- * square to the screen and growing to the view's cover, and the details fade in beside or under
- * it; closing it (✕, Back, Escape, a swipe down, a tap outside) plays it backwards. Reduced
- * motion: no 3D book; a tap on the selected spine opens the focus view, which fades in.
+ * The book look: the shelf is angled (the row turned about the selected spine, --spine-shelf-angle,
+ * so the front covers face the reader a little) and there is no cover beside it. Once the row is
+ * at rest the selected book comes out as a 3D book (SpineBook3D, book3d.ts): it slides straight out
+ * of the row towards the reader, then, clear of it, tips its top towards the reader; going back
+ * (the row moves on) it tips back first, then slides in, and the flat spine takes over (a short
+ * fade). It never turns while among its neighbours. During a fling only the flat rise shows: the
+ * book comes out after the settle. The title, chips and buttons stand in a slim column (above the
+ * row upright). A tap on the book (or Enter on the row) opens the focus view: the book flies
+ * there, moving first, then turning square to the screen and growing to the view's cover, and the
+ * details fade in beside or under it; closing it (✕, Back, Escape, a swipe down, a tap outside)
+ * plays it backwards. Reduced motion: a flat row, no 3D book; a tap on the selected spine opens
+ * the focus view, which fades in.
  *
  * The covers either side of the selected book are fetched ahead, nearest first. A live region
  * says the new book's title.
  */
-export function SpineShelf({ books, focusParts, layout, look, falloff, label }: SpineShelfProps) {
+export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, label }: SpineShelfProps) {
   const [chosen, setChosen] = useState<{ key: string | null; index: number }>({ key: books[0]?.key ?? null, index: 0 });
   const [announce, setAnnounce] = useState('');
   const keys = books.map((b) => b.key);
@@ -102,25 +175,27 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
   const reduced = useReducedMotion();
   const solid = look === 'book' && !reduced;
   const row = useRef<SpineRowHandle | null>(null);
-  const track = useRef<HTMLDivElement>(null);
   const [palette] = useState(readPalette);
-  const [pulled, setPulled] = useState<Pulled | null>(null);
+  const [pulled, setPulled] = useState<RowBook | null>(null);
+  const [leaving, setLeaving] = useState<RowBook | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   /** A plain focus view (reduced motion: no 3D book): the book's key, and the row to focus again. */
   const [plain, setPlain] = useState<{ key: string; from: HTMLElement | null } | null>(null);
-  // The 3D book switched off (the panel look, reduced motion) or on again: nothing out of the row.
-  const [wasSolid, setWasSolid] = useState(solid);
-  if (wasSolid !== solid) {
-    setWasSolid(solid);
+  // The 3D book switched off (the panel look, reduced motion) or on again, or another angle or way out: nothing out of the row.
+  const shape = `${solid}|${angle}|${pull}`;
+  const [wasShape, setWasShape] = useState(shape);
+  if (wasShape !== shape) {
+    setWasShape(shape);
     setPulled(null);
+    setLeaving(null);
     setFocus(null);
   }
-  const timers = useRef<{ pull?: ReturnType<typeof setTimeout>; leave?: ReturnType<typeof setTimeout>; focus?: ReturnType<typeof setTimeout> }>({});
+  const timers = useRef<{ pull?: ReturnType<typeof setTimeout>; back?: ReturnType<typeof setTimeout>; fade?: ReturnType<typeof setTimeout>; focus?: ReturnType<typeof setTimeout> }>({});
   /** When the selection last changed (the flat rise eases in over --duration-spine-settle without the falloff). */
   const selectedAt = useRef(0);
-  const live = useRef({ books, pulled, focus, solid, falloff });
+  const live = useRef({ books, pulled, leaving, focus, solid, falloff, pull, selected });
   useLayoutEffect(() => {
-    live.current = { books, pulled, focus, solid, falloff };
+    live.current = { books, pulled, leaving, focus, solid, falloff, pull, selected };
   });
 
   // Fetch the neighbours' covers ahead, nearest first, then the sharper copies of the next ones each side.
@@ -139,47 +214,71 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
     const all = timers.current;
     return () => {
       clearTimeout(all.pull);
-      clearTimeout(all.leave);
+      clearTimeout(all.back);
+      clearTimeout(all.fade);
       clearTimeout(all.focus);
     };
   }, []);
 
-  /** Where book `index` stands in the row now, and its 3D book's size and pivot. */
-  const measureBook = useCallback((index: number, aspect?: number): Omit<Pulled, 'out' | 'leaving' | 'durationMs'> | null => {
+  /** Book `index` as a 3D book standing in for its flat spine: where, its camera, and where it comes out to. */
+  const measureBook = useCallback((index: number, aspect?: number): RowBook | null => {
     const handle = row.current;
+    const el = handle?.row();
     const b = live.current.books[index];
-    const box = handle?.spineBox(index);
-    if (!handle || !b || !box || box.width === 0) return null;
-    const tokens = readBookTokens();
-    const geometry: BookGeometry = {
-      left: box.left,
-      top: box.top,
-      width: box.width,
-      height: box.height,
-      depth: bookDepth(box.height, aspect ?? knownAspect(b.coverUrl)),
-      pivot: pivotAt(box.width, tokens.pivot),
+    const spine = handle?.spineBox(index);
+    if (!handle || !el || !b || !spine || spine.width === 0) return null;
+    const tokens = readBookTokens(el);
+    // The camera's height is the row's own perspective-origin (a share of its height: --spine-shelf-eye).
+    const eyeY = parseFloat(getComputedStyle(el).perspectiveOrigin.split(' ')[1] ?? '') || 0;
+    const view: ShelfView = { width: el.clientWidth, height: el.clientHeight, angle: tokens.angle, perspective: tokens.perspective, eyeY };
+    const box: BookBox = { ...spine, depth: bookDepth(spine.height, aspect ?? knownAspect(b.coverUrl)) };
+    const flat = handle.rise();
+    // From the row's top to the screen's bottom edge (the book may come forward over the plank).
+    const room: Room = { top: 0, bottom: window.innerHeight - el.getBoundingClientRect().top };
+    const look: BookLook = { pull: live.current.pull === 'tip' ? 0 : tokens.pull, tilt: tokens.tilt };
+    const { slid, out } = fitOut(view, box, flat, look, room);
+    return {
+      id: nextId++,
+      key: b.key,
+      index,
+      box,
+      flat,
+      tokens,
+      view,
+      room,
+      look,
+      scrollLeft: handle.scrollLeft(),
+      slid,
+      out,
+      phase: 'in',
+      outAt: 0,
+      slideDelay: 0,
+      tipDelay: 0,
+      instant: false,
+      fading: false,
     };
-    return { key: b.key, index, geometry, flat: handle.rise(), tokens, scrollLeft: handle.scrollLeft(), roomTop: handle.listbox()?.getBoundingClientRect().top ?? 0 };
   }, []);
 
   /** Book `index` out of the row: first exactly where its flat spine is (which hides), then out. */
   const pullOut = useCallback(
     (index: number) => {
       const m = measureBook(index);
-      if (!m) return;
-      clearTimeout(timers.current.leave);
-      setPulled({ ...m, out: false, leaving: false, durationMs: 0 });
+      if (m) setPulled(m);
     },
     [measureBook],
   );
 
-  // The frame after it stands in for the flat spine, the book comes out.
+  // The frame after it stands in for the flat spine, the book sets off: the slide, then the tip (overlapping the slide's end).
   useEffect(() => {
-    if (!pulled || pulled.out || pulled.leaving) return;
+    if (!pulled || pulled.phase !== 'in') return;
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        setPulled((p) => (p && p.key === pulled.key && !p.out && !p.leaving ? { ...p, out: true, durationMs: p.tokens.pullMs } : p));
+        setPulled((p) => {
+          if (!p || p.id !== pulled.id || p.phase !== 'in') return p;
+          const tipDelay = p.look.pull > 0 ? overlapDelay(p.tokens.slideMs, p.tokens.overlap) : 0;
+          return { ...p, phase: 'out', outAt: performance.now(), slideDelay: 0, tipDelay };
+        });
       });
     });
     return () => {
@@ -192,7 +291,7 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
     (index: number) => {
       const { solid: on, focus: opened, pulled: now, falloff: fall, books: all } = live.current;
       if (!on || opened) return;
-      if (now && !now.leaving && now.index === index && now.key === all[index]?.key) return;
+      if (now && now.index === index && now.key === all[index]?.key) return;
       clearTimeout(timers.current.pull);
       // Without the falloff the flat spine's rise eases in after the selection: come out once it has.
       const settle = fall ? 0 : Math.max(0, readSettleMs() - (performance.now() - selectedAt.current));
@@ -201,40 +300,71 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
     [pullOut],
   );
 
+  /** The book on its way back is in the row: the flat spine shows again under it as it fades, then it is gone. */
+  const backIn = useCallback((id: number) => {
+    const b = live.current.leaving;
+    if (!b || b.id !== id || b.fading) return;
+    clearTimeout(timers.current.back);
+    setLeaving({ ...b, fading: true });
+    clearTimeout(timers.current.fade);
+    timers.current.fade = setTimeout(() => setLeaving((x) => (x && x.id === id ? null : x)), b.tokens.fadeMs);
+  }, []);
+
   const onMove = useCallback(() => {
     clearTimeout(timers.current.pull);
     const now = live.current.pulled;
-    if (!now || now.leaving) return;
-    // Back into the row, fading as it goes (the flat spine shows again under it), then gone.
-    setPulled({ ...now, out: false, leaving: true, durationMs: now.tokens.fadeMs });
-    clearTimeout(timers.current.leave);
-    timers.current.leave = setTimeout(() => setPulled((p) => (p && p.leaving ? null : p)), now.tokens.fadeMs);
-  }, []);
-
-  // A book just out: its layer where the row is now (not where the last one was left).
-  useLayoutEffect(() => {
-    if (track.current) track.current.style.transform = '';
-  }, [pulled?.key, pulled?.scrollLeft]);
+    if (!now) return;
+    setPulled(null);
+    // Never set off out of the row: nothing to bring back.
+    if (now.phase !== 'out') return;
+    // Tip back first (as far as it had tipped), then slide back in: the slide waits for all but the overlap of that.
+    const { slideMs, tipMs, overlap } = now.tokens;
+    const elapsed = performance.now() - now.outAt;
+    const tipped = Math.min(1, Math.max(0, (elapsed - now.tipDelay) / tipMs));
+    const slideDelay = now.look.pull > 0 && tipped > 0 ? overlapDelay(tipMs * tipped, overlap) : 0;
+    clearTimeout(timers.current.back);
+    clearTimeout(timers.current.fade);
+    setLeaving({ ...now, phase: 'back', slideDelay, tipDelay: 0, instant: false });
+    // In any case back once its time is up.
+    timers.current.back = setTimeout(() => backIn(now.id), Math.max(slideDelay + slideMs, tipMs) + 120);
+  }, [backIn]);
 
   const onTrack = useCallback((scrollLeft: number) => {
-    const now = live.current.pulled;
-    const el = track.current;
-    if (!now || !el) return;
-    el.style.transform = `translate3d(${(now.scrollLeft - scrollLeft).toFixed(1)}px, 0px, 0px)`;
+    const el = row.current?.row();
+    if (!el) return;
+    for (const track of el.querySelectorAll<HTMLElement>('.book3d-track')) {
+      const from = Number(track.dataset.scrollFrom);
+      if (Number.isFinite(from)) track.style.transform = `translate3d(${(from - scrollLeft).toFixed(1)}px, 0px, 0px)`;
+    }
+    // A book on its way back that the row has carried past its end is gone at once (nothing clips the layer).
+    const b = live.current.leaving;
+    if (b && Math.abs(b.scrollLeft - scrollLeft) > b.view.width / 2 - b.box.width) {
+      clearTimeout(timers.current.back);
+      clearTimeout(timers.current.fade);
+      setLeaving(null);
+    }
   }, []);
+
+  const onLift = useCallback(() => followSpines(row.current?.row() ?? null), []);
 
   // A new size or a turn: the book where its spine now is, out at once.
   useEffect(() => {
     if (!solid) return;
     const again = () => {
+      setLeaving(null);
       const now = live.current.pulled;
-      if (!now || now.leaving) return;
-      const m = measureBook(now.index);
-      if (m) setPulled({ ...m, out: now.out, leaving: false, durationMs: 0 });
+      if (!now) return;
+      const m = measureBook(now.index, now.box.depth / now.box.height);
+      if (m) setPulled({ ...m, phase: now.phase === 'in' ? 'in' : 'out', outAt: now.outAt, instant: now.phase !== 'in' });
     };
     window.addEventListener('resize', again);
     return () => window.removeEventListener('resize', again);
   }, [solid, measureBook]);
+
+  // Another angle or way out (the developer bar): the selected book comes out again the new way.
+  useEffect(() => {
+    if (solid && live.current.selected >= 0) onRest(live.current.selected);
+  }, [shape, solid, onRest]);
 
   /** Open the focus view on book `index` (the 3D book, a tap on the selected spine, Enter). */
   const open = useCallback(
@@ -246,38 +376,76 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
         setPlain({ key: b.key, from });
         return;
       }
-      if (live.current.focus) return;
+      const el = row.current?.row();
+      if (live.current.focus || !el) return;
       clearTimeout(timers.current.pull);
-      const now = live.current.pulled;
-      if (!now || now.key !== b.key || now.leaving) {
-        const m = measureBook(index);
+      let now = live.current.pulled;
+      if (!now || now.key !== b.key || now.phase !== 'out') {
+        const m = now && now.key === b.key ? now : measureBook(index);
         if (!m) return;
-        setPulled({ ...m, out: true, leaving: false, durationMs: 0 });
+        now = { ...m, phase: 'out', instant: true };
+        setPulled(now);
       }
-      setFocus({ key: b.key, target: null, expanded: false, shown: false, swapped: false, closing: false, instant: false, from });
+      const r = el.getBoundingClientRect();
+      setFocus({
+        key: b.key,
+        frame: { left: r.left, top: r.top, width: r.width, height: r.height },
+        view: now.view,
+        box: now.box,
+        start: flightFromRow(now.view, now.box, now.out),
+        tokens: now.tokens,
+        target: null,
+        expanded: false,
+        shown: false,
+        swapped: false,
+        closing: false,
+        instant: false,
+        from,
+      });
     },
     [measureBook],
   );
 
+  // The book out of the row takes no touch (a swipe or a fling that starts on it moves the row), so
+  // a tap is the row's: where it lands on the book (its faces hit-tested for that moment) it opens
+  // the book instead of gliding to the spine under it.
+  useEffect(() => {
+    const el = row.current?.row();
+    if (!solid || !el) return;
+    const onClick = (event: MouseEvent) => {
+      const b = live.current.pulled;
+      const book = el.querySelector<HTMLElement>('.book3d--tappable');
+      if (!b || b.phase !== 'out' || live.current.focus || !book) return;
+      book.style.pointerEvents = 'auto';
+      const hit = document.elementFromPoint(event.clientX, event.clientY);
+      book.style.pointerEvents = '';
+      if (!hit || !book.contains(hit)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(b.index);
+    };
+    el.addEventListener('click', onClick, true);
+    return () => el.removeEventListener('click', onClick, true);
+  }, [solid, open]);
+
   const close = useCallback(() => {
     const f = live.current.focus;
-    const p = live.current.pulled;
     if (!f || f.closing) return;
     clearTimeout(timers.current.focus);
-    if (!f.expanded || !p) {
+    if (!f.expanded) {
       setFocus(null);
       return;
     }
     // The details fade and the 3D book takes over from the cover (where it is now: a swipe down moves
-    // it), then it flies back out of the row.
+    // it), then it flies back out of the row: turning back first, then moving.
     const cover = document.querySelector('.spine-focus__slot .shelf-cover')?.getBoundingClientRect();
-    const target = cover && cover.width > 0 ? { left: cover.left, top: cover.top, width: cover.width, height: cover.height } : f.target;
+    const target = cover && cover.width > 0 ? { left: cover.left - f.frame.left, top: cover.top - f.frame.top, width: cover.width, height: cover.height } : f.target;
     setFocus({ ...f, target, closing: true, shown: false, swapped: false, instant: true });
     timers.current.focus = setTimeout(() => {
       setFocus((x) => (x && x.closing ? { ...x, expanded: false, instant: false } : x));
       // Gone when it is back out of the row (and in any case once the flight's time is up).
-      timers.current.focus = setTimeout(() => setFocus((x) => (x && x.closing ? null : x)), p.tokens.expandMs + 120);
-    }, p.tokens.fadeMs);
+      timers.current.focus = setTimeout(() => setFocus((x) => (x && x.closing ? null : x)), f.tokens.expandMs + 120);
+    }, f.tokens.fadeMs);
   }, []);
 
   // Once the focus view's cover is measured, the book flies there (the details show once it has, or once its time is up).
@@ -290,8 +458,7 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
   /** The dialog's 3D book has reached its pose. */
   const onFocusBookDone = useCallback(() => {
     const f = live.current.focus;
-    const p = live.current.pulled;
-    if (!f || !p) return;
+    if (!f) return;
     if (f.closing && !f.expanded) {
       setFocus(null);
       return;
@@ -299,11 +466,11 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
     if (!f.closing && f.expanded && !f.shown) {
       setFocus({ ...f, shown: true });
       clearTimeout(timers.current.focus);
-      timers.current.focus = setTimeout(() => setFocus((x) => (x && x.shown && !x.closing ? { ...x, swapped: true } : x)), p.tokens.fadeMs);
+      timers.current.focus = setTimeout(() => setFocus((x) => (x && x.shown && !x.closing ? { ...x, swapped: true } : x)), f.tokens.fadeMs);
     }
   }, []);
 
-  const expandMs = pulled?.tokens.expandMs ?? 0;
+  const expandMs = focus?.tokens.expandMs ?? 0;
   const flying = !!focus && focus.expanded && !focus.shown && !focus.closing;
   useEffect(() => {
     if (!flying) return;
@@ -318,16 +485,69 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
   };
 
   const parts = book ? focusParts(book) : null;
-  const pulledBook = pulled ? books.find((b) => b.key === pulled.key) : undefined;
   const focusBook = focus ? books.find((b) => b.key === focus.key) : undefined;
   const plainBook = plain ? books.find((b) => b.key === plain.key) : undefined;
-  const away = pulled && !pulled.leaving && !reduced ? (books[pulled.index]?.key === pulled.key ? pulled.index : -1) : -1;
-  const eye = pulled ? eyePoint(pulled.geometry, pulled.flat, pulled.tokens.eye) : { x: 0, y: 0 };
-  const outPose = pulled ? fitPulled(pulledPose(pulled.geometry, pulled.flat, pulled.tokens), pulled.geometry, pulled.flat, eye, pulled.tokens.perspective, pulled.roomTop) : null;
-  const pose = pulled ? (pulled.out ? outPose : inRowPose(pulled.geometry, pulled.flat)) : null;
+  const at = (b: RowBook | null) => (b && !b.fading && books[b.index]?.key === b.key ? [b.index] : []);
+  const away = solid ? [...at(pulled), ...at(leaving)] : [];
+  const rowBooks = solid ? [leaving, pulled].filter((b): b is RowBook => !!b) : [];
+
+  const layer = rowBooks.length > 0 && (
+    <BookLayer>
+      {rowBooks.map((b) => {
+        const shown = books.find((x) => x.key === b.key);
+        if (!shown) return null;
+        const { outer, inner } = rowParts(b);
+        const back = b.phase === 'back';
+        const done = () => back && backIn(b.id);
+        return (
+          <BookTrack key={b.id} from={b.scrollLeft} index={b.index} box={b.box}>
+            <Book3D
+              book={shown}
+              palette={palette}
+              box={b.box}
+              place={{ left: 0, top: 0 }}
+              outer={outer}
+              inner={inner}
+              hidden={!!focus && b === pulled}
+              fading={b.fading}
+              arriving={b.phase === 'in'}
+              tappable={b === pulled && b.phase === 'out'}
+              // Back in the row once the stage that ends last has: the slide (or the tip, where it only tips).
+              onOuterEnd={b.look.pull > 0 ? done : undefined}
+              onInnerEnd={b.look.pull > 0 ? undefined : done}
+              onAspect={(aspect) => {
+                const depth = bookDepth(b.box.height, aspect);
+                if (b !== pulled || Math.abs(depth - b.box.depth) <= 0.5) return;
+                setPulled((p) => {
+                  if (!p || p.id !== b.id) return p;
+                  const box = { ...p.box, depth };
+                  return { ...p, box, ...fitOut(p.view, box, p.flat, p.look, p.room) };
+                });
+              }}
+            />
+          </BookTrack>
+        );
+      })}
+    </BookLayer>
+  );
+
+  const shelfStyle = solid && angle !== null ? ({ '--spine-shelf-angle': `${-angle}deg` } as CSSProperties) : undefined;
+  const flight = focus ? (focus.expanded && focus.target ? flightExpanded(focus.view, focus.box, focus.target, focus.start.bz) : focus.start) : null;
+  const lagMs = focus ? focus.tokens.expandMs * Math.min(0.9, Math.max(0, focus.tokens.turnLag)) : 0;
+  const flightParts = (): { outer: Part; inner: Part } => {
+    if (!focus || !flight) return { outer: NO_PART, inner: NO_PART };
+    const still = !focus.target || focus.instant;
+    const E = focus.tokens.expandMs;
+    const opening = focus.expanded;
+    return {
+      // Opening, it moves first and turns after `lag`; closing, it turns back first (the same flight backwards).
+      outer: { transform: flightOuterTransform(focus.view, focus.box, flight), origin: '0px 0px 0px', transition: still ? 'none' : glide(E) },
+      inner: { transform: flightInnerTransform(flight), origin: footOrigin(focus.box), transition: still ? 'none' : opening ? glide(E - lagMs, lagMs) : glide(E - lagMs) },
+    };
+  };
 
   return (
-    <div className={`spine-shelf spine-shelf--${layout} spine-shelf--${look}`}>
+    <div className={`spine-shelf spine-shelf--${layout} spine-shelf--${look}${solid ? ' spine-shelf--angled' : ''}`} style={shelfStyle}>
       {book && parts && (
         <section className={look === 'panel' ? 'spine-focus' : 'spine-focus spine-focus--info'} aria-label={book.title}>
           {look === 'panel' && <FocusCover key={book.key} book={book} />}
@@ -344,50 +564,41 @@ export function SpineShelf({ books, focusParts, layout, look, falloff, label }: 
         onSelect={onSelect}
         handle={row}
         away={away}
+        books3d={layer}
         onMove={solid ? onMove : undefined}
         onRest={solid ? onRest : undefined}
         onTrack={solid ? onTrack : undefined}
+        onLift={solid ? onLift : undefined}
         onOpen={look === 'book' ? open : undefined}
       />
       <p className="visually-hidden" aria-live="polite">
         {announce}
       </p>
-      {solid && pulled && pulledBook && pose && (
-        <BookStage eye={eye} perspective={pulled.tokens.perspective} trackRef={track} className={pulled.leaving ? 'book3d-stage--leaving' : ''}>
-          <Book3D
-            book={pulledBook}
-            palette={palette}
-            geometry={pulled.geometry}
-            pose={pose}
-            durationMs={pulled.durationMs}
-            hidden={!!focus}
-            onTap={pulled.leaving ? undefined : () => open(pulled.index)}
-            onAspect={(aspect) => {
-              const depth = bookDepth(pulled.geometry.height, aspect);
-              if (Math.abs(depth - pulled.geometry.depth) > 0.5) setPulled((p) => (p && p.key === pulled.key ? { ...p, geometry: { ...p.geometry, depth } } : p));
-            }}
-          />
-        </BookStage>
-      )}
-      {solid && focus && focusBook && pulled && pulledBook && (
+      {solid && focus && focusBook && (
         <FocusView
           book={focusBook}
           parts={focusParts(focusBook)}
           from={focus.from}
           onClose={close}
           className={`book-focus--book${focus.expanded && !focus.closing ? ' book-focus--dim' : ''}${focus.shown ? ' book-focus--shown' : ''}`}
-          cardStyle={{ '--cover-aspect': (pulled.geometry.depth / pulled.geometry.height).toFixed(4) } as CSSProperties}
-          cover={<CoverSlot book={focusBook} hidden={!focus.swapped} onBox={(target) => setFocus((f) => (f && !f.closing ? { ...f, target } : f))} />}
+          cardStyle={{ '--cover-aspect': (focus.box.depth / focus.box.height).toFixed(4) } as CSSProperties}
+          cover={
+            <CoverSlot
+              book={focusBook}
+              hidden={!focus.swapped}
+              onBox={(r) => setFocus((f) => (f && !f.closing ? { ...f, target: { left: r.left - f.frame.left, top: r.top - f.frame.top, width: r.width, height: r.height } } : f))}
+            />
+          }
           stage={
-            <BookStage eye={eye} perspective={pulled.tokens.perspective} className="book3d-stage--dialog">
+            <BookStage frame={focus.frame} perspective={focus.view.perspective} origin={eyeOf(focus.view)} className="book3d-stage--dialog">
               <Book3D
-                book={pulledBook}
+                book={focusBook}
                 palette={palette}
-                geometry={pulled.geometry}
-                pose={focus.expanded && focus.target ? expandedPose(pulled.geometry, focus.target) : (outPose ?? inRowPose(pulled.geometry, pulled.flat))}
-                durationMs={focus.target && !focus.instant ? pulled.tokens.expandMs : 0}
+                box={focus.box}
+                place={{ left: 0, top: 0 }}
+                {...flightParts()}
                 hidden={focus.swapped}
-                onDone={onFocusBookDone}
+                onOuterEnd={onFocusBookDone}
               />
             </BookStage>
           }

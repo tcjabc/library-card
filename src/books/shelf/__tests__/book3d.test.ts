@@ -1,202 +1,208 @@
 import { describe, expect, it } from 'vitest';
 import {
+  apply,
+  backZ,
   bookDepth,
-  DEPTH_ASPECT,
-  expandedPose,
-  eyePoint,
-  fitPulled,
+  bookMatrix,
+  chain,
+  corners,
+  fitOut,
+  flightAt,
+  flightBackZ,
+  flightExpanded,
+  flightFromRow,
+  flightInnerTransform,
+  flightMatrix,
+  flightOuterTransform,
   inRowPose,
-  onPlank,
-  pivotAt,
-  pivotOrigin,
-  placePoint,
-  poseTransform,
-  projectedTop,
-  pulledPose,
-  type BookGeometry,
+  overlapDelay,
+  perspective,
+  projectedBounds,
+  relativeToFlat,
+  rotateX,
+  rotateY,
+  rowExtent,
+  scale,
+  shelfMatrix,
+  slideTransform,
+  tipTransform,
+  translate,
+  viewMatrix,
+  type BookBox,
+  type RowPose,
+  type ShelfView,
 } from '../book3d';
 
-const g: BookGeometry = {
-  left: 400,
-  top: 200,
-  width: 44,
-  height: 240,
-  depth: 160,
-  pivot: 44,
-};
-const flat = { raise: 28, grow: 0.21 };
+const close = (a: number, b: number, eps = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(eps);
 
-const place = placePoint;
+// The tablet at 1280×620: the row 1000 × 536, the selected spine in its middle.
+const view: ShelfView = { width: 1000, height: 536, angle: -30, perspective: 1600, eyeY: 190 };
+const book: BookBox = { left: 476, top: 120, width: 48, height: 380, depth: 260 };
+const flat = { raise: 28, grow: 0.21 };
+const room = { top: 0, bottom: 548 };
+
+describe('CSS conventions', () => {
+  it('rotateY(+) takes the right-hand side away, rotateX(+) the top away (y down, z towards the reader)', () => {
+    close(apply(rotateY(30), { x: 1, y: 0, z: 0 }).z, -0.5);
+    close(apply(rotateX(30), { x: 0, y: -1, z: 0 }).z, -0.5);
+  });
+
+  it('perspective makes nearer points bigger about its origin, and leaves the origin plane alone', () => {
+    const m = perspective(1000, { x: 0, y: 0 });
+    close(apply(m, { x: 100, y: 0, z: 0 }).x, 100);
+    close(apply(m, { x: 100, y: 0, z: 500 }).x, 200);
+  });
+
+  it('the shelf at a negative angle brings its right-hand end nearer and leaves the axis where it is', () => {
+    const m = shelfMatrix(view);
+    expect(apply(m, { x: 1000, y: 0, z: 0 }).z).toBeGreaterThan(0);
+    expect(apply(m, { x: 0, y: 0, z: 0 }).z).toBeLessThan(0);
+    const axis = apply(viewMatrix(view), { x: 500, y: 300, z: 0 });
+    close(axis.x, 500);
+    close(axis.y, 300);
+  });
+});
 
 describe('bookDepth', () => {
-  it('is the height times the cover shape, kept within bounds', () => {
-    expect(bookDepth(240, 0.66)).toBeCloseTo(158.4);
-    expect(bookDepth(240, 0.1)).toBeCloseTo(240 * DEPTH_ASPECT[0]);
-    expect(bookDepth(240, 9)).toBeCloseTo(240 * DEPTH_ASPECT[1]);
-    expect(bookDepth(240, Number.NaN)).toBe(240);
-    expect(bookDepth(-5, 0.7)).toBe(0);
+  it('is the height times the cover shape, kept within DEPTH_ASPECT', () => {
+    expect(bookDepth(300, 2 / 3)).toBeCloseTo(200);
+    expect(bookDepth(300, 0.1)).toBeCloseTo(135);
+    expect(bookDepth(300, 5)).toBeCloseTo(480);
+    expect(bookDepth(300, NaN)).toBeCloseTo(300);
   });
 });
 
-describe('pivotAt', () => {
-  it('is a share of the width, on the spine', () => {
-    expect(pivotAt(44, 1)).toBe(44);
-    expect(pivotAt(44, 0.5)).toBe(22);
-    expect(pivotAt(44, 3)).toBe(44);
-    expect(pivotAt(44, -1)).toBe(0);
-    expect(pivotAt(44, Number.NaN)).toBe(44);
+describe('the row poses', () => {
+  it('in the row the book is exactly the raised flat spine: grown about the middle of its foot, raised', () => {
+    const m = bookMatrix(book, inRowPose(flat));
+    const foot = apply(m, { x: 24, y: 380, z: 0 });
+    close(foot.x, 500);
+    close(foot.y, 500 - 28);
+    close(apply(m, { x: 0, y: 380, z: 0 }).x, 500 - 24 * 1.21);
+    close(apply(m, { x: 24, y: 0, z: 0 }).y, 500 - 28 - 380 * 1.21);
+  });
+
+  it('out of the row: just clear of it at pull 1 (nothing behind the row plane), tipped, within the room', () => {
+    const { slid, out } = fitOut(view, book, flat, { pull: 1, tilt: 30 }, room);
+    expect(slid.tip).toBe(0);
+    expect(out.tip).toBe(30);
+    expect(backZ(book, slid)).toBeGreaterThanOrEqual(-1e-6);
+    expect(backZ(book, out)).toBeGreaterThanOrEqual(-1e-6);
+    for (const p of [slid, out]) {
+      const r = projectedBounds(view, book, p);
+      expect(r.top).toBeGreaterThanOrEqual(room.top - 0.5);
+      expect(r.bottom).toBeLessThanOrEqual(room.bottom + 0.5);
+    }
+    expect(out.k).toBeLessThanOrEqual(1 + flat.grow);
+  });
+
+  it('never leaves its own slot: the slide and the tip keep its extent along the row inside the raised spine', () => {
+    const rest = inRowPose(flat);
+    const slot = rowExtent(book, rest);
+    const { slid, out } = fitOut(view, book, flat, { pull: 1, tilt: 30 }, room);
+    // Every moment of both stages, overlapping: a straight mix of the two poses (each is one CSS transform).
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      for (const [a, b] of [
+        [rest, slid],
+        [slid, out],
+      ] as const) {
+        const p: RowPose = { y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, k: a.k + (b.k - a.k) * t, tip: a.tip + (b.tip - a.tip) * t };
+        const e = rowExtent(book, p);
+        expect(e.left).toBeGreaterThanOrEqual(slot.left - 1e-6);
+        expect(e.right).toBeLessThanOrEqual(slot.right + 1e-6);
+      }
+    }
+  });
+
+  it('tilt only: no slide, just the tip', () => {
+    const { slid, out } = fitOut(view, book, flat, { pull: 0, tilt: 30 }, room);
+    expect(slid.z).toBe(0);
+    expect(out.z).toBe(0);
+    expect(out.tip).toBe(30);
+  });
+
+  it('a short room makes the book smaller about its foot, never taller than the room', () => {
+    const tight = { top: 0, bottom: 400 };
+    const short: BookBox = { ...book, top: 60, height: 300, depth: 220 };
+    const { slid, out } = fitOut(view, short, flat, { pull: 1, tilt: 30 }, tight);
+    expect(out.k).toBeLessThan(1 + flat.grow);
+    expect(projectedBounds(view, short, slid).top).toBeGreaterThanOrEqual(-0.5);
+    expect(projectedBounds(view, short, out).bottom).toBeLessThanOrEqual(400.5);
+  });
+
+  it('writes the two elements’ transforms (the slide and growth, then the tip)', () => {
+    expect(slideTransform({ y: -28, z: 120.456, k: 1.21, tip: 30 })).toBe('translate3d(0px, -28px, 120.46px) scale3d(1.21, 1.21, 1.21)');
+    expect(tipTransform({ y: 0, z: 0, k: 1, tip: 30 })).toBe('rotateX(-30deg)');
+  });
+
+  it('the second stage waits for all but the overlap of the first', () => {
+    expect(overlapDelay(400, 0.35)).toBeCloseTo(260);
+    expect(overlapDelay(400, 2)).toBe(0);
+    expect(overlapDelay(400, -1)).toBe(400);
   });
 });
 
-describe('inRowPose', () => {
-  it('puts the book exactly where the raised flat spine is (grown about its bottom middle, raised)', () => {
-    const pose = inRowPose(g, flat);
-    const k = 1 + flat.grow;
-    const cx = g.left + g.width / 2;
-    const bottom = g.top + g.height;
-    // The flat spine: scaled about its bottom middle, moved up by the raise.
-    const topLeft = place(pose, g, { x: 0, y: 0, z: 0 });
-    expect(topLeft.x).toBeCloseTo(cx - (g.width / 2) * k);
-    expect(topLeft.y).toBeCloseTo(bottom - g.height * k - flat.raise);
-    const bottomRight = place(pose, g, { x: g.width, y: g.height, z: 0 });
-    expect(bottomRight.x).toBeCloseTo(cx + (g.width / 2) * k);
-    expect(bottomRight.y).toBeCloseTo(bottom - flat.raise);
-    expect(topLeft.z).toBeCloseTo(0);
+describe('the flight into the focus view', () => {
+  const { out } = fitOut(view, book, flat, { pull: 1, tilt: 30 }, room);
+  const start = flightFromRow(view, book, out);
+  const target = { left: 260, top: 40, width: 300, height: 440 };
+  const end = flightExpanded(view, { ...book, depth: 300 }, target, start.bz);
+
+  it('starts exactly where the row’s book is', () => {
+    const row = chain(viewMatrix(view), bookMatrix(book, out));
+    const copy = chain(perspective(view.perspective, { x: 500, y: 190 }), flightMatrix(view, book, start));
+    for (const p of corners(book)) {
+      const a = apply(row, p);
+      const b = apply(copy, p);
+      close(a.x, b.x, 1e-6);
+      close(a.y, b.y, 1e-6);
+    }
   });
 
-  it('holds for any pivot', () => {
-    const mid = { ...g, pivot: 10 };
-    const pose = inRowPose(mid, flat);
-    const topLeft = place(pose, mid, { x: 0, y: 0, z: 0 });
-    expect(topLeft.x).toBeCloseTo(g.left + g.width / 2 - (g.width / 2) * (1 + flat.grow));
-  });
-});
-
-describe('pulledPose', () => {
-  it('comes forward a share of its depth and turns so the cover faces partly towards the reader', () => {
-    const pose = pulledPose(g, flat, { turn: 30, pull: 0.5, tip: -6 });
-    expect(pose.z).toBe(80);
-    expect(pose.turn).toBe(-30);
-    expect(pose.tip).toBe(-6);
-    // The cover's far edge (z = -depth at the spine's right edge) swings out to the right and comes nearer.
-    const far = place({ ...pose, tip: 0 }, g, {
-      x: g.width,
-      y: g.height,
-      z: -g.depth,
-    });
-    const near = place({ ...pose, tip: 0 }, g, {
-      x: g.width,
-      y: g.height,
-      z: 0,
-    });
-    expect(far.x).toBeGreaterThan(near.x);
-    expect(near.z).toBeCloseTo(80 * (1 + flat.grow));
-  });
-});
-
-describe('expandedPose', () => {
-  it('lays the front cover square over the target, in the screen plane', () => {
-    const target = { left: 120, top: 60, width: 160 * 1.5, height: 360 };
-    const pose = expandedPose(g, target);
-    expect(pose.k).toBeCloseTo(1.5);
-    // The cover's corners: (width, y, 0 .. -depth).
-    const nearTop = place(pose, g, { x: g.width, y: 0, z: 0 });
-    const farBottom = place(pose, g, { x: g.width, y: g.height, z: -g.depth });
-    expect(nearTop.x).toBeCloseTo(target.left);
-    expect(nearTop.y).toBeCloseTo(target.top);
-    expect(farBottom.x).toBeCloseTo(target.left + target.width);
-    expect(farBottom.y).toBeCloseTo(target.top + target.height);
-    expect(nearTop.z).toBeCloseTo(0);
-    expect(farBottom.z).toBeCloseTo(0);
+  it('lands with its front cover square to the screen on the target, at the target’s size', () => {
+    const b = { ...book, depth: 300 };
+    const m = chain(perspective(view.perspective, { x: 500, y: 190 }), flightMatrix(view, b, end));
+    // The front cover's corners: the spine's right edge, out to the depth.
+    const bl = apply(m, { x: 48, y: 380, z: 0 });
+    const tr = apply(m, { x: 48, y: 0, z: -300 });
+    close(bl.x, 260, 1e-6);
+    close(bl.y, 480, 1e-6);
+    close(tr.y, 40, 1e-6);
+    close(tr.x, 260 + 440 * (300 / 380), 1e-6);
   });
 
-  it('does so for a pivot in the middle of the spine too', () => {
-    const mid = { ...g, pivot: 22 };
-    const target = { left: 50, top: 40, width: 160, height: 240 };
-    const pose = expandedPose(mid, target);
-    const corner = place(pose, mid, { x: mid.width, y: 0, z: 0 });
-    expect(corner.x).toBeCloseTo(50);
-    expect(corner.y).toBeCloseTo(40);
-    expect(corner.z).toBeCloseTo(0);
-  });
-});
-
-describe('poseTransform', () => {
-  it('always lists the same functions, so any two poses transition', () => {
-    const fn = (s: string) => s.replace(/\([^)]*\)/g, '()');
-    const a = poseTransform(inRowPose(g, flat));
-    const b = poseTransform(pulledPose(g, flat, { turn: 30, pull: 0.5, tip: -6 }));
-    const c = poseTransform(expandedPose(g, { left: 0, top: 0, width: 100, height: 150 }));
-    expect(fn(a)).toBe('translate3d() scale3d() translateZ() rotateY() rotateX()');
-    expect(fn(b)).toBe(fn(a));
-    expect(fn(c)).toBe(fn(a));
+  it('never goes back behind the row’s plane on the way (it moves first, then turns)', () => {
+    for (let t = 0; t <= 1.0001; t += 0.02) expect(flightBackZ(view, book, flightAt(start, end, t, 0.25))).toBeGreaterThanOrEqual(-0.5);
   });
 
-  it('writes no NaN', () => {
-    expect(
-      poseTransform({
-        x: Number.NaN,
-        y: 1,
-        k: Number.POSITIVE_INFINITY,
-        z: 0,
-        turn: 0,
-        tip: 0,
-      }),
-    ).not.toMatch(/NaN|Infinity/);
-  });
-});
-
-describe('pivotOrigin and eyePoint', () => {
-  it('puts the origin on the bottom edge at the pivot', () => {
-    expect(pivotOrigin(g)).toBe('44px 240px 0px');
+  it('writes the same functions in every pose (so any two transition part by part)', () => {
+    const shape = (s: string) => s.replace(/-?[\d.]+/g, '#');
+    expect(shape(flightOuterTransform(view, book, start))).toBe(shape(flightOuterTransform(view, book, end)));
+    expect(shape(flightInnerTransform(start))).toBe(shape(flightInnerTransform(end)));
+    expect(flightOuterTransform(view, book, { ...start, bx: NaN })).not.toContain('NaN');
   });
 
-  it('puts the camera over the middle of the book, above its raised top', () => {
-    const eye = eyePoint(g, flat, 96);
-    expect(eye.x).toBe(g.left + g.width / 2);
-    expect(eye.y).toBeCloseTo(g.top + g.height - g.height * 1.21 - 28 - 96);
-  });
-});
-
-describe('onPlank', () => {
-  it('keeps the foot at the pivot where the raised spine stands, through the camera', () => {
-    const look = { turn: 30, pull: 0.5, tip: 0 };
-    const eye = eyePoint(g, flat, 96);
-    const P = 960;
-    const pose = onPlank(pulledPose(g, flat, look), g, flat, eye, P);
-    const foot = place(pose, g, { x: g.width, y: g.height, z: 0 });
-    // The camera: scaled about the eye by P / (P - z).
-    const s = P / (P - foot.z);
-    expect(eye.x + (foot.x - eye.x) * s).toBeCloseTo(g.left + g.width / 2 + (g.width / 2) * (1 + flat.grow));
-    expect(eye.y + (foot.y - eye.y) * s).toBeCloseTo(g.top + g.height - flat.raise);
-  });
-
-  it('leaves a pose in the row alone', () => {
-    const pose = inRowPose(g, flat);
-    expect(onPlank(pose, g, flat, { x: 0, y: 0 }, 960)).toEqual(pose);
-  });
-});
-
-describe('fitPulled', () => {
-  const look = { turn: 30, pull: 0.5, tip: -6 };
-  const eye = eyePoint(g, flat, 96);
-
-  it('leaves a book that fits as it is (on the plank)', () => {
-    const pose = pulledPose(g, flat, look);
-    expect(fitPulled(pose, g, flat, eye, 960, -1000)).toEqual(onPlank(pose, g, flat, eye, 960));
+  it('inside the follow box (the flat rise at rest) the relative pose is the same book', () => {
+    const { out } = fitOut(view, book, flat, { pull: 1, tilt: 25 }, { top: 0, bottom: 548 });
+    const k0 = 1 + flat.grow;
+    const foot = { x: book.width / 2, y: book.height };
+    const rel = relativeToFlat(out, flat);
+    const followBox = chain(translate(book.left + foot.x, book.top + foot.y), translate(0, -flat.raise), scale(k0), translate(-foot.x, -foot.y));
+    const inside = chain(translate(foot.x, foot.y), translate(0, rel.y, rel.z), scale(rel.k), rotateX(-rel.tip), translate(-foot.x, -foot.y));
+    const whole = bookMatrix(book, out);
+    for (const p of corners(book)) {
+      const a = apply(chain(followBox, inside), p);
+      const b = apply(whole, p);
+      close(a.x, b.x, 1e-6);
+      close(a.y, b.y, 1e-6);
+      close(a.z, b.z, 1e-6);
+    }
+    // In the row it is the follow box itself, and out it is never wider than the flat spine.
+    expect(relativeToFlat(inRowPose(flat), flat)).toEqual({ y: 0, z: 0, k: 1, tip: 0 });
+    expect(rel.k).toBeLessThanOrEqual(1);
   });
 
-  it('makes a book that would rise above the room smaller about its foot, its top just inside', () => {
-    const pose = pulledPose(g, flat, look);
-    const roomTop = g.top - 10;
-    expect(projectedTop(onPlank(pose, g, flat, eye, 960), g, eye, 960)).toBeLessThan(roomTop);
-    const fitted = fitPulled(pose, g, flat, eye, 960, roomTop);
-    expect(fitted.k).toBeLessThan(pose.k);
-    expect(projectedTop(fitted, g, eye, 960)).toBeGreaterThanOrEqual(roomTop - 0.01);
-    expect(projectedTop(fitted, g, eye, 960)).toBeLessThan(roomTop + 1);
-    // Its foot is still where the raised spine's is.
-    const foot = placePoint(fitted, g, { x: g.width, y: g.height, z: 0 });
-    const s = 960 / (960 - foot.z);
-    expect(eye.y + (foot.y - eye.y) * s).toBeCloseTo(g.top + g.height - flat.raise);
+  it('translate composes as CSS does (the last function first)', () => {
+    close(apply(chain(translate(10, 0), rotateY(90)), { x: 1, y: 0, z: 0 }).x, 10, 1e-9);
   });
 });

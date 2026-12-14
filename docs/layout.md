@@ -298,33 +298,51 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   either side stays clear. On the tablet emulator nothing scrolls the page at 844×390, 932×430, 667×375,
   740×360, 844×340 or 667×320, and the read sheet fits at 667×320 (its 72 px choices and Back on screen). The
   tablet sizes are unchanged from 1.41.0 to the pixel.
-- **The 3D book** (the developer bar's **3D book** / **Panel** switch, 3D book the default; 1.44.0 prototype): no
-  cover beside the row. Once the row is at rest, the selected book comes out of it as one CSS 3D box in a layer
-  over the whole screen (`SpineBook3D.tsx`; `book3d.ts` has the poses, unit-tested), never inside the scroller, so
-  nothing that scrolls or clips holds 3D and no snap target changes. Its spine is the flat spine's own face
-  (`SpineFace`, shared with the row), its front cover the shelf's `ShelfCover` (colour at once, -M, then -L faded;
-  a cover without CORS is fine, CSS only draws it), its top and fore-edge the Bookstack's page lines
-  (`--color-book-pages`, `--color-book-page-line`), its back the spine's colour. Its thickness and height are the
-  flat spine's, its depth the cover's shape (`bookDepth`). Every pose is the same transform list (`poseTransform`),
-  so CSS transitions between any two. It first stands exactly where the raised flat spine is (`inRowPose`) and the
-  flat spine hides in the same frame (`.spine--away`: no double book), then comes forward `--spine-book-pull`
-  (0.5) of its depth and turns `--spine-book-turn` (30°) about the edge where spine meets cover
-  (`--spine-book-pivot` 1), tipped `--spine-book-tip` (−6°), seen by a camera `--spine-book-perspective` (60rem)
-  away and `--spine-book-eye` (6rem) above it (a sliver of page lines on top), over `--duration-spine-pull`
-  (420 ms) on `--ease-glide`. It keeps its foot on the plank (`onPlank`) and is made smaller about it where it
-  would rise above the row (`fitPulled`): 9 % smaller than the raised spine at 1280×620, 3–4 % on phones. When
-  the row moves (a finger, a fling, a key, a tap on another spine) it goes back, fading over
-  `--duration-crossfade` while following the row's scroll, and the flat spine is there again under it: a fling
-  shows the flat rise only, and the book comes out after the settle (with Still, after the rise has eased in).
-  The 3D book is `aria-hidden`; the listbox stays the control.
+- **The 3D book** (the developer bar's **3D book** / **Panel** switch, 3D book the default; 1.44.0 prototype,
+  angled shelf and two-stage pull-out in 1.45.0): no cover beside the row. **The shelf is angled, not the book**:
+  `.spine-row` holds the camera and is one 3D space; its scroller,
+  its plank and the 3D books' layer (`.spine-row__layer`, a sibling of the scroller, never inside it) are each
+  turned `--spine-shelf-angle` (−30°) about the row's middle, where the selected spine stands, so the row recedes
+  to the left and the front covers face the reader a little. The camera is `--spine-shelf-perspective` (140rem)
+  away, its eye `--spine-shelf-eye` (20 %) of the row's height from its top. The developer bar's **Shelf angle**
+  (Flat / 20° / 30° / 40°) overrides the angle for the page. Scrolling, the glide, the binary-search selection and
+  tap-to-centre all work in the row's own coordinates; the browser hit-tests the turned spines itself. The book is
+  one CSS 3D box (`SpineBook3D.tsx`; `book3d.ts` has the geometry, unit-tested): its spine the flat spine's own
+  face (`SpineFace`), its front cover the shelf's `ShelfCover` (colour at once, -M, then -L faded; a cover without
+  CORS is fine, CSS only draws it), its top and fore-edge the Bookstack's page lines, its back the spine's colour;
+  its thickness and height the flat spine's, its depth the cover's shape (`bookDepth`). It stands in a follow box
+  (`.book3d-follow`) that copies its flat spine's rise, growth and push every time the row writes them
+  (`followSpines`, from `SpineRow`'s `onLift`), so it is never wider than its flat spine. Its own motion is inside
+  that box, two elements with their own timing: **the slide** (outer: straight towards the reader, out of the row's
+  plane, `--spine-book-pull` 1 = just clear of the row, over `--duration-spine-slide` 380 ms) and **the tip** (inner:
+  about its foot, the bottom edge on the spine's side, its top towards the reader, `--spine-book-tilt` 25°, over
+  `--duration-spine-tip` 320 ms), which starts once `1 − --spine-book-overlap` (0.35) of the slide has gone; both on
+  `--ease-glide`. Neither changes its extent along the row, so it never leaves its own slot (checked every frame on
+  the tablet emulator at five sizes: within 0.35 px of its flat spine); while part of it is still in the shelf its
+  neighbours hide that part, as a real shelf's would. Where the camera would show it above the row or below the
+  screen it is lifted off the plank, then made smaller about its foot (`fitOut`). It first stands exactly where the
+  raised flat spine is, which hides in the same frame (`.spine--away`: no double book), with only its spine showing:
+  its cover, top and back fade in (`--duration-crossfade`) as it sets off, since on the angled shelf the cover
+  would otherwise show at once above shorter neighbours. **Going back** (a finger, a fling, a key, a tap on another
+  spine): it tips back first, then slides in (the slide waits for all but the overlap of the tip back), following
+  its flat spine as the row moves, ends a pixel in front of the row's plane, and fades over the flat spine, which is
+  there again under it. A new selection that comes out while the last one goes back gets its own book in its own
+  slot (return, then pull: never a crossfade between them). **Developer bar: How the book comes out** (Tilt only /
+  Slide then tilt) compares the motions: Tilt only tips it in place, without the slide. A fling shows the flat rise
+  only, and the book comes out after the settle (with Still, after the rise has eased in). The book takes no touch
+  itself, so a swipe or a fling that starts on it moves the row; a tap on it is hit-tested by the row (its faces, for
+  that moment) and opens it instead of gliding to the spine under it. The 3D book is `aria-hidden`; the listbox stays
+  the control.
 - **Tap to open** (the 3D book, a tap on the selected spine at rest, Enter or Space on the row): the focus view
   (`BookFocus` with its `cover`, `stage`, `className` and `cardStyle` props) opens with its card hidden and a copy of
-  the 3D book in the dialog, where the other was. The book flies to the view's cover (`expandedPose`: turned a
-  quarter so the cover lies square in the screen's plane, grown to the cover's height) over
-  `--duration-spine-expand` (480 ms) while the dim fades in; then the card fades in round it and the flat cover in
-  the card takes over (sharp). Closing (✕, Back, Escape, a swipe down, a tap outside) plays it backwards from
-  where the cover is (after a swipe, where the finger left it). Reduced motion: no 3D book; a tap on the selected
-  spine opens the focus view, which fades in. In every landscape size the words stand in a slim column left of
+  the 3D book in the dialog, in a frame at the row's place with the row's camera (`flightFromRow`: exactly the row's
+  book). It flies to the view's cover (`flightExpanded`: the shelf's turn undone, the book turned a quarter so the
+  cover lies square in the screen's plane and grown to the cover's height) over `--duration-spine-expand` (480 ms)
+  while the dim fades in: the move first, its turn `--spine-book-turn-lag` (0.25) of that later, so it is out of the
+  row before it turns (`flightBackZ`, unit-tested). Then the card fades in round it and the flat cover in the card
+  takes over (sharp). Closing (✕, Back, Escape, a swipe down, a tap outside) plays it backwards from where the cover
+  is (after a swipe, where the finger left it), turning back first. Reduced motion: no 3D book and no angle (a flat
+  row); a tap on the selected spine opens the focus view, which fades in. In every landscape size the words stand in a slim column left of
   the row, no cover (`--spine-info-width`: 14rem on tablets, 11.5rem on phones), "I read this!" (and Renewed /
   Returned) one tap away; the freed width is the row's. Upright, the words stand above the row.
 - **No room** (`SPINE_ROOM_QUERY`, under 30rem wide, or under 18rem tall: a phone upright, 390×760, 360×740,

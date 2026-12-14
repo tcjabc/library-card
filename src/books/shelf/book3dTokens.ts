@@ -1,24 +1,27 @@
 /**
- * The pulled-out 3D book's tokens, read from the page (SpineBook3D.tsx, SpineShelf.tsx; theme.css:
- * --spine-book-*, the durations).
+ * The angled shelf's and the pulled-out 3D book's tokens, read from the page (SpineShelf.tsx;
+ * theme.css: --spine-shelf-*, --spine-book-*, the durations).
  */
 import { cachedCoverLook } from '../../staircase/coverCache';
 import { cssLength } from '../../staircase/canvasHelpers';
 import type { BookLook } from './book3d';
 import { DEFAULT_ASPECT } from './shelfLayout';
 
-/** The pulled-out book's tokens (theme.css: --spine-book-*, its durations), read when a book comes out. */
+/** The tokens, read when a book comes out. */
 export interface BookTokens extends BookLook {
-  /** The camera's distance (px). */
+  /** The shelf's turn (degrees, as CSS rotateY). */
+  angle: number;
+  /** The camera's distance (px). Its height is the row's perspective-origin (SpineShelf reads it there). */
   perspective: number;
-  /** How far above the raised book the camera is (px). */
-  eye: number;
-  /** The pivot: a share of the spine's width from its left (1: the edge where spine meets cover). */
-  pivot: number;
-  /** Out of the row, and into the focus view (ms). */
-  pullMs: number;
+  /** How much of the first stage the second overlaps (a share: the tip starts while the slide ends; the slide back while the tip back ends). */
+  overlap: number;
+  /** In the flight to the focus view, the share of it before the book turns (it moves first). */
+  turnLag: number;
+  /** The two stages, and the flight into the focus view (ms). */
+  slideMs: number;
+  tipMs: number;
   expandMs: number;
-  /** Back into the row, fading as it goes, and the focus view's details fading in and out (ms). */
+  /** The last of the way back (onto the flat spine) and the focus view's details fading in and out (ms). */
   fadeMs: number;
 }
 
@@ -28,24 +31,24 @@ const ms = (value: string, fallback: number) => {
   return value.trim().endsWith('ms') ? v : v * 1000;
 };
 
-/** The tokens as the page has them now (a phone on its side has its own). */
-export function readBookTokens(): BookTokens {
-  const root = document.documentElement;
-  const css = getComputedStyle(root);
+/** The tokens as `el` (the shelf: its angle may be the developer bar's) has them now; a phone on its side has its own. */
+export function readBookTokens(el: Element = document.documentElement): BookTokens {
+  const css = getComputedStyle(el);
   const v = (name: string) => css.getPropertyValue(name).trim();
-  const rem = parseFloat(css.fontSize) || 16;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const num = (name: string, fallback: number) => {
     const x = parseFloat(v(name));
     return Number.isFinite(x) ? x : fallback;
   };
   return {
-    turn: num('--spine-book-turn', 30),
-    pull: num('--spine-book-pull', 0.5),
-    tip: num('--spine-book-tip', 0),
-    perspective: cssLength(v('--spine-book-perspective'), rem) || 900,
-    eye: cssLength(v('--spine-book-eye'), rem) || 0,
-    pivot: num('--spine-book-pivot', 1),
-    pullMs: ms(v('--duration-spine-pull'), 420),
+    angle: num('--spine-shelf-angle', -30),
+    perspective: cssLength(v('--spine-shelf-perspective'), rem) || 1600,
+    pull: num('--spine-book-pull', 1),
+    tilt: num('--spine-book-tilt', 30),
+    overlap: num('--spine-book-overlap', 0.35),
+    turnLag: num('--spine-book-turn-lag', 0.25),
+    slideMs: ms(v('--duration-spine-slide'), 380),
+    tipMs: ms(v('--duration-spine-tip'), 320),
     expandMs: ms(v('--duration-spine-expand'), 480),
     fadeMs: ms(v('--duration-crossfade'), 160),
   };

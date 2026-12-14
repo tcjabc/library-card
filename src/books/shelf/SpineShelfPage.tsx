@@ -6,7 +6,8 @@ import { BookFocus } from '../../ui/BookFocus';
 import { LANDSCAPE_BAND, PHONE_LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
 import { Segmented } from '../../ui/Segmented';
 import { CoverShelf } from './CoverShelf';
-import { SpineShelf, type SpineLayout, type SpineLook } from './SpineShelf';
+import { readBookTokens } from './book3dTokens';
+import { SpineShelf, type SpineLayout, type SpineLook, type SpinePull } from './SpineShelf';
 import { SPINE_ROOM_QUERY } from './spineLayout';
 import { useHomeSpines, useLibrarySpines, type SpineSource } from './spineSources';
 
@@ -27,13 +28,18 @@ interface Choices {
   falloff: boolean;
   /** The selected book as a 3D book pulled out of the row, or in a panel by it. */
   look: SpineLook;
+  /** The 3D book's shelf angle (degrees; null: the token's) and how it comes out. */
+  angle: number | null;
+  pull: SpinePull;
 }
+
+const ANGLES = [0, 20, 30, 40] as const;
 
 const CHOICES_KEY = 'library-card:dev-spines';
 const t = strings.dev;
 
 function readChoices(): Choices {
-  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book' };
+  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide' };
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(CHOICES_KEY) ?? 'null') as Partial<Choices> | null;
     return {
@@ -41,6 +47,8 @@ function readChoices(): Choices {
       layout: saved?.layout === 'side' ? 'side' : fallback.layout,
       falloff: saved?.falloff !== false,
       look: saved?.look === 'panel' ? 'panel' : fallback.look,
+      angle: ANGLES.find((a) => a === saved?.angle) ?? null,
+      pull: saved?.pull === 'tip' ? 'tip' : fallback.pull,
     };
   } catch {
     return fallback;
@@ -98,6 +106,33 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
     />
   );
 
+  // The token's angle (theme.css) until one is picked.
+  const [tokenAngle] = useState(() => Math.abs(Math.round(readBookTokens().angle)));
+  const bookChoices = choices.look === 'book' && (
+    <>
+      <Segmented
+        label={t.spineAngle}
+        value={String(choices.angle ?? tokenAngle)}
+        onChange={(v) => choose({ angle: Number(v) })}
+        options={[
+          { value: '0', label: t.spineAngleFlat },
+          { value: '20', label: t.spineAngle20 },
+          { value: '30', label: t.spineAngle30 },
+          { value: '40', label: t.spineAngle40 },
+        ]}
+      />
+      <Segmented
+        label={t.spinePull}
+        value={choices.pull}
+        onChange={(pull) => choose({ pull })}
+        options={[
+          { value: 'tip', label: t.spinePullTip },
+          { value: 'slide', label: t.spinePullSlide },
+        ]}
+      />
+    </>
+  );
+
   const bar = slim ? (
     <header className="spine-page__bar spine-page__bar--slim">
       <a href={href('/dev')} className="btn btn--small spine-page__back" aria-label={t.spineBack}>
@@ -107,6 +142,7 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
       <OptionsMenu>
         {source}
         {lookChoice}
+        {bookChoices}
         {falloff}
       </OptionsMenu>
     </header>
@@ -129,13 +165,14 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
           ]}
         />
       )}
+      {room && bookChoices}
       {room && falloff}
     </header>
   );
 
   // The 3D book: the same in every landscape size, the details in a slim column left of the row.
   const layout: SpineLayout = phone ? 'side' : band ? (choices.look === 'book' ? 'side' : choices.layout) : 'top';
-  const shown = { bar, room, layout, look: choices.look, falloff: choices.falloff } as const;
+  const shown = { bar, room, layout, look: choices.look, angle: choices.angle, pull: choices.pull, falloff: choices.falloff } as const;
   return choices.source === 'home' ? <HomeSpines reader={reader} {...shown} /> : <LibrarySpines reader={reader} {...shown} />;
 }
 
@@ -178,6 +215,8 @@ interface ShownProps {
   room: boolean;
   layout: SpineLayout;
   look: SpineLook;
+  angle: number | null;
+  pull: SpinePull;
   falloff: boolean;
 }
 
@@ -189,7 +228,7 @@ function LibrarySpines({ reader, ...shown }: ShownProps) {
   return <SpinePage source={useLibrarySpines(reader)} label={strings.library.activeLabel} {...shown} />;
 }
 
-function SpinePage({ source, label, bar, room, layout, look, falloff }: Omit<ShownProps, 'reader'> & { source: SpineSource; label: string }) {
+function SpinePage({ source, label, bar, room, layout, look, angle, pull, falloff }: Omit<ShownProps, 'reader'> & { source: SpineSource; label: string }) {
   const { loading, books, focusParts, coverCard, overlays } = source;
   /** The fallback's focus view: the book whose cover was tapped, and the cover. */
   const [focus, setFocus] = useState<{ key: string; from: HTMLElement } | null>(null);
@@ -236,7 +275,7 @@ function SpinePage({ source, label, bar, room, layout, look, falloff }: Omit<Sho
   return (
     <main className={`spine-page spine-page--${look}`}>
       {bar}
-      {body ?? <SpineShelf books={books} focusParts={focusParts} layout={layout} look={look} falloff={falloff} label={label} />}
+      {body ?? <SpineShelf books={books} focusParts={focusParts} layout={layout} look={look} angle={angle} pull={pull} falloff={falloff} label={label} />}
       {overlays}
     </main>
   );

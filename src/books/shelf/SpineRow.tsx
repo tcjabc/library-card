@@ -50,18 +50,28 @@ interface SpineRowProps {
   onRest?: (index: number) => void;
   /** Every scroll position the row takes (px): the pulled-out book follows it while it goes back. */
   onTrack?: (scrollLeft: number) => void;
+  /** The spines' rise, growth and push have just been written (the 3D books' follow boxes copy them). */
+  onLift?: () => void;
   /** Enter or Space on the row, or a tap on the selected spine at rest: open spine `index`'s book. */
   onOpen?: (index: number) => void;
-  /** A spine whose flat book is hidden (the 3D book stands in for it), or -1. */
-  away?: number;
+  /** The spines whose flat books are hidden (3D books stand in for them: the one out, one on its way back). */
+  away?: readonly number[];
+  /** The 3D books' layer (SpineBook3D's BookLayer): a sibling of the scroller in the row's 3D space, turned with the shelf. */
+  books3d?: ReactNode;
   /** Filled with what the shelf asks of the row (SpineRowHandle). */
   handle?: RefObject<SpineRowHandle | null>;
 }
 
 /** What the shelf can ask the row. */
 export interface SpineRowHandle {
-  /** Spine `index`'s box on screen (its spine, which never moves within the row: untransformed), or null. */
-  spineBox: (index: number) => DOMRect | null;
+  /**
+   * Spine `index`'s box in the row's own coordinates (px from the scroller's box, at the scroll
+   * position now: its layout box, which never moves within the row), or null. Never a screen
+   * box: the angled shelf turns the row in 3D.
+   */
+  spineBox: (index: number) => { left: number; top: number; width: number; height: number } | null;
+  /** The row (.spine-row: its box is the shelf's, the camera's and the 3D books' layer's). */
+  row: () => HTMLElement | null;
   /** The selected spine's rise at rest (px) and growth (a share). */
   rise: () => { raise: number; grow: number };
   /** The scroll position now (px). */
@@ -110,7 +120,8 @@ interface Glide {
  * (the row jumps), and only the selected spine is raised. A listbox: the selected spine is its
  * active descendant.
  */
-export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onOpen, away = -1, handle }: SpineRowProps) {
+export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, away = NONE, books3d, handle }: SpineRowProps) {
+  const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const measured = useRef<Measured>({
@@ -145,6 +156,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     onMove,
     onRest,
     onTrack,
+    onLift,
     onOpen,
     selected,
     onSelect,
@@ -157,6 +169,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       onMove,
       onRest,
       onTrack,
+      onLift,
       onOpen,
       selected,
       onSelect,
@@ -192,6 +205,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       el.style.zIndex = '';
     }
     lifted.current = next;
+    latest.current.onLift?.();
   }, []);
 
   /**
@@ -497,7 +511,13 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
   useImperativeHandle(
     handle,
     () => ({
-      spineBox: (index: number) => measured.current.books[index]?.parentElement?.getBoundingClientRect() ?? null,
+      spineBox: (index: number) => {
+        const spine = measured.current.books[index]?.parentElement;
+        const el = scroller.current;
+        if (!spine || !el) return null;
+        return { left: spine.offsetLeft - el.scrollLeft, top: spine.offsetTop, width: spine.offsetWidth, height: spine.offsetHeight };
+      },
+      row: () => root.current,
       rise: () => ({ raise: measured.current.raise, grow: measured.current.grow }),
       scrollLeft: () => scroller.current?.scrollLeft ?? 0,
       listbox: () => scroller.current,
@@ -507,7 +527,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
 
   const optionId = (index: number) => `${idBase}-spine-${index}`;
   return (
-    <div className="spine-row">
+    <div ref={root} className="spine-row">
       <span ref={probe} className="spine-row__probe" aria-hidden="true" />
       <div
         ref={scroller}
@@ -530,13 +550,16 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       >
         <span className="spine-row__end" aria-hidden="true" />
         {books.map((book, index) => (
-          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} away={index === away} palette={palette} />
+          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} away={away.includes(index)} palette={palette} />
         ))}
         <span className="spine-row__end" aria-hidden="true" />
       </div>
+      {books3d}
     </div>
   );
 }
+
+const NONE: readonly number[] = [];
 
 const Spine = memo(function Spine({ book, index, id, selected, away, palette }: { book: SpineBook; index: number; id: string; selected: boolean; away: boolean; palette: SpinePalette }) {
   const style = {

@@ -190,9 +190,11 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     // No scroll snap (1.43.0): the row glides onto the nearest spine itself, and a mandatory snap put every position it set back on a spine.
     expect(rules.filter((d) => d.where.includes('.spine') && d.property.startsWith('scroll-snap'))).toEqual([]);
     // The raise and gap are transforms SpineRow writes a frame at a time; they ease only with the rise on the selected spine alone, and never for reduced motion.
+    // The 3D book's follow box (1.45.0) copies them and eases with them (there is no 3D book with reduced motion).
     expect(rules.filter((d) => /(^| > )\.spine/.test(d.where) && d.property === 'transition').map((d) => `${d.where} ${d.value}`)).toEqual([
       '.spine-row__scroller--ease .spine__book transform var(--duration-spine-settle) var(--ease-glide)',
       '@media (prefers-reduced-motion:reduce) > .spine-row__scroller--ease .spine__book none',
+      '.spine-row__scroller--ease~.spine-row__layer .book3d-follow transform var(--duration-spine-settle) var(--ease-glide)',
     ]);
     // The cover shelf's plank under the row, and the title along the spine on one line.
     expect(at('.spine-row:after', 'background')).toEqual(['linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom))']);
