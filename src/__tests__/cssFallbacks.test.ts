@@ -204,6 +204,34 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(still.map((d) => d.property)).toEqual(expect.arrayContaining(['transition']));
   });
 
+  it('List rows put their buttons under the title when the title would get narrower than --list-info-min, at any width (1.41.1)', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    const at = (where: string, property: string) => rules.filter((d) => d.where === where && d.property === property).map((d) => d.value);
+    // 1.41.0 and before: one grid line (cover | title | buttons) stacked only under 26rem, so on a
+    // 430 px phone a loan's read button, Renewed and Returned left the title a few pixels. Now the
+    // row wraps by the room it has, not by a viewport breakpoint.
+    expect(at('.book-row', 'display')).toEqual(['flex']);
+    expect(at('.book-row', 'flex-wrap')).toEqual(['wrap']);
+    expect(rules.filter((d) => d.where.startsWith('@media') && /width/.test(d.where) && d.where.includes('.book-row'))).toEqual([]);
+    expect(at(':root', '--list-info-min')).toEqual(['9rem']);
+    // The title keeps --list-info-min (or what is left beside the cover) and takes the spare room.
+    const info = at('.book-row__info', 'flex');
+    expect(info).toHaveLength(1);
+    expect(info[0]).toMatch(/^10000 1 min\(var\(--list-info-min\), calc\(100% - var\(--list-cover-height\) - var\(--space-3\)\)\)$/);
+    expect(at('.book-row__info', 'min-width')).toEqual(['0']);
+    // The buttons fill a line of their own; Renewed and Returned wrap together.
+    expect(at('.book-row__read', 'flex')).toEqual(['auto']);
+    expect(at('.book-row__read', 'flex-wrap')).toEqual(['wrap']);
+    expect(at('.book-row__icons', 'flex')).toEqual(['none']);
+    // A fixed basis and minimum (a percentage sized the buttons' box one way and laid them out another).
+    expect(at('.book-row__read .read-toggle', 'flex')).toEqual(['1 1 var(--list-read-min)']);
+    expect(at('.book-row__read .read-toggle', 'min-width')).toEqual(['var(--list-read-min)']);
+    expect(at('.book-row__read .read-toggle', 'width')).toEqual(['auto']);
+    // Titles wrap at words, chips as whole chips.
+    expect(at('.book-row__title', 'overflow-wrap')).toEqual(['break-word']);
+    expect(at('.book-row__state .due-chip', 'white-space')).toEqual(['nowrap']);
+  });
+
   it('the book focus view: shown only while open, rises with a from-only keyframe, still for reduced motion', () => {
     const rules = files.flatMap(({ css }) => declarations(css));
     // Only an open dialog is laid out: a display on .book-focus itself would show it closed.

@@ -92,12 +92,13 @@ export function LoanRow({ loan, book, readCount, waiting = false, today, busy, b
 
 /**
  * Renewed / Returned in a List row: two big icon buttons beside the read button. Someone else's
- * loan (My house) keeps the two spaces empty, so the read buttons line up down the list.
+ * loan (My house) keeps the two spaces empty, so the read buttons line up down the list. One group,
+ * so on a narrow row the two go under the read button together.
  */
 function LoanIconActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?: () => void; onReturn?: () => void }) {
   const t = strings.library;
   return (
-    <>
+    <span className="book-row__icons">
       {!onRenew && <span className="book-row__icon-slot" aria-hidden="true" />}
       {!onReturn && <span className="book-row__icon-slot" aria-hidden="true" />}
       {onRenew && (
@@ -110,11 +111,10 @@ function LoanIconActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?:
           <span aria-hidden="true">✅</span>
         </button>
       )}
-    </>
+    </span>
   );
 }
 
-/** Renewed / Returned in the book focus view: full-width kid buttons under "I read this!". */
 /** A library book's chips in its focus view: when it's due (while out), its read state, the borrower (My house). */
 export function LoanFocusChips({ loan, today, readCount, waiting, borrower }: { loan: Loan; today: string; readCount: number; waiting: boolean; borrower: Reader | null }) {
   return (
@@ -126,6 +126,7 @@ export function LoanFocusChips({ loan, today, readCount, waiting, borrower }: { 
   );
 }
 
+/** Renewed / Returned in the book focus view: full-width kid buttons under "I read this!". */
 export function LoanActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?: () => void; onReturn?: () => void }) {
   const t = strings.library;
   return (

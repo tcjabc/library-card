@@ -1073,9 +1073,15 @@ img {
   overflow-anchor: none;
 }
 
+/*
+ * Cover, title and buttons on one line while the title keeps --list-info-min; past that the buttons
+ * wrap onto a line of their own under the cover and title, full width (1.41.1). It follows the room
+ * itself, not a viewport width: own loans carry Renewed and Returned too, and a phone just past a
+ * width breakpoint (430 px) squeezed the title to a sliver. Large text moves the wrap with it.
+ */
 .book-row {
-  display: grid;
-  grid-template-columns: var(--list-cover-height) minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
   min-height: var(--list-row-min);
@@ -1086,20 +1092,42 @@ img {
 }
 
 .book-row__cover {
+  flex: none;
+  width: var(--list-cover-height);
   display: flex;
   justify-content: center;
 }
 
-/* The read button, and (own loans) Renewed / Returned as icon buttons beside it, on one line. */
+/*
+ * The read button, and (own loans) Renewed / Returned as icon buttons beside it. Beside the title it
+ * takes next to nothing of the spare room (the title takes it); on its own line it takes the line.
+ * Where even that line is too narrow, the icon buttons go under the read button.
+ */
 .book-row__read {
+  flex: 1 1 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-/* "I read this!" and "Read again!" the same width, so the buttons line up down the list. */
+/*
+ * "I read this!" and "Read again!" at least the same width, so the buttons line up down the list;
+ * wider on a line of their own. Basis and minimum are one fixed length: a percentage would size the
+ * buttons' box one way and lay them out another (the icon buttons then dropped under the read button).
+ */
 .book-row__read .read-toggle {
+  flex: 1 1 var(--list-read-min);
+  width: auto;
   min-width: var(--list-read-min);
+}
+
+/* Renewed and Returned stay together; under the read button (on a narrow row) they keep to the row's end. */
+.book-row__icons {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 .book-row__icon,
@@ -1111,6 +1139,9 @@ img {
 }
 
 .book-row__info {
+  /* At least --list-info-min (or the room beside the cover, if that is less), and all the spare room
+     (the buttons' 1 share in 10000 is what lets them fill a line of their own). */
+  flex: 10000 1 min(var(--list-info-min), calc(100% - var(--list-cover-height) - var(--space-3)));
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -1125,7 +1156,8 @@ img {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  /* Whole words; a word longer than the line still breaks. */
+  overflow-wrap: break-word;
 }
 
 .book-row__author {
@@ -1144,6 +1176,18 @@ img {
   font-size: var(--text-sm);
 }
 
+/* Chips wrap as whole chips: a due chip stays on one line (cut short only if it is wider than the column). */
+.book-row__state > * {
+  max-width: 100%;
+}
+
+.book-row__state .due-chip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Read state in a row: ✓ (×N), or ⏳ while a read waits for a grown-up. */
 .read-state {
   display: inline-flex;
@@ -1160,27 +1204,6 @@ img {
 .read-state--waiting {
   background: var(--color-surface-muted);
   color: var(--color-text);
-}
-
-/* A phone held upright: the read button goes under the title, so the title has room. */
-@media (max-width: 26rem) {
-  .book-row {
-    grid-template-columns: var(--list-cover-height) minmax(0, 1fr);
-  }
-
-  .book-row__cover {
-    grid-row: span 2;
-  }
-
-  .book-row__read {
-    grid-column: 2;
-  }
-
-  /* The read button takes what the icon buttons leave. */
-  .book-row__read .read-toggle {
-    flex: 1;
-    min-width: 0;
-  }
 }
 
 /* The cover's box inside a grown-up tile's button takes the button's full width. */

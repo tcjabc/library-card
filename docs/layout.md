@@ -94,6 +94,18 @@ and, in Library Books' My house, the borrower's avatar; under it a library book'
 the title, the read state and the borrower. A collection still opens its set sheet; **List is unchanged**, with
 every button in the row.
 
+**List rows** (`BookRow` in `src/books/BookList.tsx`, `.book-row` in `base.css`; Library Books' `LoanRow` and
+the sets' `SetRow` use it): the cover, the title, author and chips, then the read button (and on the reader's
+own loans Renewed and Returned as two 56 px icon buttons, kept together in `.book-row__icons`). Since 1.41.1 the
+row wraps by its own room, not by a viewport width: while the title keeps `--list-info-min` (9rem) everything is
+on one line; past that the buttons take a line of their own under the cover and title, full width, and where
+even that line is too narrow for the read button and the two icons, the icons go under it at the row's end. The
+title wraps at words (two lines at most), chips wrap as whole chips. Before, the row stacked only under 26rem,
+so on a phone just wider (430 px) a loan's three buttons left the title a few pixels. Large text moves the wrap
+with it (the tokens are rem). On the tablet emulator: one line from 667×375 up (unchanged from 1.40.0 at
+844×390, 800×1100 and 1280×620), buttons under the title at 320–430 px wide upright, the icons on a third line at
+320 px.
+
 **The book focus view** (`src/ui/BookFocus.tsx`, beside `Sheet.tsx`; pure parts in `src/books/bookFocus.ts`):
 
 - A modal dialog over the whole screen (`showModal`: focus stays inside, the page under it is inert). The card

@@ -502,6 +502,8 @@
   --list-row-min: 4.5rem;
   --list-cover-height: 4rem;
   --list-read-min: 9.5rem;
+  /* The narrowest the title and author may get beside the buttons: past that the buttons go under them. */
+  --list-info-min: 9rem;
   /* Fitting a cover photo: the corner handles' touch area and the mark drawn in it. */
   --crop-handle: 2.75rem;
   --crop-handle-mark: 1.25rem;
