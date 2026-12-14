@@ -50,6 +50,13 @@ input[type='file'].visually-hidden:focus-visible + label {
   outline-offset: 2px;
 }
 
+/* Focus the app moved itself after a tap or a click (a sheet's ✕ as it opens, the cover a view
+   closes back to): no ring, which Safari on iPhone and iPad would draw (quietFocus.ts). The mark
+   goes at the next key press. `:root` puts it above every component's own focus ring. */
+:root [data-quiet-focus]:focus-visible {
+  outline: none;
+}
+
 img {
   max-width: 100%;
   display: block;
@@ -1492,6 +1499,11 @@ img {
 .more-menu__item:hover,
 .more-menu__item:focus-visible {
   background: var(--color-surface-muted);
+}
+
+/* The first item, focused as a tapped menu opens: not highlighted (quietFocus.ts). */
+.more-menu__item[data-quiet-focus]:focus-visible:not(:hover) {
+  background: none;
 }
 
 .more-menu__item--danger {

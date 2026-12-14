@@ -22,6 +22,11 @@
   outline-offset: calc(-1 * var(--border-thick));
 }
 
+/* Focused by the app after a tap (back from the overview): no ring (quietFocus.ts). */
+.canvas-stack > .canvas-stack__scroller[data-quiet-focus]:focus-visible + .canvas-stack__canvas {
+  outline: none;
+}
+
 .canvas-stack__canvas {
   position: absolute;
   top: 0;

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { strings } from '../strings';
+import { quietDialogStart } from './quietFocus';
 
 interface SheetProps {
   title: string;
@@ -22,7 +23,10 @@ export function Sheet({ title, onClose, children }: SheetProps) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      quietDialogStart(dialog);
+    }
     const onCancel = (event: Event) => {
       event.preventDefault();
       onCloseRef.current();

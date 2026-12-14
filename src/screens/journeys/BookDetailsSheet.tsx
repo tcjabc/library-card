@@ -8,6 +8,7 @@ import { dragVisible, historyStep, isExpanded, nextSheetState, TAP_SLOP, type Sh
 import { readDate, type StackItem } from '../../staircase/stackItems';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
+import { focusQuietly } from '../../ui/quietFocus';
 import './bookDetailsSheet.css';
 
 /**
@@ -106,7 +107,7 @@ export function BookDetailsSheet({ state, heights, states, onChange, barAvatar, 
     if (!isExpanded(prev) && isExpanded(state)) panel.current?.focus({ preventScroll: true });
     if (isExpanded(prev) && !isExpanded(state)) {
       const active = document.activeElement;
-      if (!active || active === document.body || sheet.current?.contains(active)) bar.current?.focus({ preventScroll: true });
+      if (!active || active === document.body || sheet.current?.contains(active)) focusQuietly(bar.current, { preventScroll: true });
     }
   }, [state]);
 

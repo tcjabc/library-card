@@ -13,6 +13,7 @@ import { useActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
 import { readStackDecor } from '../../staircase/decorSetting';
 import { confettiBurst, prefersReducedMotion } from '../../ui/confetti';
+import { focusQuietly, quietDialogStart } from '../../ui/quietFocus';
 import { documentVisible, useDocumentVisible } from '../../ui/useDocumentVisible';
 import { endFinalePreview, useFinalePreview } from './finalePreview';
 import { journeyStyle } from './journeyStyle';
@@ -127,7 +128,7 @@ function NoteCard({ note, author, onDone }: { note: ParentNote; author: Reader |
   const [speech] = useState(canSpeak);
 
   useEffect(() => {
-    button.current?.focus();
+    focusQuietly(button.current);
     return () => {
       if (canSpeak()) window.speechSynthesis.cancel();
     };
@@ -190,7 +191,7 @@ function TrophyCelebration({ trophyKey, title }: { trophyKey: string; title: str
   const done = () => markTrophyCelebrated(trophyKey);
 
   useEffect(() => {
-    button.current?.focus();
+    focusQuietly(button.current);
     if (prefersReducedMotion()) return;
     let fired = 0;
     const fire = () => {
@@ -318,11 +319,11 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
   // Focus: the dialog itself during the finale (Enter and Space reach it), "Next" once the card is up.
   useEffect(() => {
     if (inFinale) {
-      dialog.current?.focus();
+      focusQuietly(dialog.current);
       return;
     }
     partyAt.current = performance.now();
-    button.current?.focus();
+    focusQuietly(button.current);
   }, [inFinale]);
 
   // Confetti once the party starts, BURSTS in all, only while the tab is visible (never into an
@@ -425,7 +426,10 @@ function CelebrationDialog({ labelledBy, style, onCancel, onClick, onKeyDown, cl
   useEffect(() => {
     const dialog = own.current;
     if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      quietDialogStart(dialog);
+    }
     const cancel = (event: Event) => {
       event.preventDefault();
       onCancelRef.current();

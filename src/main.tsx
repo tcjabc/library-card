@@ -5,6 +5,7 @@ import { App } from './App';
 import { requestPersistentStorage } from './lib/persist';
 import { installStackAudioUnlock } from './staircase/dropSound';
 import { getSyncService, SYNC_ENABLED } from './sync/app';
+import { trackLastInput } from './ui/quietFocus';
 import './theme.css';
 import './ui/base.css';
 
@@ -15,6 +16,8 @@ void requestPersistentStorage();
 if (SYNC_ENABLED) void getSyncService();
 // The Family Staircase's thud may sound only after a tap: the one that opens it counts (dropSound.ts).
 installStackAudioUnlock();
+// Focus the app moves itself shows its ring only after a key press (quietFocus.ts).
+trackLastInput();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

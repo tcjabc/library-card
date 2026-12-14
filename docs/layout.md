@@ -159,6 +159,14 @@ the page whatever its z-index, and everything outside it is inert.
 - **The dim backdrop** is `--color-backdrop`, declared on `::backdrop` itself in both themes (`theme.css`):
   `::backdrop` inherits nothing from `:root` on Chrome 103 and Safari 15.4 (Chrome inherits from 122), so
   a token on `:root` left every sheet with no dim there. A backdrop token goes on `::backdrop`, never `:root`.
+- **Focus the app moves itself** (1.39.1, `src/ui/quietFocus.ts`) shows the focus ring only after a key press.
+  Safari on iPhone and iPad drew the orange ring on the ✕ a sheet focuses as it opens after a tap (a tapped
+  button there doesn't take the focus, so Safari treats the move as keyboard focus). The focus still moves:
+  `showModal()` focuses the first control, and `quietDialogStart()` marks it `data-quiet-focus` unless the
+  last input was a key press; `focusQuietly()` does the same for the other moves (a celebration's button, a
+  menu's first item, the cover a view closes back to, the Bookstack after its overview, the stack sheet's
+  bar). `base.css` draws no ring on a marked element; the mark goes when it loses the focus or at the next key
+  press, so Tab and the arrows show the ring as before. Any new code that moves the focus uses these.
 
 ## Who uses the bands
 

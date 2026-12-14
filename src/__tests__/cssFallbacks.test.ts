@@ -212,6 +212,18 @@ describe('the production CSS uses nothing newer than Chrome 103 and Safari 15.4'
     expect(rules).toContainEqual(expect.objectContaining({ where: '.sheet::backdrop', property: 'background', value: 'var(--color-backdrop)' }));
   });
 
+  it('focus the app moved after a tap shows no ring, above every component ring (quietFocus.ts, 1.39.1)', () => {
+    const rules = files.flatMap(({ css }) => declarations(css));
+    const rule = (where: string) => rules.filter((d) => d.where === where).map((d) => `${d.property}:${d.value}`);
+    expect(rule(':root [data-quiet-focus]:focus-visible')).toEqual(['outline:none']);
+    expect(rule('.canvas-stack>.canvas-stack__scroller[data-quiet-focus]:focus-visible+.canvas-stack__canvas')).toEqual(['outline:none']);
+    // Keyboard focus still draws the ring.
+    expect(rules).toContainEqual(expect.objectContaining({ property: 'outline', value: 'var(--border-thick) solid var(--color-focus)' }));
+    // A quiet focus only hides the ring (and a tapped menu's first-item highlight).
+    const quiet = rules.filter((d) => d.where.includes('data-quiet-focus'));
+    expect(quiet.map((d) => d.property).sort()).toEqual(['background', 'outline', 'outline']);
+  });
+
   it('the finale scene fills its dialog (100%), not the large viewport', () => {
     const scene = files.flatMap(({ css }) => declarations(css)).filter((d) => d.where === '.journey-finale .journey-scene');
     expect(scene.map((d) => `${d.property}:${d.value}`)).toEqual(expect.arrayContaining(['position:absolute', 'height:100%']));

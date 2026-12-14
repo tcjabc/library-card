@@ -4,6 +4,7 @@ import { TAP_SLOP } from '../staircase/sheetState';
 import { strings } from '../strings';
 import { BookCover } from './BookCover';
 import { padClock, padReady } from './pressGuard';
+import { focusQuietly, quietDialogStart } from './quietFocus';
 import { topModal } from './topLayer';
 
 interface BookFocusProps {
@@ -62,7 +63,10 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    if (!el.open) el.showModal();
+    if (!el.open) {
+      el.showModal();
+      quietDialogStart(el);
+    }
     const back = returnTo.current;
     const onCancel = (event: Event) => {
       event.preventDefault();
@@ -72,7 +76,7 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
     return () => {
       el.removeEventListener('cancel', onCancel);
       if (el.open) el.close();
-      if (back?.isConnected) back.focus({ preventScroll: true });
+      if (back?.isConnected) focusQuietly(back, { preventScroll: true });
     };
   }, []);
 

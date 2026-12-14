@@ -31,6 +31,7 @@ import { PERIOD_LEFT_STEP, periodLabel, periodsWithReads, shownPeriod, stepPerio
 import { SwipeTracker, keyStep, sameBookStart, stackAfter, type StackStep, type SwipePoint } from '../../staircase/stackSwipe';
 import { fmt, strings } from '../../strings';
 import { LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
+import { focusQuietly } from '../../ui/quietFocus';
 import { Segmented } from '../../ui/Segmented';
 import { BackToHub } from '../BackToHub';
 import { BookDetailsSheet, BookSheetContent } from './BookDetailsSheet';
@@ -476,7 +477,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   useEffect(() => {
     if (overview || !focusPile.current) return;
     focusPile.current = false;
-    scroller?.focus({ preventScroll: true });
+    focusQuietly(scroller, { preventScroll: true });
   }, [overview, scroller]);
 
   const otherName = whoChoice === 'other' ? (names.get(who) ?? t.someone) : '';

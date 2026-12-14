@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { strings } from '../strings';
+import { focusQuietly } from './quietFocus';
 
 export interface MoreMenuItem {
   label: string;
@@ -45,14 +46,14 @@ export function MoreMenu({ items, label, className }: MoreMenuProps) {
   };
   const close = (returnFocus: boolean) => {
     setOpen(false);
-    if (returnFocus) button.current?.focus();
+    if (returnFocus) focusQuietly(button.current);
   };
 
   // Focus an item once the menu is on the page.
   useEffect(() => {
     if (!open) return;
     const options = menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
-    if (options?.length) options[firstFocus.current === 'first' ? 0 : options.length - 1].focus();
+    if (options?.length) focusQuietly(options[firstFocus.current === 'first' ? 0 : options.length - 1]);
   }, [open]);
 
   // A tap or click anywhere else closes it.
