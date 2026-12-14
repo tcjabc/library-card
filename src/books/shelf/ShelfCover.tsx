@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cachedCoverLook } from '../../staircase/coverCache';
 import { fmt, strings } from '../../strings';
 import { placeholderIndex } from '../../ui/coverTone';
-import { coverBox, type Box } from './shelfLayout';
+import { coverBox, DEFAULT_ASPECT, type Box } from './shelfLayout';
 
 interface ShelfCoverProps {
   title: string;
@@ -22,6 +22,8 @@ interface ShelfCoverProps {
   largeUrl?: string | null;
   /** On the cover: read state, borrower, due chip, a set's badges. */
   children?: ReactNode;
+  /** Told the shape the cover is drawn at (width over height), and again when it changes (its picture arrives). */
+  onAspect?: (aspect: number) => void;
 }
 
 /**
@@ -32,7 +34,7 @@ interface ShelfCoverProps {
  * (--duration-crossfade), or shows at once when it was already loaded. With no picture (none, or it
  * failed) the title shows on the coloured card.
  */
-export function ShelfCover({ title, coverUrl, seed, room, eager = false, largeUrl = null, className = '', children }: ShelfCoverProps) {
+export function ShelfCover({ title, coverUrl, seed, room, eager = false, largeUrl = null, className = '', children, onAspect }: ShelfCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   /** The sharper copy, once it has loaded (one that fails is never shown). */
   const [largeShown, setLargeShown] = useState<string | null>(null);
@@ -42,7 +44,13 @@ export function ShelfCover({ title, coverUrl, seed, room, eager = false, largeUr
   const shown = loaded !== null && loaded.url === coverUrl;
   const picture = !!coverUrl && failedUrl !== coverUrl;
   const look = picture ? cachedCoverLook(coverUrl) : { colour: null, aspect: null };
-  const box = coverBox(shown ? loaded.aspect : look.aspect, room.width, room.height);
+  const aspect = shown ? loaded.aspect : look.aspect;
+  const box = coverBox(aspect, room.width, room.height);
+  const drawnAspect = aspect && aspect > 0 && Number.isFinite(aspect) ? aspect : DEFAULT_ASPECT;
+
+  useLayoutEffect(() => {
+    onAspect?.(drawnAspect);
+  }, [onAspect, drawnAspect]);
 
   // A picture already in the browser's memory (seen before, or fetched ahead): shown before the first paint, without a fade.
   useLayoutEffect(() => {

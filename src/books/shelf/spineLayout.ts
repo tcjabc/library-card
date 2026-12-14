@@ -1,18 +1,34 @@
 import { bookThickness, THICKNESS } from '../../staircase/bookShapes';
-import { mixedHash } from '../../staircase/stackModel';
+import { easeStep } from '../../staircase/camera';
+import { smoothstep } from '../../staircase/eyeGap';
+import { GAP_RAMP, mixedHash } from '../../staircase/stackModel';
+import { coverBox, type Box } from './shelfLayout';
 
 /**
  * The spine shelf's arithmetic (prototype, #/dev/shelf; pure, unit-tested; SpineRow.tsx). One row
  * of spines scrolls sideways and snaps a spine to the middle; that one is the selected book. Its
  * spine is raised and enlarged, and the effect falls off over the nearest few on each side. The
  * spines' sizes are the tokens' (--spine-*) scaled per book: thickness as the Bookstack's pile
- * (bookShapes.bookThickness), height a little varied by a hash.
+ * (bookShapes.bookThickness), height a little varied by a hash. A small gap opens either side of
+ * the middle spine (as the Bookstack's round its eye-line book, eyeGap.ts), and the row comes to
+ * rest with the Bookstack camera's ease (camera.easeStep).
  */
 
 /** The raise falls off over this many spines each side of the middle one (none beyond). */
 export const FALLOFF_RANGE = 3;
-/** The selection is committed once the row has been still this long (ms): there is no scrollend on Chrome 103 or Safari 15.4. */
+/**
+ * The row settles once it has been still this long (ms): there is no scrollend on Chrome 103 or
+ * Safari 15.4. It then glides onto the nearest spine and that book is selected.
+ */
 export const SETTLE_MS = 120;
+/** The glide (the Bookstack camera's ease, camera.easeStep) stops this close to where it is going (px), and lands exactly there. */
+export const GLIDE_DONE_PX = 0.5;
+/**
+ * The gap's push fades out over this many spines past the nearest one each side, a share each, so
+ * the nearest neighbour never slides over the next (each gap further out narrows by a fifth of the
+ * push, less than the row's own gap). Nothing past them moves.
+ */
+export const GAP_FADE = 5;
 /** The covers of this many books each side of the selected one are fetched ahead, nearest first. */
 export const PRELOAD_NEIGHBOURS = 6;
 /**
@@ -100,6 +116,64 @@ export function lifts(position: number, count: number, range = FALLOFF_RANGE): L
   return out;
 }
 
+/**
+ * How much of the gap's push a spine `t` spines from the row's middle gets, signed (away from the
+ * middle): none in the middle, opening over the Bookstack's ramp (stackModel.GAP_RAMP, a
+ * smoothstep, so it travels with the row), whole one spine out, then fading over GAP_FADE.
+ */
+export function gapShare(t: number, fade = GAP_FADE): number {
+  if (!Number.isFinite(t) || t === 0) return 0;
+  const d = Math.abs(t);
+  const [a, b] = GAP_RAMP;
+  const keep = d <= 1 ? 1 : Math.max(0, 1 - (d - 1) / Math.max(1e-6, fade));
+  const share = Math.sign(t) * smoothstep(d, a, b) * keep;
+  return share === 0 ? 0 : share;
+}
+
+/**
+ * How far the nearest neighbours move aside (px) so that `gap` shows between them and the middle
+ * spine: the gap less the row's own (`rowGap`), plus how far the middle spine (`middleWidth`, all
+ * of the growth) and a neighbour (`neighbourWeight` of it) grow towards each other. Never negative.
+ */
+export function gapPush(gap: number, rowGap: number, grow: number, middleWidth: number, neighbourWidth: number, neighbourWeight: number): number {
+  const reach = (grow / 2) * (middleWidth + neighbourWidth * Math.max(0, neighbourWeight));
+  return Math.max(0, gap - rowGap + reach);
+}
+
+export interface Move extends Lift {
+  /** The share of the gap's push, signed (gapShare). */
+  share: number;
+}
+
+/**
+ * Every spine that moves with the middle at `position` (in spines): its share of the raise and
+ * growth (the falloff, or with it off only the middle spine, at rest) and of the gap's push.
+ */
+export function moves(position: number, count: number, falloff: boolean, range = FALLOFF_RANGE, fade = GAP_FADE): Move[] {
+  const out: Move[] = [];
+  const reach = Math.max(range + 0.5, fade + 1);
+  const from = Math.max(0, Math.floor(position - reach));
+  const to = Math.min(count - 1, Math.ceil(position + reach));
+  for (let index = from; index <= to; index++) {
+    const t = index - position;
+    const weight = falloff ? falloffWeight(t, range) : Math.abs(t) < 0.5 ? 1 : 0;
+    const share = gapShare(t, fade);
+    if (weight > 0 || share !== 0) out.push({ index, weight, share });
+  }
+  return out;
+}
+
+/**
+ * One frame of the row's glide to `target` (px): the Bookstack camera's ease (camera.easeStep,
+ * EASE_MS), landing exactly on the target once within GLIDE_DONE_PX. Reduced motion: there at once.
+ */
+export function glideStep(shown: number, target: number, dtMs: number, reduced: boolean): { shown: number; done: boolean } {
+  if (reduced || !Number.isFinite(shown)) return { shown: target, done: true };
+  const next = easeStep(shown, target, dtMs);
+  if (Math.abs(target - next) < GLIDE_DONE_PX) return { shown: target, done: true };
+  return { shown: next, done: false };
+}
+
 /** The scroll position that puts a spine's centre in the middle of a `viewport`-wide row, within 0…max. */
 export function scrollLeftFor(centre: number, viewport: number, max: number): number {
   return Math.min(Math.max(0, max), Math.max(0, Math.round(centre - viewport / 2)));
@@ -152,4 +226,16 @@ export function keptIndex(keys: readonly string[], key: string | null, previousI
     if (same >= 0) return same;
   }
   return Math.min(keys.length - 1, Math.max(0, previousIndex));
+}
+
+/**
+ * Where the panel's cover goes on a phone on its side (the panel a column over its buttons; the
+ * room above the buttons `room` tall and `width` wide): beside the title, author and chips (they
+ * keep `textMin`, a `gap` between), or above them under the text's `textHeight`, whichever
+ * gives the bigger cover at its `aspect`. A tie goes beside.
+ */
+export function coverPlace(aspect: number, width: number, room: number, textHeight: number, textMin: number, gap: number): { place: 'beside' | 'above'; beside: Box; above: Box } {
+  const beside = coverBox(aspect, Math.max(0, width - textMin - gap), Math.max(0, room));
+  const above = coverBox(aspect, Math.max(0, width), Math.max(0, room - textHeight - gap));
+  return { place: above.width * above.height > beside.width * beside.height ? 'above' : 'beside', beside, above };
 }

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { cssLength } from './canvasHelpers';
-import { COLOURS_KEY, coverKey, parseColours, spineColours, type StoredColours } from './coverColour';
+import { COLOURS_KEY, coverKey, parseColours, type StoredColours } from './coverColour';
 import {
   overviewLayout,
   overviewScale,
@@ -17,7 +17,7 @@ import {
 import { READER_COLOURS } from './stackItems';
 import { periodStepOf, swipeBlocked, type PeriodStep } from './stackPeriods';
 import { SwipeTracker, keyStep, type SwipePoint } from './stackSwipe';
-import { spineHue } from './stackModel';
+import { bookSpineFill } from './spineFill';
 import type { StackWho } from './stackFilter';
 import './stackOverview.css';
 
@@ -289,7 +289,7 @@ export default function StackOverview({ stacks, seed, covers, label, onOpen, per
       const id = `${isbn}|${known ?? ''}`;
       let fill = spines.get(id);
       if (fill === undefined) {
-        fill = (known && spineColours(known, theme.onBook)?.spine) || `hsl(${spineHue(isbn)}, ${theme.saturation}, ${theme.lightness})`;
+        fill = bookSpineFill(isbn, known, { saturation: theme.saturation, lightness: theme.lightness, ink: theme.onBook });
         spines.set(id, fill);
       }
       return fill;

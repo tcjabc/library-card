@@ -172,25 +172,28 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     for (const { name, css } of files) expect(css, name).not.toContain('content-visibility');
   });
 
-  it('the spine shelf prototype: tokens in both themes, a mandatory snap without snap-stop, the plank, no vh (#/dev/shelf)', () => {
+  it('the spine shelf prototype: tokens in both themes, the Bookstack’s colours, no scroll snap, the plank, no vh (#/dev/shelf)', () => {
     const rules = files.flatMap(({ css }) => declarations(css));
     const at = (where: string, property: string) => rules.filter((d) => d.where === where && d.property === property).map((d) => d.value);
     const dark = '@media (prefers-color-scheme:dark) > :root';
-    for (const token of ['--spine-edge', '--spine-shadow', '--spine-raised-shadow', '--spine-set-frame-colour']) {
+    for (const token of ['--spine-shadow', '--spine-raised-shadow', '--spine-set-frame-colour']) {
       expect(at(':root', token), token).toHaveLength(1);
       expect(at(dark, token), token).toHaveLength(1);
       expect(at(dark, token), token).not.toEqual(at(':root', token));
     }
-    // Text on a cover's own colour is white in both themes (the colour is darkened for it).
-    expect(at(':root', '--spine-ink')).toEqual(['#fff']);
-    for (const token of ['--spine-width', '--spine-height', '--spine-raise', '--spine-grow', '--spine-side-width']) expect(at(':root', token), token).toHaveLength(1);
+    // The Bookstack's colours: its ink and shade on every spine, the same in both themes (the fill is spineFill.ts's).
+    expect(at('.spine__book', 'color')).toEqual(['var(--color-on-book)']);
+    expect(at('.spine__book', 'background-image')).toEqual(['linear-gradient(to right, transparent 55%, var(--color-book-shade))']);
+    for (const token of ['--color-on-book', '--color-book-shade', '--book-spine-saturation', '--book-spine-lightness']) expect(at(dark, token), token).toEqual([]);
+    for (const token of ['--spine-width', '--spine-height', '--spine-raise', '--spine-grow', '--spine-select-gap', '--spine-side-width']) expect(at(':root', token), token).toHaveLength(1);
     expect(at('@media (orientation:landscape) and (max-height:50rem) > :root', '--spine-height')).toHaveLength(1);
-    // One sideways row, every spine snapping to the middle; no snap-stop (a fling may pass many books).
-    expect(at('.spine-row__scroller', 'scroll-snap-type')).toEqual(['x mandatory']);
-    expect(at('.spine', 'scroll-snap-align')).toEqual(['center']);
-    for (const { name, css } of files) expect(css, name).not.toContain('scroll-snap-stop');
-    // The raise is a transform SpineRow writes a frame at a time: no transition on the spines.
-    expect(rules.filter((d) => d.where.startsWith('.spine') && d.property === 'transition')).toEqual([]);
+    // No scroll snap (1.43.0): the row glides onto the nearest spine itself, and a mandatory snap put every position it set back on a spine.
+    expect(rules.filter((d) => d.where.includes('.spine') && d.property.startsWith('scroll-snap'))).toEqual([]);
+    // The raise and gap are transforms SpineRow writes a frame at a time; they ease only with the rise on the selected spine alone, and never for reduced motion.
+    expect(rules.filter((d) => /(^| > )\.spine/.test(d.where) && d.property === 'transition').map((d) => `${d.where} ${d.value}`)).toEqual([
+      '.spine-row__scroller--ease .spine__book transform var(--duration-spine-settle) var(--ease-glide)',
+      '@media (prefers-reduced-motion:reduce) > .spine-row__scroller--ease .spine__book none',
+    ]);
     // The cover shelf's plank under the row, and the title along the spine on one line.
     expect(at('.spine-row:after', 'background')).toEqual(['linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom))']);
     expect(at('.spine-row:after', 'height')).toEqual(['var(--shelf-board-height)']);

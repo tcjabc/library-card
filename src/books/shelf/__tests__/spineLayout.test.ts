@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { THICKEST, THICKNESS, THINNEST } from '../../../staircase/bookShapes';
+import { EASE_MS } from '../../../staircase/camera';
 import {
+  coverPlace,
   falloffWeight,
   FALLOFF_RANGE,
   fractionalIndex,
+  GAP_FADE,
+  gapPush,
+  gapShare,
+  GLIDE_DONE_PX,
+  glideStep,
+  moves,
   keptIndex,
   LAYER_REACH,
   layerWindow,
@@ -179,5 +187,117 @@ describe('SPINE_ROOM_QUERY', () => {
     const phoneMax = Number(PHONE_LANDSCAPE_BAND.match(/max-height: (\d+)rem/)![1]) * 16;
     expect(minimums(SPINE_ROOM_QUERY).height).toBeLessThan(phoneMax);
     expect(430).toBeLessThanOrEqual(phoneMax);
+  });
+});
+
+describe('the gap round the selected spine (1.43.0)', () => {
+  it('opens over the Bookstack’s ramp, whole one spine out, away from the middle', () => {
+    expect(gapShare(0)).toBe(0);
+    expect(gapShare(0.3)).toBe(0);
+    expect(gapShare(-0.3)).toBe(0);
+    expect(gapShare(1)).toBe(1);
+    expect(gapShare(-1)).toBe(-1);
+    expect(gapShare(0.65)).toBeCloseTo(0.5, 5);
+    expect(gapShare(NaN)).toBe(0);
+  });
+
+  it('fades over the next GAP_FADE spines, a share each, and nothing past them moves', () => {
+    for (let d = 1; d <= GAP_FADE; d++) {
+      expect(gapShare(d) - gapShare(d + 1), `step ${d}`).toBeCloseTo(1 / GAP_FADE, 5);
+      expect(gapShare(-d)).toBeCloseTo(-gapShare(d), 10);
+    }
+    expect(gapShare(GAP_FADE + 1)).toBe(0);
+    expect(gapShare(GAP_FADE + 3)).toBe(0);
+  });
+
+  it('travels with the row: no jump as the middle passes between two spines', () => {
+    let previous = gapShare(2 - 0);
+    for (let p = 0; p <= 1; p += 0.01) {
+      const share = gapShare(2 - p);
+      expect(Math.abs(share - previous)).toBeLessThan(0.05);
+      previous = share;
+    }
+  });
+
+  it('pushes the neighbours far enough for the gap past both spines’ growth', () => {
+    // 6 px gap, 2 px row gap, 20% growth: the middle (44 px) grows 4.4 px each side.
+    expect(gapPush(6, 2, 0.2, 44, 40, 0)).toBeCloseTo(8.4, 5);
+    // A neighbour grown by half the growth (the falloff) comes 2 px closer more.
+    expect(gapPush(6, 2, 0.2, 44, 40, 0.5)).toBeCloseTo(10.4, 5);
+    expect(gapPush(1, 4, 0, 44, 40, 0)).toBe(0);
+  });
+
+  it('moves the middle spine up and its neighbours aside; with the falloff off, only the middle rises', () => {
+    const still = moves(10, 30, false);
+    expect(still.find((m) => m.index === 10)).toEqual({ index: 10, weight: 1, share: 0 });
+    expect(still.filter((m) => m.weight > 0).map((m) => m.index)).toEqual([10]);
+    expect(still.find((m) => m.index === 11)?.share).toBe(1);
+    expect(still.find((m) => m.index === 9)?.share).toBe(-1);
+    expect(Math.min(...still.map((m) => m.index))).toBe(10 - GAP_FADE);
+    expect(Math.max(...still.map((m) => m.index))).toBe(10 + GAP_FADE);
+    const follow = moves(10, 30, true);
+    expect(follow.filter((m) => m.weight > 0).map((m) => m.index)).toEqual([7, 8, 9, 10, 11, 12, 13].slice(0, 2 * FALLOFF_RANGE + 1));
+    // At the ends of the row, within it.
+    expect(moves(0, 3, true).map((m) => m.index)).toEqual([0, 1, 2]);
+    expect(moves(0, 0, true)).toEqual([]);
+  });
+});
+
+describe('coming to rest with the Bookstack camera’s ease (1.43.0)', () => {
+  it('moves part of the way each frame, as the camera does, and never past the target', () => {
+    const a = glideStep(0, 100, 16, false);
+    expect(a.done).toBe(false);
+    expect(a.shown).toBeCloseTo(100 * (1 - Math.exp(-16 / EASE_MS)), 6);
+    const back = glideStep(100, 0, 16, false);
+    expect(back.shown).toBeGreaterThan(0);
+    expect(back.shown).toBeLessThan(100);
+  });
+
+  it('lands exactly on the target once within GLIDE_DONE_PX, at once for reduced motion', () => {
+    expect(glideStep(99.7, 100, 16, false)).toEqual({ shown: 100, done: true });
+    expect(glideStep(0, 100, 16, true)).toEqual({ shown: 100, done: true });
+    expect(GLIDE_DONE_PX).toBeLessThanOrEqual(1);
+  });
+
+  it('a whole-spine glide (about 40 px) is over in about half a second at 60 fps, as the camera’s settle', () => {
+    let shown = 0;
+    let frames = 0;
+    for (let done = false; !done && frames < 200; frames++) ({ shown, done } = glideStep(shown, 40, 1000 / 60, false));
+    expect(shown).toBe(40);
+    expect(frames * (1000 / 60)).toBeGreaterThan(300);
+    expect(frames * (1000 / 60)).toBeLessThan(700);
+  });
+
+  it('a stalled frame never jumps more than the camera’s longest step', () => {
+    const slow = glideStep(0, 1000, 500, false);
+    expect(slow.shown).toBeCloseTo(1000 * (1 - Math.exp(-50 / EASE_MS)), 6);
+  });
+});
+
+describe('the panel’s cover on a phone on its side (1.43.0)', () => {
+  // A 288 px panel, 9rem kept for the text beside the cover, 12 px gaps, a 100 px text block.
+  it('goes above the title when that gives the bigger cover (one row of buttons, a wide cover)', () => {
+    const c = coverPlace(0.77, 288, 306, 100, 144, 12);
+    expect(c.place).toBe('above');
+    expect(c.above.height).toBeCloseTo(194, 0);
+    expect(c.beside.width).toBe(132);
+  });
+
+  it('stays beside it with a Library book’s two rows of buttons (less height)', () => {
+    const c = coverPlace(0.77, 288, 242, 100, 144, 12);
+    expect(c.place).toBe('beside');
+    expect(c.beside.width * c.beside.height).toBeGreaterThan(c.above.width * c.above.height);
+  });
+
+  it('a tall narrow cover fills the height beside the text', () => {
+    const c = coverPlace(0.5, 288, 260, 100, 144, 12);
+    expect(c.place).toBe('beside');
+    expect(c.beside).toEqual({ width: 130, height: 260 });
+  });
+
+  it('never a negative room', () => {
+    const c = coverPlace(2 / 3, 100, 50, 200, 144, 12);
+    expect(c.beside).toEqual({ width: 0, height: 0 });
+    expect(c.above).toEqual({ width: 0, height: 0 });
   });
 });

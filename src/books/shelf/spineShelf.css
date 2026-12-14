@@ -170,7 +170,9 @@
   pointer-events: none;
 }
 
-/* Sideways only, snapping a spine to the middle; room above for the raised one, the plank's height below. */
+/* Sideways only; room above for the raised spine, the plank's height below. No scroll snap: the row
+   comes to rest by gliding onto the nearest spine (SpineRow, with the Bookstack camera's ease); a
+   mandatory snap put every position the glide set straight back on a spine. */
 .spine-row__scroller {
   position: absolute;
   top: 0;
@@ -183,7 +185,6 @@
   padding: var(--spine-raise) 0 var(--shelf-board-height);
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
@@ -204,11 +205,13 @@
   height: 1px;
 }
 
-/* Hands the raise and the growth (tokens) to SpineRow: its width is the raise, its height a hundred times the growth. */
+/* Hands the raise, the growth and the gap (tokens) to SpineRow: its width is the raise, its height a
+   hundred times the growth, its left margin the gap that opens either side of the selected spine. */
 .spine-row__probe {
   position: absolute;
   top: 0;
   left: 0;
+  margin-left: var(--spine-select-gap);
   width: var(--spine-raise);
   height: calc(var(--spine-grow) * 100px);
   visibility: hidden;
@@ -221,13 +224,13 @@
 }
 
 /* A spine: its book's thickness (--spine-w) and height (--spine-h) of the tokens, standing on the
-   plank. The spine is the snap target and keeps still; the book inside it is what rises (SpineRow). */
+   plank. The spine keeps still (its box never changes); the book inside it is what rises and moves
+   aside (SpineRow). */
 .spine {
   position: relative;
   flex: none;
   width: calc(var(--spine-width) * var(--spine-w, 1));
   height: calc(var(--spine-h, 1) * 100% / (1 + var(--spine-grow)));
-  scroll-snap-align: center;
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -244,32 +247,31 @@
   height: 100%;
   padding: var(--space-2) 0;
   border-radius: var(--spine-radius) var(--spine-radius) 0 0;
+  /* The Bookstack's colours (SpineRow sets the fill: staircase/spineFill.ts), its shade across the
+     book's thickness and its ink, the same in both themes. */
   background-color: var(--cover-placeholder-1);
-  color: var(--color-on-cover-placeholder);
-  box-shadow: var(--spine-edge), var(--spine-shadow);
+  background-image: linear-gradient(to right, transparent 55%, var(--color-book-shade));
+  color: var(--color-on-book);
+  box-shadow: var(--spine-shadow);
   overflow: hidden;
   transform-origin: 50% 100%;
 }
 
-.spine--tone-2 .spine__book {
-  background-color: var(--cover-placeholder-2);
+/* With the rise only on the selected spine (Rise / Still: Still), the rise and the gap ease in and
+   out as the selection changes (SpineRow adds the class; never with reduced motion). With the rise
+   following the row, SpineRow writes them a frame at a time and there is nothing to ease. */
+.spine-row__scroller--ease .spine__book {
+  transition: transform var(--duration-spine-settle) var(--ease-glide);
 }
 
-.spine--tone-3 .spine__book {
-  background-color: var(--cover-placeholder-3);
-}
-
-.spine--tone-4 .spine__book {
-  background-color: var(--cover-placeholder-4);
-}
-
-/* In its cover's own colour (set on the book), darkened for white text. */
-.spine--own .spine__book {
-  color: var(--spine-ink);
+@media (prefers-reduced-motion: reduce) {
+  .spine-row__scroller--ease .spine__book {
+    transition: none;
+  }
 }
 
 .spine[aria-selected='true'] .spine__book {
-  box-shadow: var(--spine-edge), var(--spine-raised-shadow);
+  box-shadow: var(--spine-raised-shadow);
 }
 
 /* A set's slipcase: thicker, framed. */
@@ -339,11 +341,12 @@
     gap: var(--space-6);
   }
 
+  /* As wide as the cover at the panel's height (its own shape: SpineShelf.tsx sets --spine-focus-aspect). */
   .spine-focus__cover {
     flex: 0 1 auto;
     width: auto;
     height: 100%;
-    aspect-ratio: var(--cover-aspect);
+    aspect-ratio: var(--spine-focus-aspect, var(--cover-aspect));
   }
 
   .spine-focus .book-focus__info {
@@ -386,10 +389,15 @@
 /*
  * A phone on its side (PHONE_LANDSCAPE_BAND; the panel always on the left): about 330 px of
  * height in Safari with its toolbar, so nothing stacks that needn't. The panel is a column the
- * page's full height: a small cover beside the title, author and chips (they scroll in the rare
- * case they can't fit), the buttons under them, the read button full width and Renewed / Returned
- * side by side. Right of it, the slim bar and under it the row, standing on the bottom with
- * whatever height is left (at most --spine-height, grown and raised), the spines a share of it.
+ * page's full height: the buttons along its bottom (the read button full width, Renewed /
+ * Returned side by side), and above them the cover as tall as the room left, at its own shape
+ * (SpineShelf.tsx works out --spine-focus-cover-w), as wide as that but leaving the title, author
+ * and chips beside it --spine-focus-text-min (they scroll in the rare case they can't fit); or
+ * above the title, standing on the buttons, when that gives the bigger cover (SpineShelf.tsx
+ * measures both: above wins with one row of buttons and a wide cover, beside with a Library
+ * book's two rows). Right of it, the slim bar and under it
+ * the row, standing on the bottom with whatever height is left (at most --spine-height, grown and
+ * raised), the spines a share of it.
  */
 @media (orientation: landscape) and (max-height: 30rem) {
   .spine-page {
@@ -421,7 +429,7 @@
     grid-column: 1;
     grid-row: 1 / -1;
     display: grid;
-    grid-template-columns: var(--spine-focus-cover-width) minmax(0, 1fr);
+    grid-template-columns: min(var(--spine-focus-cover-w, 0px), calc(100% - var(--spine-focus-text-min) - var(--space-3))) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     align-items: start;
     gap: var(--space-3);
@@ -475,6 +483,28 @@
   .spine-page .spine-shelf--side .spine-focus .book-focus__actions .read-toggle,
   .spine-page .spine-shelf--side .spine-focus .book-focus__actions .btn--big {
     flex-basis: 100%;
+  }
+
+  /* The cover above the title (SpineShelf.tsx: where that gives the bigger cover), standing on the buttons. */
+  .spine-page .spine-shelf--side .spine-focus[data-cover-place='above'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus[data-cover-place='above'] .book-focus__text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus[data-cover-place='above'] .spine-focus__cover {
+    grid-column: 1;
+    grid-row: 2;
+    align-items: flex-end;
+  }
+
+  .spine-page .spine-shelf--side .spine-focus[data-cover-place='above'] .book-focus__actions {
+    grid-column: 1;
+    grid-row: 3;
   }
 
   .spine-page .spine-shelf--side .spine-row {

@@ -232,41 +232,67 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
 `pixelGuard.test.ts` already cover that folder.
 
 - **The row**: one row of spines on the cover shelf's plank (the `--shelf-board-*` tokens) along the bottom. It
-  scrolls sideways, has an end (no wrap-around) and snaps each spine to the middle (`x mandatory`, no
-  `scroll-snap-stop`). The book in the middle is the selected one: it rises and grows (`--spine-raise`,
-  `--spine-grow`), and the 3 spines each side less and less (`falloffWeight`). The row leaves headroom for the
-  raised spine.
-- **The rise is on the spine's inner box** (`.spine__book`), never on `.spine`, the snap target. Chrome 103 snaps
-  the row again whenever a snap target's box changes, so a transform on it pulled the row back after every fling.
+  scrolls sideways and has an end (no wrap-around). The book in the middle is the selected one: it rises and grows
+  (`--spine-raise`, `--spine-grow`; 1.43.0 made the rise 1.6–1.8 times 1.42.0's), and the 3 spines each side less
+  and less (`falloffWeight`). Its neighbours move aside so that `--spine-select-gap` (6 px on tablets, 4 px on a
+  phone on its side; the Bookstack's gap round its eye-line book is far bigger) shows between them and it, past
+  both spines' growth (`gapPush`). The nearest neighbour takes the whole push and the next `GAP_FADE` (5) a share
+  each, fading out (`gapShare`), so it never slides over the one beyond; the gap opens over the Bookstack's ramp
+  (`GAP_RAMP`, a smoothstep), so with Rise it travels with the row. With Still (the rise on the selected spine
+  alone) the rise and gap ease in and out as the selection changes (`--duration-spine-settle`, `--ease-glide`: about
+  the camera's ease as a CSS curve). The row leaves headroom for the raised spine.
+- **Coming to rest is the Bookstack camera's** (1.43.0; `camera.ts`): the finger and the browser's own fling
+  move the row; `SETTLE_MS` (120 ms) after the last scroll event (no `scrollend` on Chrome 103 or Safari 15.4) it
+  glides onto the nearest spine a frame at a time with the camera's ease (`glideStep`: `easeStep`, `EASE_MS`
+  110 ms, steps of at most 50 ms), landing exactly on it, and that book is selected. A touch, a mouse button or
+  the wheel stops a glide (the row stays under the finger); let go, it settles again. **No CSS scroll snap**:
+  with `x mandatory`, a scroll position set from script went straight back to a spine (Chrome 103: twelve frames
+  of +3 px read back 0, 0, … 42), and it would end every fling with the browser's own snap curve, never the
+  camera's. Without the snap, a book returned or added moves the spines under the middle, so the row centres the
+  selected book again itself.
+- **The rise and the gap are on the spine's inner box** (`.spine__book`), never on `.spine`, whose box never
+  changes (under the old snap, Chrome 103 snapped the row again whenever a snap target's box changed, so a
+  transform on it pulled the row back after every fling).
 - **Slow frames**: the books within `LAYER_REACH` (16) of the middle are layers (`will-change: transform`) while
   the rise follows the row. Without that, Chrome redrew each rising spine at every new size (frames of 100–200 ms
   on the tablet emulator during a fling). Making all 500 spines layers was smooth too, but costs 500 layers.
 - **Selection**: a scroll handler finds the spine in the middle by binary search over the measured centres
-  (`nearestIndex`; the falloff follows `fractionalIndex` while moving). The selection is committed `SETTLE_MS`
-  (120 ms) after the last scroll event (no `scrollend` on Chrome 103 or Safari 15.4). A tap on a spine, and the
-  arrow keys (Home, End), scroll to a worked-out position (`scrollLeftFor`, `scrollTo`; `scrollIntoView` did
-  nothing on Chrome 103). The row is a listbox with `aria-activedescendant`; a polite live region says the title.
-  Reduced motion: no rise while moving, the selected spine and its neighbours raised at once when it settles, taps
-  and keys jump.
-- **A spine**: as thick as the Bookstack's pile makes the book (`bookThickness`), 84–100 % of `--spine-height` by ISBN (`spineHeightScale`); the
-  cover colour the Bookstack stored (`cachedCoverLook`, darkened for white type), else a placeholder tone. The
-  title runs down the spine (`vertical-rl`: Chinese upright, Latin turned), one line with an ellipsis. A read book
-  has a ✓, a book waiting for a grown-up ⏳. A collection is a slipcase 2–4 books wide with the Set badge and its
-  progress.
+  (`nearestIndex`; the falloff follows `fractionalIndex` while moving). The row selects the nearest spine when it
+  settles. A tap on a spine, and the arrow keys (Home, End), select at once and glide to a worked-out position
+  (`scrollLeftFor`, the same glide; a key held down moves the glide's target). The row is a listbox with
+  `aria-activedescendant`; a polite live region says the title. Reduced motion: no glide (the row jumps), no rise
+  while moving, the rise and gap at once.
+- **A spine**: as thick as the Bookstack's pile makes the book (`bookThickness`), 84–100 % of `--spine-height` by
+  ISBN (`spineHeightScale`). **The Bookstack's colours** (1.43.0; `staircase/spineFill.ts`, `bookSpineFill`,
+  shared with its overview): the cover colour the Bookstack stored (`cachedCoverLook`, through
+  `coverColour.spineColours`), else the ISBN's hue (`spineHue`) at `--book-spine-saturation` /
+  `--book-spine-lightness`; its shade across the book's thickness (`--color-book-shade` from 55 %) and its ink
+  (`--color-on-book`), the same in both themes. The shelf asks for the readable form: white on the pile's
+  yellows and greens is only about 3.8:1, so those hues are darkened until the title reaches 4.5:1 (the pile
+  itself still draws them as they are). Not the Bookstack's reader band: it says which reader read a book, and the
+  shelf is one reader's books (the ✓ already says it). The title runs down the spine (`vertical-rl`: Chinese
+  upright, Latin turned), one line with an ellipsis. A read book has a ✓, a book waiting for a grown-up ⏳. A
+  collection is a slipcase 2–4 books wide with the Set badge and its progress.
 - **Above the row**: the selected book's cover (colour first, -M at once if it's loaded, then -L faded in;
   neighbours fetched ahead, nearest first), and `BookFocusInfo` with the same chips and buttons as the focus view
-  (`useReadAction`/`ReadButton`; in Library Books also Renewed / Returned through `useLoanActions`).
+  (`useReadAction`/`ReadButton`; in Library Books also Renewed / Returned through `useLoanActions`). The cover is
+  as big as its room allows at its own shape (`ShelfCover` tells the panel the shape, `--spine-focus-aspect`): in
+  the landscape band's panel on top its room is as wide as the cover, not a fixed 2:3 (1.43.0).
 - **Two layouts in the landscape band**: the panel on top (cover and words side by side, the row under it) or the
   panel in a left column (`--spine-side-width`) with the row filling the right. Portrait has the panel on top.
 - **A phone on its side** (`PHONE_LANDSCAPE_BAND`, 1.42.0): designed for about 330 px of height (Safari's toolbar
   takes about 50 px of the screen) as well as the installed app's full height. The panel is always on the left, an
-  18rem column (`--spine-side-width` in the band) the page's full height: a `--spine-focus-cover-width` (6rem) cover
-  beside the title (`--text-md`), author and chips, which scroll in the rare case they can't fit; under them the
-  buttons, the read button full width and Renewed / Returned side by side (56 px each, labelled). Right of it the
+  18rem column (`--spine-side-width` in the band) the page's full height: the buttons along its bottom (the read
+  button full width, Renewed / Returned side by side, 56 px each, labelled), and above them the cover, as big as
+  the room left allows (1.43.0; before, a 6rem cover with empty space under it). It goes beside the title
+  (`--text-md`), author and chips, which keep `--spine-focus-text-min` (9rem) and scroll in the rare case they
+  can't fit, or above them, standing on the buttons, whichever gives the bigger cover (`coverPlace`; the panel's
+  `data-cover-place`): above with one row of buttons, beside with a Library book's two rows. At 844×390 the cover
+  went from 96×125 to 188×246 (a Library book's from 96×95 to 151×150). Right of it the
   developer bar is one slim row (Back as a 44 px icon, the title, an **Options** menu holding Which books and
   Rise / Still; it closes on a tap outside or Escape), and under it the row stands on the bottom with whatever
   height is left, at most the band's `--spine-height` (15rem) grown and raised. Spines are narrower
-  (`--spine-width` 2.5rem), rise less (`--spine-raise` 0.5rem, `--spine-grow` 0.06); the title along a spine is
+  (`--spine-width` 2.5rem), rise less (`--spine-raise` 0.875rem, `--spine-grow` 0.105); the title along a spine is
   `--spine-title-size` (14 px, as on tablets: the spines are tall enough). The page is a two-column grid there
   (`.spine-shelf` and `.book-focus__info` are `display: contents`); the safe-area insets pad it, so a notch on
   either side stays clear. On the tablet emulator nothing scrolls the page at 844×390, 932×430, 667×375,
