@@ -23,6 +23,7 @@ import {
   rotateY,
   rowExtent,
   scale,
+  shadowPlace,
   shelfMatrix,
   slideTransform,
   tipTransform,
@@ -204,5 +205,26 @@ describe('the flight into the focus view', () => {
 
   it('translate composes as CSS does (the last function first)', () => {
     close(apply(chain(translate(10, 0), rotateY(90)), { x: 1, y: 0, z: 0 }).x, 10, 1e-9);
+  });
+});
+
+describe('the pulled-out book\'s shadow (1.47.0)', () => {
+  it('lies under the book\'s footprint, grown as the book is, its bottom edge on the foot line, slid with the book', () => {
+    const pose: RowPose = { y: -40, z: 300, k: 1.2, tip: 25 };
+    const p = shadowPlace(book, pose);
+    close(p.width, 48 * 1.2);
+    close(p.height, 260 * 1.2);
+    // Centred on the foot.
+    close(p.left + p.width / 2, book.left + book.width / 2);
+    // Its bottom edge at the foot line (the spine's box bottom): the lift and the tip never move it.
+    close(p.top + p.height, book.top + book.height);
+    expect(p.transform).toBe('translate3d(0px, 0px, 300px) rotateX(90deg)');
+    expect(shadowPlace(book, { ...pose, y: 0, tip: 0 })).toEqual(p);
+  });
+
+  it('turned up about its bottom edge, it runs from the spine back to the fore-edge', () => {
+    // rotateX(90deg) about the bottom edge sends the element's top (its height above that edge) away from the reader.
+    close(apply(rotateX(90), { x: 0, y: -100, z: 0 }).z, -100);
+    close(apply(rotateX(90), { x: 0, y: -100, z: 0 }).y, 0);
   });
 });

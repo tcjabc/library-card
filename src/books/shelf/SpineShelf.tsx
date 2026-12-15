@@ -15,6 +15,7 @@ import {
   inRowPose,
   overlapDelay,
   relativeToFlat,
+  shadowPlace,
   slideTransform,
   tipTransform,
   type BookBox,
@@ -30,7 +31,7 @@ import { knownAspect, readBookTokens, readSettleMs, type BookTokens } from './bo
 import { preloadCovers } from './coverPreload';
 import { ShelfCover } from './ShelfCover';
 import { followSpines } from './followSpines';
-import { Book3D, BookLayer, BookStage, BookTrack, type Part } from './SpineBook3D';
+import { Book3D, BookLayer, BookShadow, BookStage, BookTrack, type Part } from './SpineBook3D';
 import { DEFAULT_ASPECT, type Box } from './shelfLayout';
 import { coverPlace, keptIndex, neighboursNearestFirst } from './spineLayout';
 import { SpineRow, type SpineBook, type SpineRowHandle } from './SpineRow';
@@ -61,6 +62,8 @@ interface SpineShelfProps {
   angle: number | null;
   pull: SpinePull;
   falloff: boolean;
+  /** The developer bar's Far fade (depth shading towards the far end); optional, on by default. */
+  farFade?: boolean;
   label: string;
 }
 
@@ -126,7 +129,7 @@ const glide = (ms: number, delay = 0) => `transform ${Math.round(ms)}ms var(--ea
 /** How far in front of the row's plane a book going back comes to rest (px), before the flat spine takes over. */
 const BACK_IN_FRONT = 1;
 
-function rowParts(b: RowBook): { outer: Part; inner: Part } {
+function rowParts(b: RowBook): { outer: Part; inner: Part; pose: RowPose } {
   const origin = footOrigin(b.box);
   // Going back it ends a hair in front of the row: where the falloff's grown neighbours overlap its
   // spine a little (as the flat row's do, which their z-order sorts) it is the one in front.
@@ -137,6 +140,7 @@ function rowParts(b: RowBook): { outer: Part; inner: Part } {
     // Inside the follow box, which rises and grows as the flat spine at rest does: the slide is what is beyond that.
     outer: { transform: slideTransform(relativeToFlat(pose, b.flat)), origin, transition: moving ? glide(slideMs, b.slideDelay) : 'none' },
     inner: { transform: tipTransform(pose), origin, transition: moving ? glide(tipMs, b.tipDelay) : 'none' },
+    pose,
   };
 }
 
@@ -165,7 +169,7 @@ function rowParts(b: RowBook): { outer: Part; inner: Part } {
  * The covers either side of the selected book are fetched ahead, nearest first. A live region
  * says the new book's title.
  */
-export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, label }: SpineShelfProps) {
+export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, farFade = true, label }: SpineShelfProps) {
   const [chosen, setChosen] = useState<{ key: string | null; index: number }>({ key: books[0]?.key ?? null, index: 0 });
   const [announce, setAnnounce] = useState('');
   const keys = books.map((b) => b.key);
@@ -496,11 +500,14 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
       {rowBooks.map((b) => {
         const shown = books.find((x) => x.key === b.key);
         if (!shown) return null;
-        const { outer, inner } = rowParts(b);
+        const { outer, inner, pose } = rowParts(b);
         const back = b.phase === 'back';
         const done = () => back && backIn(b.id);
+        const hidden = !!focus && b === pulled;
+        // Its shadow slides with it (the outer element's timing); in the row it is behind the spines.
+        const shadow = <BookShadow place={shadowPlace(b.box, pose)} transition={outer.transition} hidden={hidden} fading={b.fading} />;
         return (
-          <BookTrack key={b.id} from={b.scrollLeft} index={b.index} box={b.box}>
+          <BookTrack key={b.id} from={b.scrollLeft} index={b.index} box={b.box} shadow={shadow}>
             <Book3D
               book={shown}
               palette={palette}
@@ -508,7 +515,7 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
               place={{ left: 0, top: 0 }}
               outer={outer}
               inner={inner}
-              hidden={!!focus && b === pulled}
+              hidden={hidden}
               fading={b.fading}
               arriving={b.phase === 'in'}
               tappable={b === pulled && b.phase === 'out'}
@@ -547,7 +554,7 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
   };
 
   return (
-    <div className={`spine-shelf spine-shelf--${layout} spine-shelf--${look}${solid ? ' spine-shelf--angled' : ''}`} style={shelfStyle}>
+    <div className={`spine-shelf spine-shelf--${layout} spine-shelf--${look}${solid ? ' spine-shelf--angled' : ''}${farFade ? '' : ' spine-shelf--no-fade'}`} style={shelfStyle}>
       {book && parts && (
         <section className={look === 'panel' ? 'spine-focus' : 'spine-focus spine-focus--info'} aria-label={book.title}>
           {look === 'panel' && <FocusCover key={book.key} book={book} />}

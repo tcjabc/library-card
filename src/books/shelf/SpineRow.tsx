@@ -477,6 +477,17 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     };
   }, [settleNow, stopGlide, startMoving, lift, layer, liftAtRest, measure, centreOn]);
 
+  // The room's planes (spineShelf.css) are sized from the row's height, which the side layout sets.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const write = () => el.style.setProperty('--spine-row-h', `${el.clientHeight}px`);
+    write();
+    const observer = new ResizeObserver(write);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   /** A tap or a key: select spine `index` at once and glide it to the middle. */
   const goTo = (index: number) => {
     clearTimeout(settle.current);
@@ -529,6 +540,12 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
   return (
     <div ref={root} className="spine-row">
       <span ref={probe} className="spine-row__probe" aria-hidden="true" />
+      {/* The plank and the wall the angled row stands on and against (only the angled shelf shows them). */}
+      <span className="spine-row__room" aria-hidden="true">
+        <span className="spine-room__wall" />
+        <span className="spine-room__plank" />
+        <span className="spine-room__edge" />
+      </span>
       <div
         ref={scroller}
         className={`spine-row__scroller${!falloff && !reduced ? ' spine-row__scroller--ease' : ''}`}

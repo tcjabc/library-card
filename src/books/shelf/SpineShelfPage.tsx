@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Reader } from '../../data';
 import { href } from '../../router';
 import { strings } from '../../strings';
@@ -31,6 +31,8 @@ interface Choices {
   /** The 3D book's shelf angle (degrees; null: the token's) and how it comes out. */
   angle: number | null;
   pull: SpinePull;
+  /** The angled shelf's far fade (its depth shading), on by default: off to compare frame times. */
+  farFade: boolean;
 }
 
 const ANGLES = [0, 20, 30, 40] as const;
@@ -39,7 +41,7 @@ const CHOICES_KEY = 'library-card:dev-spines';
 const t = strings.dev;
 
 function readChoices(): Choices {
-  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide' };
+  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide', farFade: true };
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(CHOICES_KEY) ?? 'null') as Partial<Choices> | null;
     return {
@@ -49,6 +51,7 @@ function readChoices(): Choices {
       look: saved?.look === 'panel' ? 'panel' : fallback.look,
       angle: ANGLES.find((a) => a === saved?.angle) ?? null,
       pull: saved?.pull === 'tip' ? 'tip' : fallback.pull,
+      farFade: saved?.farFade !== false,
     };
   } catch {
     return fallback;
@@ -130,6 +133,19 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
           { value: 'slide', label: t.spinePullSlide },
         ]}
       />
+      {/* On / Off say nothing alone: the group's name shows beside it (screen readers have it already). */}
+      <div className="spine-page__named">
+        <span aria-hidden="true">{t.spineFarFade}</span>
+        <Segmented
+          label={t.spineFarFade}
+          value={choices.farFade ? 'on' : 'off'}
+          onChange={(v) => choose({ farFade: v === 'on' })}
+          options={[
+            { value: 'on', label: t.spineFarFadeOn },
+            { value: 'off', label: t.spineFarFadeOff },
+          ]}
+        />
+      </div>
     </>
   );
 
@@ -172,14 +188,26 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
 
   // The 3D book: the same in every landscape size, the details in a slim column left of the row.
   const layout: SpineLayout = phone ? 'side' : band ? (choices.look === 'book' ? 'side' : choices.layout) : 'top';
-  const shown = { bar, room, layout, look: choices.look, angle: choices.angle, pull: choices.pull, falloff: choices.falloff } as const;
+  const shown = { bar, room, layout, look: choices.look, angle: choices.angle, pull: choices.pull, falloff: choices.falloff, farFade: choices.farFade } as const;
   return choices.source === 'home' ? <HomeSpines reader={reader} {...shown} /> : <LibrarySpines reader={reader} {...shown} />;
 }
 
 /** The slim bar's Options: a disclosure whose panel opens over the page; a tap outside or Escape closes it. */
 function OptionsMenu({ children }: { children: ReactNode }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+
+  // The panel ends above the screen's bottom edge (a phone on its side has little height): the
+  // room below its top, which CSS caps it at, scrolling the rest.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    const fit = () => el.style.setProperty('--spine-menu-room', `${Math.max(0, window.innerHeight - el.getBoundingClientRect().top)}px`);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -204,7 +232,9 @@ function OptionsMenu({ children }: { children: ReactNode }) {
       <summary className="btn btn--small">
         <span aria-hidden="true">⚙️</span> {t.spineMenu}
       </summary>
-      <div className="spine-page__menu-panel">{children}</div>
+      <div ref={panel} className="spine-page__menu-panel">
+        {children}
+      </div>
     </details>
   );
 }
@@ -218,6 +248,7 @@ interface ShownProps {
   angle: number | null;
   pull: SpinePull;
   falloff: boolean;
+  farFade: boolean;
 }
 
 function HomeSpines({ reader, ...shown }: ShownProps) {
@@ -228,7 +259,7 @@ function LibrarySpines({ reader, ...shown }: ShownProps) {
   return <SpinePage source={useLibrarySpines(reader)} label={strings.library.activeLabel} {...shown} />;
 }
 
-function SpinePage({ source, label, bar, room, layout, look, angle, pull, falloff }: Omit<ShownProps, 'reader'> & { source: SpineSource; label: string }) {
+function SpinePage({ source, label, bar, room, layout, look, angle, pull, falloff, farFade }: Omit<ShownProps, 'reader'> & { source: SpineSource; label: string }) {
   const { loading, books, focusParts, coverCard, overlays } = source;
   /** The fallback's focus view: the book whose cover was tapped, and the cover. */
   const [focus, setFocus] = useState<{ key: string; from: HTMLElement } | null>(null);
@@ -275,7 +306,7 @@ function SpinePage({ source, label, bar, room, layout, look, angle, pull, fallof
   return (
     <main className={`spine-page spine-page--${look}`}>
       {bar}
-      {body ?? <SpineShelf books={books} focusParts={focusParts} layout={layout} look={look} angle={angle} pull={pull} falloff={falloff} label={label} />}
+      {body ?? <SpineShelf books={books} focusParts={focusParts} layout={layout} look={look} angle={angle} pull={pull} falloff={falloff} farFade={farFade} label={label} />}
       {overlays}
     </main>
   );

@@ -41,7 +41,7 @@ export function readBookTokens(el: Element = document.documentElement): BookToke
     return Number.isFinite(x) ? x : fallback;
   };
   return {
-    angle: num('--spine-shelf-angle', -30),
+    angle: num('--spine-shelf-angle', -40),
     perspective: cssLength(v('--spine-shelf-perspective'), rem) || 1600,
     pull: num('--spine-book-pull', 1),
     tilt: num('--spine-book-tilt', 30),

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode, type TransitionEvent } from 'react';
 import type { SpinePalette } from '../../staircase/spineFill';
 import { largerCoverUrl } from '../bookFocus';
-import type { BookBox, Rect } from './book3d';
+import type { BookBox, Rect, shadowPlace } from './book3d';
 import { followSpines } from './followSpines';
 import { ShelfCover } from './ShelfCover';
 import { SpineFace, type SpineBook } from './SpineRow';
@@ -25,17 +25,28 @@ export function BookLayer({ children }: { children: ReactNode }) {
  * (SpineShelf moves it), and in it the follow box at its flat spine's place, which moves, rises
  * and grows as that spine does (followSpines; never set by React).
  */
-export function BookTrack({ from, index, box, children }: { from: number; index: number; box: Rect; children: ReactNode }) {
+export function BookTrack({ from, index, box, shadow, children }: { from: number; index: number; box: Rect; shadow?: ReactNode; children: ReactNode }) {
   const follow = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     followSpines(follow.current?.closest<HTMLElement>('.spine-row') ?? null);
   }, [index]);
   return (
     <div className="book3d-track" data-scroll-from={from.toFixed(1)}>
+      {shadow}
       <div ref={follow} className="book3d-follow" data-index={index} style={{ left: box.left, top: box.top, width: box.width, height: box.height }}>
         {children}
       </div>
     </div>
+  );
+}
+
+/** The row book's shadow on the plank (book3d.ts shadowPlace places it; spineShelf.css draws it). */
+export function BookShadow({ place, transition, hidden, fading }: { place: ReturnType<typeof shadowPlace>; transition: string; hidden: boolean; fading: boolean }) {
+  return (
+    <span
+      className={fading ? 'book3d-shadow book3d-shadow--fading' : 'book3d-shadow'}
+      style={{ left: place.left, top: place.top, width: place.width, height: place.height, transform: place.transform, transition: `${transition === 'none' ? 'transform 0ms' : transition}, opacity var(--duration-crossfade) linear`, visibility: hidden ? 'hidden' : undefined }}
+    />
   );
 }
 

@@ -22,6 +22,9 @@
 
 /* The developer bar: one row (it scrolls sideways where it doesn't fit), so the shelf's height is honest. */
 .spine-page__bar {
+  /* Over the shelf: the angled row's wall reaches up behind it (and its far end is drawn in the page's colour). */
+  position: relative;
+  z-index: var(--z-sticky);
   flex: none;
   display: flex;
   align-items: center;
@@ -95,6 +98,21 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-raised);
   z-index: var(--z-menu);
+  /* SpineShelfPage measures the room below the panel's top (it opens measured); it scrolls past that,
+     a space short of the edge. No viewport units on this page: unmeasured, no cap. */
+  max-height: calc(var(--spine-menu-room) - var(--space-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A choice whose options don't name it (Far fade: On / Off): its name beside it. */
+.spine-page__named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .spine-page__menu-panel .segmented__option {
@@ -362,9 +380,160 @@
 }
 
 .spine-shelf--angled .spine-row__scroller,
-.spine-shelf--angled .spine-row::after,
+.spine-shelf--angled .spine-row__room,
 .spine-shelf--angled .spine-row__layer {
   transform: rotateY(var(--spine-shelf-angle));
+}
+
+/*
+ * The room the angled row stands in (SpineRow; aria-hidden, theme.css: --spine-plank-*, --spine-wall-*):
+ * still planes in the row's 3D space (the camera pans over them as the spines scroll), each
+ * kept off the scroller's plane and the 3D book's space so a 3D sort has nothing to split:
+ * - the plank's top, a horizontal plane 1px under the spines' feet, from --spine-plank-lip in
+ *   front of them back to the wall; the scroller ends at the feet, so the two never meet;
+ * - its front edge (the plank's thickness), facing the reader at the lip;
+ * - the wall, a plane 1px behind the plank's back edge, deeper than the deepest book.
+ * The plank's own strip (the flat row's ::after) and the scroller's room for it give way to them.
+ * The tallest book's height comes from the row's (SpineRow writes --spine-row-h): in the side
+ * layout the row takes the column's height, not the tokens'.
+ */
+.spine-shelf--angled .spine-row::after {
+  display: none;
+}
+
+.spine-shelf--angled .spine-row__scroller {
+  bottom: var(--shelf-board-height);
+  padding-bottom: 0;
+  /* Depth shading: the far end (the left: the angle brings the right nearer) fades towards the page. */
+  -webkit-mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, var(--spine-far-fade)) var(--spine-far-edge), #000 50%);
+  mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, var(--spine-far-fade)) var(--spine-far-edge), #000 50%);
+}
+
+.spine-row__room {
+  display: none;
+}
+
+.spine-shelf--angled .spine-row__room {
+  --spine-room-book: calc(var(--spine-row-h, 0px) - var(--spine-raise) - var(--shelf-board-height));
+  --spine-room-depth: calc(var(--spine-room-book) * var(--spine-wall-depth));
+  --spine-room-lip: calc(var(--spine-room-book) * var(--spine-plank-lip));
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+/* Each plane fades into the page towards the far end, as the spines do: drawn over with the page's
+   own colour (the page behind is plain), not masked: a mask on these big planes cost frames. */
+.spine-room__wall,
+.spine-room__plank,
+.spine-room__edge {
+  --spine-room-far: linear-gradient(to right, var(--color-bg) var(--spine-far-edge), transparent 50%);
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+/* Plain, darker towards the plank, fading out upwards: nothing that reads as another shelf above. */
+.spine-room__wall {
+  top: calc(-100% * var(--spine-wall-above));
+  bottom: calc(var(--shelf-board-height) - 1px);
+  background:
+    var(--spine-room-far),
+    linear-gradient(to top, var(--spine-wall-shade), transparent 35%),
+    linear-gradient(transparent, var(--spine-wall) 45%);
+  transform: translateZ(calc(-1 * var(--spine-room-depth) - 1px));
+}
+
+/* Its bottom edge is the front (the lip), its top the back: turned up about the bottom edge it lies
+   flat, going away from the reader. The plank's darker tone at the lip (against the page), its
+   lighter one at the feet, darker again towards the wall; the contact shadow along the feet. */
+.spine-room__plank {
+  bottom: calc(var(--shelf-board-height) - 1px);
+  height: calc(var(--spine-room-lip) + var(--spine-room-depth));
+  background:
+    var(--spine-room-far),
+    linear-gradient(
+      to top,
+      transparent calc(var(--spine-room-lip) - var(--spine-contact-spread)),
+      var(--spine-contact-shadow) var(--spine-room-lip),
+      transparent calc(var(--spine-room-lip) + 3 * var(--spine-contact-spread))
+    ),
+    linear-gradient(to top, var(--shelf-board-bottom), var(--shelf-board-top) var(--spine-room-lip), var(--shelf-board-bottom));
+  transform-origin: 50% 100%;
+  transform: translateZ(var(--spine-room-lip)) rotateX(90deg);
+}
+
+/* The developer bar's Far fade: Off (to compare frame times on real devices) drops the scroller's
+   mask, and the planes' fade with it, so the spines never stand on a plank fading away under them. */
+.spine-shelf--no-fade .spine-row__scroller {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.spine-shelf--no-fade .spine-room__wall,
+.spine-shelf--no-fade .spine-room__plank,
+.spine-shelf--no-fade .spine-room__edge {
+  --spine-room-far: none;
+}
+
+/* The flat row's plank face, at the lip (no drop shadow: the room has its own wall). */
+.spine-room__edge {
+  bottom: -1px;
+  height: var(--shelf-board-height);
+  border-radius: var(--shelf-board-radius);
+  background: var(--spine-room-far), linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom));
+  box-shadow: inset 0 var(--border-thin) 0 var(--shelf-board-highlight);
+  transform: translateZ(var(--spine-room-lip));
+}
+
+/* The page edges along the top of each flat spine (seen from a little above), between the covers'
+   edges; the 3D book has a real top. */
+.spine-shelf--angled .spine-row__scroller .spine__book::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--spine-book-cover-edge);
+  right: var(--spine-book-cover-edge);
+  height: var(--spine-page-top);
+  background-color: var(--color-book-pages);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--color-book-pages) 0,
+    var(--color-book-pages) var(--book-page-stripe-paper),
+    var(--color-book-page-line) var(--book-page-stripe-paper),
+    var(--color-book-page-line) calc(var(--book-page-stripe-paper) + var(--book-page-stripe-line))
+  );
+  pointer-events: none;
+}
+
+/* The pulled-out book's shadow on the plank, in its track (SpineShelf places it under the book's
+   footprint and slides it with the book; book3d.ts shadowPlace): flat on the plank's top, 1px
+   above it, spreading past the footprint, darkest a little behind the book's middle. */
+.book3d-shadow {
+  position: absolute;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: opacity var(--duration-crossfade) linear;
+}
+
+.book3d-shadow::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--spine-book-shadow-spread));
+  right: calc(-1 * var(--spine-book-shadow-spread));
+  bottom: calc(-1 * var(--spine-book-shadow-spread));
+  left: calc(-1 * var(--spine-book-shadow-spread));
+  background: radial-gradient(closest-side at 50% 45%, var(--spine-book-shadow), transparent);
+}
+
+.book3d-shadow--fading {
+  opacity: 0;
 }
 
 .spine-row__layer {

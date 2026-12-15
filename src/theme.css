@@ -82,6 +82,12 @@
   --spine-shadow: 0 0.0625rem 0.125rem rgba(48, 32, 10, 0.3);
   --spine-raised-shadow: 0 0.75rem 1rem -0.5rem rgba(48, 32, 10, 0.55);
   --spine-set-frame-colour: rgba(255, 255, 255, 0.6);
+  /* The angled spine shelf's room (spineShelf.css): the wall behind the row, darker where it meets
+     the plank, the books' contact shadow on the plank and the pulled-out book's softer one. */
+  --spine-wall: rgba(120, 86, 40, 0.16);
+  --spine-wall-shade: rgba(92, 64, 24, 0.2);
+  --spine-contact-shadow: rgba(48, 32, 10, 0.4);
+  --spine-book-shadow: rgba(48, 32, 10, 0.45);
 
   /* Confetti */
   --confetti-1: #f59f00;
@@ -526,8 +532,17 @@
      screen once --spine-book-turn-lag of the flight has gone. Its page edges are the Bookstack's
      pages (--color-book-pages, lines --color-book-page-line), the covers' edges
      --spine-book-cover-edge either side of them. --spine-info-width is the slim column of the
-     title, chips and buttons beside the row (no cover there: the 3D book is the cover). */
-  --spine-shelf-angle: -30deg;
+     title, chips and buttons beside the row (no cover there: the 3D book is the cover).
+     The room the angled row stands in (aria-hidden planes in the row's 3D space, never in the
+     scroller; none with reduced motion): the plank's top runs --spine-plank-lip of the tallest
+     book's height in front of the spines and back to the wall, which stands --spine-wall-depth of
+     it behind their fronts (the deepest book, book3d.ts DEPTH_ASPECT, so no book ever reaches it)
+     and fades out --spine-wall-above of the row's height above the row. Along the spines' feet
+     the plank has a contact shadow --spine-contact-spread deep; the pulled-out book's shadow
+     spreads --spine-book-shadow-spread past its footprint. The flat spines show their pages
+     --spine-page-top deep along their tops. Towards the far end the row fades to --spine-far-fade
+     opacity, and to nothing over the last --spine-far-edge of it. */
+  --spine-shelf-angle: -40deg;
   --spine-shelf-perspective: 140rem;
   --spine-shelf-eye: 20%;
   --spine-book-pull: 1;
@@ -536,6 +551,14 @@
   --spine-book-turn-lag: 0.25;
   --spine-book-cover-edge: 0.125rem;
   --spine-info-width: 14rem;
+  --spine-plank-lip: 0.22;
+  --spine-wall-depth: 1.6;
+  --spine-wall-above: 0.3;
+  --spine-contact-spread: 0.75rem;
+  --spine-book-shadow-spread: 1.25rem;
+  --spine-page-top: 0.1875rem;
+  --spine-far-fade: 0.6;
+  --spine-far-edge: 8%;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
@@ -817,6 +840,10 @@
     --spine-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.6);
     --spine-raised-shadow: 0 0.75rem 1rem -0.5rem rgba(0, 0, 0, 0.85);
     --spine-set-frame-colour: rgba(255, 255, 255, 0.35);
+    --spine-wall: rgba(0, 0, 0, 0.32);
+    --spine-wall-shade: rgba(0, 0, 0, 0.36);
+    --spine-contact-shadow: rgba(0, 0, 0, 0.6);
+    --spine-book-shadow: rgba(0, 0, 0, 0.7);
     --color-stair: #3a2c1c;
     --color-stair-edge: #5c4630;
     /* A dusk sky and a meadow in the evening (no stars). */
