@@ -1,32 +1,34 @@
+import { isConfirmedRead } from '../data/readRules';
+
 /**
- * Journey progress, from a reader's read summaries. A step is filled by a
- * book whose FIRST read is at or after the journey started; re-reads of
- * books first read earlier don't count. Pure, so it is unit-tested.
+ * Journey progress, from a reader's read events (since 1.50.0). Every CONFIRMED read at or after
+ * the journey started climbs one step, re-reads included, the same events the Bookstack counts
+ * (src/staircase/stackItems.ts). A read counts from when the child read it (read_at), not when a
+ * grown-up confirmed it: a pending read never counts, and once confirmed it fills its step from
+ * its read time. Before 1.50.0 only a book's FIRST read counted. Pure, so it is unit-tested.
  */
 
-export interface FirstRead {
-  isbn: string;
-  first_read_at: string;
-}
+/** What progress reads from a read event (status missing on older events: confirmed). */
+export type JourneyRead = { id: string; isbn: string; read_at: string; status?: string | null };
 
 export interface FilledStep {
   /** 1-based. */
   step: number;
   isbn: string;
-  first_read_at: string;
+  read_at: string;
 }
 
-const firstReadOrder = (a: FirstRead, b: FirstRead) =>
-  a.first_read_at.localeCompare(b.first_read_at) || a.isbn.localeCompare(b.isbn);
+const readOrder = (a: JourneyRead, b: JourneyRead) =>
+  a.read_at < b.read_at ? -1 : a.read_at > b.read_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
-/** Books that count towards a journey started at `startedAt`, in the order they filled steps. */
-function counting(firstReads: readonly FirstRead[], startedAt: string): FirstRead[] {
-  return firstReads.filter((r) => r.first_read_at >= startedAt).sort(firstReadOrder);
+/** Reads that count towards a journey started at `startedAt`, in the order they filled steps. */
+function counting(reads: readonly JourneyRead[], startedAt: string): JourneyRead[] {
+  return reads.filter((r) => isConfirmedRead(r) && r.read_at >= startedAt).sort(readOrder);
 }
 
-/** Steps climbed: books first read since the start, capped at `steps`. */
-export function journeyProgress(firstReads: readonly FirstRead[], startedAt: string, steps: number): number {
-  return Math.min(steps, counting(firstReads, startedAt).length);
+/** Steps climbed: confirmed reads since the start, re-reads included, capped at `steps`. */
+export function journeyProgress(reads: readonly JourneyRead[], startedAt: string, steps: number): number {
+  return Math.min(steps, counting(reads, startedAt).length);
 }
 
 export function isComplete(progress: number, steps: number): boolean {
@@ -39,11 +41,11 @@ export function booksToGo(progress: number, steps: number): number {
 }
 
 /**
- * Which book filled each step: by first_read_at, ties broken by isbn. Only
- * the first `steps` books count.
+ * Which read filled each step: by read_at, ties broken by the event id (the same on every device).
+ * A book read twice fills two steps. Only the first `steps` reads count.
  */
-export function filledSteps(firstReads: readonly FirstRead[], startedAt: string, steps: number): FilledStep[] {
-  return counting(firstReads, startedAt)
-    .slice(0, steps)
-    .map((r, i) => ({ step: i + 1, isbn: r.isbn, first_read_at: r.first_read_at }));
+export function filledSteps(reads: readonly JourneyRead[], startedAt: string, steps: number): FilledStep[] {
+  return counting(reads, startedAt)
+    .slice(0, Math.max(0, steps))
+    .map((r, i) => ({ step: i + 1, isbn: r.isbn, read_at: r.read_at }));
 }

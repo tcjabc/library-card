@@ -75,8 +75,8 @@ import './familyStack.css';
  *
  * One pile book per CONFIRMED read (1.34.0): re-reads add copies, pending reads wait for a grown-up
  * (stackItems.ts has the order). The hub's "books read together" is the same count
- * (countHouseholdReads); journeys still count first reads. The pile follows new reads as they
- * happen (useDataQuery).
+ * (countHouseholdReads); journeys count the same reads since they started (1.50.0). The pile
+ * follows new reads as they happen (useDataQuery).
  * Screen readers get the whole pile as a list, newest first. Loaded on its own (App.tsx).
  */
 

@@ -28,9 +28,10 @@ describe('counting rules', () => {
   it('confirmed, it counts from when the child read it (so an earlier read becomes the first)', () => {
     const later = summarize([event('1', '2026-01-01T00:00:00Z', 'confirmed'), event('2', '2026-01-03T00:00:00Z', 'confirmed')]);
     expect([later?.count, later?.first_read_at, later?.last_read_at]).toEqual([2, '2026-01-01T00:00:00Z', '2026-01-03T00:00:00Z']);
-    // A journey started on the 2nd counts the book only if its first confirmed read is on or after then.
-    expect(journeyProgress([later!], '2026-01-02T00:00:00Z', 5)).toBe(0);
-    expect(journeyProgress([later!], '2025-12-31T00:00:00Z', 5)).toBe(1);
+    // Journeys count every confirmed read since the start (1.50.0): from the 2nd, the re-read on the 3rd.
+    const reads = [event('1', '2026-01-01T00:00:00Z', 'confirmed'), event('2', '2026-01-03T00:00:00Z', 'confirmed'), event('3', '2026-01-04T00:00:00Z', 'pending')];
+    expect(journeyProgress(reads, '2026-01-02T00:00:00Z', 5)).toBe(1);
+    expect(journeyProgress(reads, '2025-12-31T00:00:00Z', 5)).toBe(2);
   });
 
   it('older events (no status) count, as before', () => {

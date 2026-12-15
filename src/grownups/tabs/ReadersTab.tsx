@@ -53,12 +53,14 @@ async function loadReaders(store: DataStore, householdId: string): Promise<Reade
         store.countCompletedJourneys(reader.id),
       ]);
       const def = active ? await loadJourney(store, active.journey_id) : undefined;
+      // The stats stay on the summaries; the journey counts every confirmed read since it started.
+      const reads = active && def ? await store.listReadEventsSince(reader.id, active.started_at) : [];
       return {
         reader,
         ...readStats(summaries),
         journey:
           active && def
-            ? { emoji: def.emoji, title: def.title, steps: def.steps, progress: journeyProgress(summaries, active.started_at, def.steps) }
+            ? { emoji: def.emoji, title: def.title, steps: def.steps, progress: journeyProgress(reads, active.started_at, def.steps) }
             : null,
         completed: Object.values(completed).reduce((sum, n) => sum + n, 0),
       };

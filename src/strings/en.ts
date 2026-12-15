@@ -119,7 +119,7 @@ export const en = {
 
   journey: {
     galleryTitle: 'Pick a journey',
-    galleryIntro: 'Every new book you read takes you one step further!',
+    galleryIntro: 'Every book you read takes you one step further!',
     books: '{count} books',
     completed: '✓ ×{count}',
     completedLabel: 'Finished {count} times before',
@@ -146,7 +146,7 @@ export const en = {
     youAreHere: 'You are here',
     celebrateUp: 'You reached the top!',
     celebrateDown: 'You reached the sea floor!',
-    celebrateBody: 'You finished {journey}! {steps} new books!',
+    celebrateBody: 'You finished {journey}! {steps} books!',
     celebrateNext: 'Pick your next journey',
     pickJourney: 'Pick a journey!',
     /** The gallery's group of the household's own journeys (1.26.0), above the built-in ones. */

@@ -1123,6 +1123,25 @@ export const storageChecks: StorageCheck[] = [
     equal(await store.countReadsSince(a.id, '2000-01-01T00:00:00Z'), 2, 'each book once');
     equal(await store.countReadsSince(a.id, '2026-05-01T00:00:00Z'), 1, 'since is inclusive');
   }),
+  check('reads', 'listReadEventsSince lists one reader\'s reads since a time, oldest first, re-reads and pending ones included', async (ctx) => {
+    const { store, a, b } = await withReaders(ctx);
+    await store.markRead(a.id, ISBN_A, '2026-01-01T00:00:00Z'); // before `since`
+    const reread = await store.markRead(a.id, ISBN_A, '2026-04-01T00:00:00Z');
+    const tieB = await store.markRead(a.id, ISBN_B, '2026-05-01T00:00:00Z');
+    const tieA = await store.markRead(a.id, ISBN_A, '2026-05-01T00:00:00Z');
+    const pending = await store.markRead(a.id, ISBN_B, '2026-06-01T00:00:00Z', { status: 'pending' });
+    await store.markRead(b.id, ISBN_A, '2026-04-02T00:00:00Z'); // another reader
+    const since = await store.listReadEventsSince(a.id, '2026-03-01T00:00:00Z');
+    const ties = [tieA!, tieB!].sort((x, y) => (x.id < y.id ? -1 : 1)).map((e) => e.id);
+    equal(since.map((e) => e.id), [reread!.id, ...ties, pending!.id], 'since March, oldest first, ties by id, the re-read and the pending read included');
+    equal(since.map((e) => e.status), ['confirmed', 'confirmed', 'confirmed', 'pending'], 'statuses as stored');
+    equal((await store.listReadEventsSince(a.id, '2026-04-01T00:00:00Z'))[0]?.id, reread!.id, 'since is inclusive');
+    equal((await store.listReadEventsSince(a.id, '2026-07-01T00:00:00Z')).length, 0, 'nothing since July');
+    equal((await store.listReadEventsSince(b.id, '2000-01-01T00:00:00Z')).length, 1, "another reader's own");
+    await store.confirmRead(pending!.id, 'pin');
+    const confirmed = (await store.listReadEventsSince(a.id, '2026-06-01T00:00:00Z'))[0];
+    equal([confirmed?.status, confirmed?.read_at], ['confirmed', '2026-06-01T00:00:00.000Z'], 'confirmed later, it keeps its read time');
+  }),
   check('reads', 'countHouseholdReads counts every confirmed read per household, re-reads included', async (ctx) => {
     const { store, h, a, b } = await withReaders(ctx);
     const other = await store.testOnlyAddHousehold('other', 'Other');
@@ -1158,8 +1177,8 @@ export const storageChecks: StorageCheck[] = [
     equal(await ids(), [first!.id, again!.id, old.id, pending!.id].sort(), 'confirmed: now it counts');
     equal(await store.countHouseholdReads(h.id), 4, 'and the count follows');
     equal((await store.listHouseholdReadEvents(other.id)).length, 1, 'per household');
-    // Journeys still count first reads only.
-    equal(await store.countReadsSince(a.id, '2000-01-01T00:00:00Z'), 1, 'one journey step for A, re-read or not');
+    // countReadsSince still counts books by first read (journeys count every read since 1.50.0).
+    equal(await store.countReadsSince(a.id, '2000-01-01T00:00:00Z'), 1, 'one book first read by A, re-read or not');
   }),
 
   // Journeys ----------------------------------------------------------------------

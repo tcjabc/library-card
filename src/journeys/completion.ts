@@ -3,7 +3,8 @@ import { loadJourney } from './resolve';
 import { isComplete, journeyProgress } from './progress';
 
 /**
- * Finishes the reader's active journey if enough books have been read. Run
+ * Finishes the reader's active journey once enough confirmed reads (re-reads included) have been
+ * made since it started (progress.ts). Run
  * after every read (Shelf, Library Books), and while the hub, the gallery or the
  * journey screen is open (watchJourneyCompletion: on opening and after every
  * change to reads), so a journey completed elsewhere (another tab, another
@@ -22,8 +23,8 @@ export async function checkJourneyCompletion(
   if (!active) return null;
   const journey = await loadJourney(store, active.journey_id);
   if (!journey) return null; // a journey removed from the config: leave it alone
-  const summaries = await store.listReadSummaries(readerId);
-  if (!isComplete(journeyProgress(summaries, active.started_at, journey.steps), journey.steps)) return null;
+  const reads = await store.listReadEventsSince(readerId, active.started_at);
+  if (!isComplete(journeyProgress(reads, active.started_at, journey.steps), journey.steps)) return null;
   const done = await store.completeJourney(active.id);
   onComplete(readerId, active.journey_id);
   return done;

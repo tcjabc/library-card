@@ -14,17 +14,20 @@ export interface JourneyStatus {
 
 export const JOURNEY_TABLES = ['readers', 'reader_journeys', 'read_events', 'custom_journeys'] as const;
 
-/** The reader's active journey and progress, or null when there is none. */
+/**
+ * The reader's active journey and progress, or null when there is none: every confirmed read since
+ * the journey started, re-reads included (src/journeys/progress.ts), from one indexed range.
+ */
 export async function loadJourneyStatus(store: DataStore, readerId: string): Promise<JourneyStatus | null> {
   const record = await store.getActiveJourney(readerId);
   const journey = record ? await loadJourney(store, record.journey_id) : undefined;
   if (!record || !journey) return null;
-  const summaries = await store.listReadSummaries(readerId);
+  const reads = await store.listReadEventsSince(readerId, record.started_at);
   return {
     record,
     journey,
-    progress: journeyProgress(summaries, record.started_at, journey.steps),
-    filled: filledSteps(summaries, record.started_at, journey.steps),
+    progress: journeyProgress(reads, record.started_at, journey.steps),
+    filled: filledSteps(reads, record.started_at, journey.steps),
   };
 }
 

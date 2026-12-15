@@ -183,10 +183,12 @@ rule stops feature code from importing an adapter directly.
    `read_at`, then id), and `restoreReadEvent()` puts one back with the same id.
 7. Keep a read summary per reader and book (`first_read_at`, `last_read_at`,
    `count`) up to date in the same transaction as every event change.
-   `countReadsSince()` counts books by their first read (journeys), and
+   `countReadsSince()` counts books by their first read, and
    `countHouseholdReads()` counts every confirmed read in the household, re-reads
    included (the Bookstack and the hub tile, 1.34.0). Both are indexed counts.
-   `listHouseholdReadEvents()` lists those reads (the Bookstack's books).
+   `listHouseholdReadEvents()` lists those reads (the Bookstack's books), and
+   `listReadEventsSince()` one reader's reads since a time: journeys count its
+   confirmed ones since the journey started, re-reads included (1.50.0).
 8. At most one active journey per reader, held in `readers.active_journey_id`.
    `startJourney()`, `completeJourney()` and `deleteReaderJourney()` keep it
    right. Starting a journey while another is active stops the old one first

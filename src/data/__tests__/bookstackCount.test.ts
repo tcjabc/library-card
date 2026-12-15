@@ -6,7 +6,8 @@ import { stackItems } from '../../staircase/stackItems';
 
 // The hub's "N books read together" and the Bookstack's pile on what a real local store returns
 // (1.34.0): one pile book per confirmed read, re-reads included, and the tile counts the same.
-// Journeys still count first reads only. It lives here because only src/data may open the adapter.
+// Journeys count the same reads per reader since the journey started, by read time (1.50.0); the
+// first-read count (countReadsSince) is unchanged. It lives here because only src/data may open the adapter.
 
 const BOOKS = ['9780000000002', '9780000000019', '9780000000026', '9780000000033'];
 
@@ -63,9 +64,10 @@ describe('the hub tile and the Bookstack count the same reads', () => {
     expect([tile, header]).toEqual([9, 9]);
     expect(new Set(all.map((i) => i.key)).size).toBe(9);
     expect(all.filter((i) => i.readerId === kid.id && i.isbn === BOOKS[0]).map((i) => i.readNumber)).toEqual([1, 2, 3, 4]);
-    // Journeys: the kid's three first reads, re-reads and pending reads not counted.
-    const firsts = await store.listReadSummaries(kid.id);
-    expect(journeyProgress(firsts, journey.started_at, 10)).toBe(3);
+    // Journeys (1.50.0): the kid's six confirmed reads, re-reads included; the pending read not yet.
+    const steps = async () => journeyProgress(await store.listReadEventsSince(kid.id, journey.started_at), journey.started_at, 10);
+    expect(await steps()).toBe(6);
+    // Books by first read stay as they were.
     expect(await store.countReadsSince(kid.id, journey.started_at)).toBe(3);
 
     // The pending read is confirmed: it counts now, on top of the pile, and is a journey step from when it was read.
@@ -75,13 +77,14 @@ describe('the hub tile and the Bookstack count the same reads', () => {
     expect(all[all.length - 1].key).toBe(waiting!.id);
     expect(all[all.length - 1].readAt).toBe('2026-01-10T18:00:00.000Z');
     expect(await store.countReadsSince(kid.id, journey.started_at)).toBe(4);
-    expect(journeyProgress(await store.listReadSummaries(kid.id), journey.started_at, 10)).toBe(4);
+    expect(await steps()).toBe(7);
 
     // Undo the kid's latest re-read: one fewer on both.
     await store.undoLatestRead(kid.id, BOOKS[0]);
     ({ tile, all } = await tileAndPile(household.id));
     expect([tile, all.length]).toEqual([9, 9]);
     expect(await store.countReadsSince(kid.id, journey.started_at)).toBe(4);
+    expect(await steps()).toBe(6);
 
     // A reader who is deleted takes their reads with them, from both.
     await store.deleteReader(sib.id);

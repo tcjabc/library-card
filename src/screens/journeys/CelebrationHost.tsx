@@ -248,7 +248,7 @@ interface CelebrationProps {
 /**
  * A finished journey's celebration (src/journeys/finale.ts, docs/journeys.md "Finale"): first the
  * finale, the journey's scene gliding to its finish end (JourneyFinale), then the party: the title
- * and "N new books" on a journey-colour card over the scene, with confetti. A tap, Enter, Space,
+ * and "N books" on a journey-colour card over the scene, with confetti. A tap, Enter, Space,
  * Escape or Back during the finale skips to the party; they never finish it. Only "Next" (or
  * Escape on the card) does, and not in the first FINALE_NEXT_GUARD_MS after the card appears (so
  * the tap that skipped can't also finish it). With no scene, no art in time, or the system's

@@ -96,4 +96,21 @@ describe('a custom journey, from making it to its celebration', () => {
     expect(status?.journey).toMatchObject({ title: 'Up we go', steps: 7 });
     expect(status?.progress).toBe(2);
   });
+
+  it('re-reads climb a custom journey (1.50.0); raised to a longer length, it keeps going and completes at the new length', async () => {
+    const made = await store.createCustomJourney({ household_id: HOUSEHOLD_ID, theme: 'redwood_tree', steps: 4, name: 'Short climb' });
+    await store.startJourney(readerId, customJourneyRef(made.id), '2026-04-01T00:00:00.000Z');
+    // One book three times: three steps.
+    for (const day of ['02', '03', '04']) await store.markRead(readerId, '9780000000101', `2026-04-${day}T18:00:00.000Z`);
+    expect((await loadJourneyStatus(store, readerId))?.progress).toBe(3);
+    expect((await loadJourneyStatus(store, readerId))?.filled.map((f) => f.isbn)).toEqual(['9780000000101', '9780000000101', '9780000000101']);
+    // Raised to 6 before the fourth read: nothing completes at 4.
+    await store.updateCustomJourney(made.id, { steps: 6 });
+    await store.markRead(readerId, '9780000000101', '2026-04-05T18:00:00.000Z');
+    expect(await checkJourneyCompletion(store, readerId)).toBeNull();
+    const status = await loadJourneyStatus(store, readerId);
+    expect([status?.progress, status?.journey.steps]).toEqual([4, 6]);
+    for (const day of ['06', '07']) await store.markRead(readerId, '9780000000102', `2026-04-${day}T18:00:00.000Z`);
+    expect((await checkJourneyCompletion(store, readerId))?.completed_at).toBeTruthy();
+  });
 });

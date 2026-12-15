@@ -59,12 +59,16 @@ describe('checkJourneyCompletion', () => {
     expect(await checkJourneyCompletion(store, readerId)).toBeNull();
   });
 
-  it('books read before the journey started do not count', async () => {
+  it('reads from before the journey started do not count; re-reading those books after the start does (1.50.0)', async () => {
     await addBooks(5, '2026-02-01T00:00:00.000Z');
     await store.startJourney(readerId, 'ocean_deep', '2026-03-01T00:00:00.000Z');
-    // Re-reading them after the start is still not a new book.
-    for (let i = 0; i < 5; i++) await store.markRead(readerId, `97800000000${String(i).padStart(2, '0')}`, `2026-03-0${i + 2}T00:00:00.000Z`);
     expect(await checkJourneyCompletion(store, readerId)).toBeNull();
+    for (let i = 0; i < 4; i++) await store.markRead(readerId, `97800000000${String(i).padStart(2, '0')}`, `2026-03-0${i + 2}T00:00:00.000Z`);
+    expect(await checkJourneyCompletion(store, readerId)).toBeNull();
+    expect((await loadJourneyStatus(store, readerId))?.progress).toBe(4);
+    // The fifth: the same book a third time counts too.
+    await store.markRead(readerId, '9780000000000', '2026-03-09T00:00:00.000Z');
+    expect((await checkJourneyCompletion(store, readerId))?.completed_at).toBeTruthy();
   });
 
   it('undoing the last read after completion keeps the journey completed', async () => {

@@ -8,7 +8,8 @@
  * it counted (`countedAt`: confirmed_at, or read_at for a read confirmed as it was made and for
  * reads from before reads had a status), so a read confirmed later lands on top. Order: countedAt,
  * then read_at, then the event id, the same on every device. Step N is the household's Nth
- * confirmed read, grown-ups' reads included. Journeys still count first reads only (read summaries).
+ * confirmed read, grown-ups' reads included. Journeys count the same reads per reader since the
+ * journey started (1.50.0), by read_at rather than countedAt (src/journeys/progress.ts).
  */
 import { fmt } from '../strings';
 import { assignReaderColors, readerColorIndex } from '../journeys/staircase';

@@ -1,7 +1,13 @@
 # Reading Journeys
 
-A reader picks a journey in the gallery (`#/journeys`); every book they read for the first time after starting
-climbs one step (re-reads don't count). The journey screen (`#/journey`) shows the steps as a vertical track: the
+A reader picks a journey in the gallery (`#/journeys`); every confirmed read after starting climbs one step,
+re-reads included (since 1.50.0; before, only a book's first read counted), the same reads the Bookstack counts. A
+read counts from when the child read it (`read_at`, at or after the journey's `started_at`), not when a grown-up
+confirmed it: a pending read never counts, and once confirmed it fills its step from its read time. Progress is
+worked out on each device from the reader's read events (`listReadEventsSince`, one indexed range), never stored or
+synced; read summaries are not used for it. A re-read puts the same cover on another step. Updating to 1.50.0
+counts the confirmed re-reads already made since a journey started, so a journey can jump forward (and complete,
+celebrating once on each device as any completion does). The journey screen (`#/journey`) shows the steps as a vertical track: the
 finish at the top for rising journeys, at the bottom for Ocean Deep (it goes down). Config: `src/journeys/journeys.ts`
 (steps, direction, stage labels in `src/strings/en.ts`, a theme colour `--journey-*` each). Progress:
 `src/journeys/progress.ts`. Completion: `src/journeys/completion.ts`.
@@ -82,7 +88,7 @@ custom journey this device doesn't have yet (not synced) still celebrates, with 
 ## Finale (since 1.27.0)
 
 A finished journey's celebration starts with a short finale: the journey's scene, filling the
-screen, glides the last stretch to its finish end; then the celebration (the title and "N new books")
+screen, glides the last stretch to its finish end; then the celebration (the title and "N books")
 shows on a journey-colour card over the scene, with the confetti; then "Next" goes to the gallery, as
 before. It is keyed by the journey's `theme` through the resolver, so custom journeys of any length
 (3–30, either direction) get it for free.

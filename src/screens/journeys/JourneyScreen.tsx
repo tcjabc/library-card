@@ -25,7 +25,8 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
   const { status, loading, store } = useJourneyStatus(reader.id);
   useCompletionCheck(store, reader.id);
 
-  const isbns = (status?.filled ?? []).map((f) => f.isbn).join('|');
+  // Each book once (a re-read puts the same cover on several steps).
+  const isbns = [...new Set((status?.filled ?? []).map((f) => f.isbn))].join('|');
   const booksQuery = useCallback(
     (s: DataStore) => (isbns ? s.getBooks(isbns.split('|')) : Promise.resolve([] as Book[])),
     [isbns],

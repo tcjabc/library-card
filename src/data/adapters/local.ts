@@ -2090,6 +2090,12 @@ export async function createStoreWith<Extra extends object>(
       return events.reverse().map((event) => eventOut(event));
     },
 
+    async listReadEventsSince(readerId, since) {
+      // The index orders by [reader_id, read_at], then the event id: oldest first, ties by id.
+      const events = await (await getDb()).getAllFromIndex('read_events', 'by_reader_read_at', prefixRange(readerId, toIso(since)));
+      return events.map((event) => eventOut(event));
+    },
+
     async countReadsSince(readerId, since) {
       return (await getDb()).countFromIndex('read_summaries', 'by_reader_first', prefixRange(readerId, toIso(since)));
     },

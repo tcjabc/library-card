@@ -3,6 +3,8 @@ import { HOUSEHOLD_ID, customJourneyRef, noteViewId } from '../../DataStore';
 import { rawAll, rawPut } from '../../testing/fixtures';
 import { SYNCED_TABLES } from '../schema';
 import { stackItems } from '../../../staircase/stackItems';
+import { checkJourneyCompletion } from '../../../journeys/completion';
+import { loadJourneyStatus } from '../../../screens/journeys/useJourneyStatus';
 import { createSyncStore } from '../adapter';
 import type { SyncDataStore } from '../types';
 import { generateKey } from '../../../sync/vendor/crypto.js';
@@ -501,6 +503,50 @@ describe('sync adapter: two devices converge', () => {
     expect(onA[4][0]).toBe(waiting!.id);
     // The reader's second read of A is their re-read; everything else is a first read.
     expect(onA.filter((x) => x[4] === 2).map((x) => [x[2], x[3]])).toEqual([[reader.id, ISBN_A]]);
+  });
+
+  it('journeys with re-reads (1.50.0): the same progress on both, a read confirmed on the other device counts, one completion', async () => {
+    const { a, b, reader } = await household();
+    a.at = T0 + 5_000;
+    const grown = await a.store.createReader({ household_id: HOUSEHOLD_ID, display_name: 'Grown', avatar: '🦉', kind: 'grown_up' });
+    const journey = await a.store.startJourney(reader.id, 'ocean_deep', '2026-06-01T01:00:00.000Z'); // 5 steps
+    await send(a, b);
+    // Re-reads on both devices, a tie at the same moment, and a read waiting for a grown-up on A.
+    await a.store.markRead(reader.id, ISBN_A, '2026-06-02T09:00:00.000Z');
+    await b.store.markRead(reader.id, ISBN_A, '2026-06-02T09:00:00.000Z');
+    await a.store.markRead(reader.id, ISBN_A, '2026-06-04T09:00:00.000Z');
+    await b.store.markRead(reader.id, ISBN_B, '2026-06-03T09:00:00.000Z');
+    const waiting = await a.store.markRead(reader.id, ISBN_B, '2026-06-05T09:00:00.000Z', { status: 'pending' });
+    await send(a, b);
+    await send(b, a);
+    const status = async (d: Device) => {
+      const s = await loadJourneyStatus(d.store, reader.id);
+      return s && { progress: s.progress, filled: s.filled };
+    };
+    expect(await status(a)).toEqual(await status(b));
+    expect((await status(a))?.progress).toBe(4);
+    expect((await status(a))?.filled.map((f) => f.isbn)).toEqual([ISBN_A, ISBN_A, ISBN_B, ISBN_A]);
+    for (const d of [a, b]) expect(await checkJourneyCompletion(d.store, reader.id)).toBeNull();
+
+    // B's grown-up confirms A's pending read; both devices then run their check before hearing from each other.
+    b.at = Date.parse('2026-06-06T08:00:00.000Z');
+    await b.store.confirmRead(waiting!.id, grown.id);
+    await send(b, a);
+    expect([(await status(a))?.progress, (await status(b))?.progress]).toEqual([5, 5]);
+    a.at = Date.parse('2026-06-06T08:00:01.000Z');
+    const doneA = await checkJourneyCompletion(a.store, reader.id);
+    b.at = Date.parse('2026-06-06T08:00:02.000Z');
+    const doneB = await checkJourneyCompletion(b.store, reader.id);
+    expect([doneA?.id, doneB?.id]).toEqual([journey.id, journey.id]);
+    await send(a, b);
+    await send(b, a);
+    for (const d of [a, b]) {
+      expect(await d.store.countCompletedJourneys(reader.id)).toEqual({ ocean_deep: 1 });
+      const history = await d.store.listJourneyHistory(reader.id);
+      expect(history.map((j) => [j.id, j.completed_at])).toEqual([[journey.id, '2026-06-06T08:00:02.000Z']]);
+      expect(await checkJourneyCompletion(d.store, reader.id)).toBeNull();
+    }
+    expect(await views(a)).toBe(await views(b));
   });
 
   it('concurrent journey starts: one is active on both, the other shows as abandoned', async () => {

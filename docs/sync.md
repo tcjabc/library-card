@@ -105,7 +105,10 @@ a newer one sends. Known fields must have the right type and size or the op is s
 
 Ids are 1–40 characters of letters, digits, `-` and `_`. `read_summaries` are derived from
 `read_events` on each device and never sent; they count confirmed reads only (a pending read waits
-for a grown-up and counts, from its read_at, once confirmed). Confirming is an ordinary field op
+for a grown-up and counts, from its read_at, once confirmed). Journey progress is derived too (1.50.0:
+every confirmed read since the journey's `started_at`, from `read_events` and `reader_journeys`);
+nothing about it is stored or synced, so devices agree once their events and journeys do. Only a
+completion is a record (`completed_at`). Confirming is an ordinary field op
 (status, confirmed_at, confirmed_by); "Not yet" deletes the read (a tombstone). Cover photo bytes travel separately, as encrypted
 blobs (Photos, below); meta, the outbox, the photo outbox, the celebrated lists (journeys and
 collection trophies) and sync bookkeeping never sync.

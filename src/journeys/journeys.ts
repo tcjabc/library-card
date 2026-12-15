@@ -1,8 +1,8 @@
 import { strings } from '../strings';
 
 /**
- * Reading Journeys. A reader picks one from the gallery; each book they read
- * for the FIRST time after starting climbs one step (re-reads don't count).
+ * Reading Journeys. A reader picks one from the gallery; each confirmed read
+ * after starting climbs one step, re-reads included (1.50.0, progress.ts).
  * The journey is complete when every step is filled.
  *
  * Tune the numbers here: `steps` is how many books a journey takes, and

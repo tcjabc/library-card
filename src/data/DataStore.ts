@@ -208,7 +208,11 @@ export interface ReadEvent {
   household_id: Id;
   reader_id: Id;
   isbn: BookKey;
-  /** When the child read it (journeys and "first read" count from this, not the confirmation). */
+  /**
+   * When the child read it. Journeys (every confirmed read since a journey started, re-reads
+   * included) and "first read" count from this, not the confirmation; the Bookstack's pile orders
+   * by when a read counted (confirmed_at, src/staircase/stackItems.ts).
+   */
   read_at: Timestamp;
   how: ReadHow | null;
   /** Missing (older events, records and backups) reads as "confirmed". */
@@ -235,7 +239,7 @@ export interface ReadSummary {
   reader_id: Id;
   isbn: BookKey;
   household_id: Id;
-  /** The earliest read. Journey progress and the household staircase count first reads. */
+  /** The earliest read. The Family Staircase counts first reads (journeys count every read since 1.50.0). */
   first_read_at: Timestamp;
   last_read_at: Timestamp;
   /** Number of read events, 1 or more. */
@@ -745,15 +749,22 @@ export interface DataStore {
   /** Newest first; all books, or one book when `isbn` is given. */
   listReadEvents(readerId: Id, isbn?: BookKey): Promise<ReadEvent[]>;
   /**
-   * Distinct books whose FIRST read is at or after `since`; re-reads of books
-   * first read earlier are not counted. Journey progress is this with the
-   * journey's started_at. Use src/lib/dates.ts for local-time boundaries.
+   * The reader's read events with read_at at or after `since` (inclusive), pending ones too, oldest
+   * first (read_at, then id). Journey progress (1.50.0) counts the confirmed ones since the
+   * journey's started_at (src/journeys/progress.ts): one indexed range, only that journey's reads.
+   */
+  listReadEventsSince(readerId: Id, since: Timestamp): Promise<ReadEvent[]>;
+  /**
+   * Distinct books whose FIRST read is at or after `since`; re-reads of books first read earlier
+   * are not counted. Not journey progress since 1.50.0 (that counts every confirmed read since the
+   * start: listReadEventsSince). Use src/lib/dates.ts for local-time boundaries.
    */
   countReadsSince(readerId: Id, since: Timestamp): Promise<number>;
   /**
    * Every CONFIRMED read in the household, re-reads included (pending reads don't count until a
    * grown-up confirms them): the number of books on the Bookstack and the hub's "books read
-   * together". Not journeys: they count first reads (countReadsSince).
+   * together". Journeys count the same kind of reads per reader since the journey started
+   * (listReadEventsSince), by read time.
    */
   countHouseholdReads(householdId: Id): Promise<number>;
   /**
