@@ -191,7 +191,10 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(rules.filter((d) => d.where.includes('.spine') && d.property.startsWith('scroll-snap'))).toEqual([]);
     // The raise and gap are transforms SpineRow writes a frame at a time; they ease only with the rise on the selected spine alone, and never for reduced motion.
     // The 3D book's follow box (1.45.0) copies them and eases with them (there is no 3D book with reduced motion).
+    // The two-tier shelf's rows glide between tiers; with reduced motion TwoTierShelf crossfades them instead (--fading).
     expect(rules.filter((d) => /(^| > )\.spine/.test(d.where) && d.property === 'transition').map((d) => `${d.where} ${d.value}`)).toEqual([
+      '.spine-tier--gliding transform var(--duration-tier-glide) var(--ease-glide)',
+      '.spine-tier--fading opacity var(--duration-crossfade) linear',
       '.spine-row__scroller--ease .spine__book transform var(--duration-spine-settle) var(--ease-glide)',
       '@media (prefers-reduced-motion:reduce) > .spine-row__scroller--ease .spine__book none',
       '.spine-row__scroller--ease~.spine-row__layer .book3d-follow transform var(--duration-spine-settle) var(--ease-glide)',

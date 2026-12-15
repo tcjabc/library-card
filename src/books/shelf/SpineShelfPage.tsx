@@ -10,6 +10,7 @@ import { readBookTokens } from './book3dTokens';
 import { SpineShelf, type SpineLayout, type SpineLook, type SpinePull } from './SpineShelf';
 import { SPINE_ROOM_QUERY } from './spineLayout';
 import { useHomeSpines, useLibrarySpines, type SpineSource } from './spineSources';
+import { TwoTierShelf, type TierContent, type TierWire } from './TwoTierShelf';
 
 /**
  * #/dev/shelf — the spine shelf prototype (docs/layout.md), behind the developer tools' gate and
@@ -33,6 +34,8 @@ interface Choices {
   pull: SpinePull;
   /** The angled shelf's far fade (its depth shading), on by default: off to compare frame times. */
   farFade: boolean;
+  /** Mine and the Library as two tiers one above the other, or one shelf at a time (Which books). */
+  tiers: 'two' | 'one';
 }
 
 const ANGLES = [0, 20, 30, 40] as const;
@@ -41,7 +44,7 @@ const CHOICES_KEY = 'library-card:dev-spines';
 const t = strings.dev;
 
 function readChoices(): Choices {
-  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide', farFade: true };
+  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide', farFade: true, tiers: 'two' };
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(CHOICES_KEY) ?? 'null') as Partial<Choices> | null;
     return {
@@ -52,6 +55,7 @@ function readChoices(): Choices {
       angle: ANGLES.find((a) => a === saved?.angle) ?? null,
       pull: saved?.pull === 'tip' ? 'tip' : fallback.pull,
       farFade: saved?.farFade !== false,
+      tiers: saved?.tiers === 'one' ? 'one' : fallback.tiers,
     };
   } catch {
     return fallback;
@@ -85,6 +89,20 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
       ]}
     />
   );
+  const tiers = (
+    <Segmented
+      label={t.spineTiers}
+      value={choices.tiers}
+      onChange={(v) => choose({ tiers: v })}
+      options={[
+        { value: 'two', label: t.spineTiersTwo },
+        { value: 'one', label: t.spineTiersOne },
+      ]}
+    />
+  );
+  // Two tiers show both: Which books only chooses the one shelf (and the Covers where spines don't fit).
+  const two = room && choices.tiers === 'two';
+
   const falloff = (
     <Segmented
       label={t.spineFalloff}
@@ -156,7 +174,8 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
       </a>
       <h1 className="spine-page__title">{t.spineTitle}</h1>
       <OptionsMenu>
-        {source}
+        {tiers}
+        {!two && source}
         {lookChoice}
         {bookChoices}
         {falloff}
@@ -168,7 +187,8 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
         <span aria-hidden="true">←</span> {t.spineBack}
       </a>
       <h1 className="spine-page__title">{t.spineTitle}</h1>
-      {source}
+      {room && tiers}
+      {!two && source}
       {room && lookChoice}
       {room && band && choices.look === 'panel' && (
         <Segmented
@@ -189,6 +209,7 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
   // The 3D book: the same in every landscape size, the details in a slim column left of the row.
   const layout: SpineLayout = phone ? 'side' : band ? (choices.look === 'book' ? 'side' : choices.layout) : 'top';
   const shown = { bar, room, layout, look: choices.look, angle: choices.angle, pull: choices.pull, falloff: choices.falloff, farFade: choices.farFade } as const;
+  if (two) return <TwoTierSpines reader={reader} {...shown} />;
   return choices.source === 'home' ? <HomeSpines reader={reader} {...shown} /> : <LibrarySpines reader={reader} {...shown} />;
 }
 
@@ -308,6 +329,53 @@ function SpinePage({ source, label, bar, room, layout, look, angle, pull, fallof
       {bar}
       {body ?? <SpineShelf books={books} focusParts={focusParts} layout={layout} look={look} angle={angle} pull={pull} falloff={falloff} farFade={farFade} label={label} />}
       {overlays}
+    </main>
+  );
+}
+
+/**
+ * Both shelves as two tiers (TwoTierShelf): My Bookshelf below, the Library above, each loaded and
+ * acted on as on its own (Mine: "I read this!"; the Library: I read this! / Renewed / Returned).
+ */
+function TwoTierSpines({ reader, bar, layout, look, angle, pull, falloff, farFade }: ShownProps) {
+  const home = useHomeSpines(reader);
+  const library = useLibrarySpines(reader);
+  const tier = (source: SpineSource, name: string, label: string, empty: string): TierContent => ({
+    name,
+    count: source.books.length,
+    render: (wire: TierWire) =>
+      source.loading ? (
+        <p className="muted">{strings.common.loading}</p>
+      ) : source.books.length === 0 ? (
+        <div className="spine-tiers__empty">
+          <p className="kid-lead">{empty}</p>
+        </div>
+      ) : (
+        <SpineShelf
+          books={source.books}
+          focusParts={source.focusParts}
+          layout={layout}
+          look={look}
+          angle={angle}
+          pull={pull}
+          falloff={falloff}
+          farFade={farFade}
+          label={label}
+          {...wire}
+        />
+      ),
+  });
+  return (
+    <main className={`spine-page spine-page--${look}`}>
+      {bar}
+      <TwoTierShelf
+        tiers={{
+          mine: tier(home, t.spineTierMine, strings.spines.rowLabel, t.spineEmpty),
+          library: tier(library, t.spineTierLibrary, strings.library.activeLabel, t.spineTierEmptyLibrary),
+        }}
+      />
+      {home.overlays}
+      {library.overlays}
     </main>
   );
 }

@@ -551,6 +551,8 @@
   --spine-book-turn-lag: 0.25;
   --spine-book-cover-edge: 0.125rem;
   --spine-info-width: 14rem;
+  /* The two-tier shelf's handles: a slim column right of the shelf, Library at the top, Mine at the bottom. */
+  --spine-tier-rail: 5.5rem;
   --spine-plank-lip: 0.22;
   --spine-wall-depth: 1.6;
   --spine-wall-above: 0.3;
@@ -632,6 +634,8 @@
   --duration-spine-slide: 380ms;
   --duration-spine-tip: 320ms;
   --duration-spine-expand: 480ms;
+  /* The two-tier spine shelf (#/dev/shelf): the rows gliding between My Bookshelf and the Library above it. */
+  --duration-tier-glide: 420ms;
   /* Journey scenes' gentle loops (Full Sky decoration only). */
   --duration-scene-bob: 5s;
   --duration-scene-drift: 18s;

@@ -65,6 +65,17 @@ interface SpineShelfProps {
   /** The developer bar's Far fade (depth shading towards the far end); optional, on by default. */
   farFade?: boolean;
   label: string;
+  /**
+   * The two-tier shelf (TwoTierShelf): whether this tier is the one in view and at rest (default
+   * yes). Not: no book comes out, and the one out goes back into the row, `onParked` saying how long
+   * that takes (ms; 0 when none was out). In view again: the selected book comes out.
+   */
+  active?: boolean;
+  onParked?: (ms: number) => void;
+  /** The selected book, each time it changes (the two-tier shelf's live region says it with the tier). */
+  onSelected?: (book: SpineShelfBook | null) => void;
+  /** Up and Down on the row (the two-tier shelf: to the other tier). */
+  onUpDown?: (key: 'ArrowUp' | 'ArrowDown') => void;
 }
 
 /** A 3D book in the row: which, where, and which way it is going. */
@@ -129,6 +140,18 @@ const glide = (ms: number, delay = 0) => `transform ${Math.round(ms)}ms var(--ea
 /** How far in front of the row's plane a book going back comes to rest (px), before the flat spine takes over. */
 const BACK_IN_FRONT = 1;
 
+/**
+ * The book out of the row going back in: it tips back first (as far as it had tipped), then slides
+ * in, the slide waiting for all but the overlap of the tip; `ms` until it is back.
+ */
+function returnTiming(now: RowBook): { slideDelay: number; ms: number } {
+  const { slideMs, tipMs, overlap } = now.tokens;
+  const elapsed = performance.now() - now.outAt;
+  const tipped = Math.min(1, Math.max(0, (elapsed - now.tipDelay) / tipMs));
+  const slideDelay = now.look.pull > 0 && tipped > 0 ? overlapDelay(tipMs * tipped, overlap) : 0;
+  return { slideDelay, ms: Math.max(slideDelay + slideMs, tipMs) };
+}
+
 function rowParts(b: RowBook): { outer: Part; inner: Part; pose: RowPose } {
   const origin = footOrigin(b.box);
   // Going back it ends a hair in front of the row: where the falloff's grown neighbours overlap its
@@ -169,7 +192,7 @@ function rowParts(b: RowBook): { outer: Part; inner: Part; pose: RowPose } {
  * The covers either side of the selected book are fetched ahead, nearest first. A live region
  * says the new book's title.
  */
-export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, farFade = true, label }: SpineShelfProps) {
+export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, farFade = true, label, active = true, onParked, onSelected, onUpDown }: SpineShelfProps) {
   const [chosen, setChosen] = useState<{ key: string | null; index: number }>({ key: books[0]?.key ?? null, index: 0 });
   const [announce, setAnnounce] = useState('');
   const keys = books.map((b) => b.key);
@@ -197,9 +220,9 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
   const timers = useRef<{ pull?: ReturnType<typeof setTimeout>; back?: ReturnType<typeof setTimeout>; fade?: ReturnType<typeof setTimeout>; focus?: ReturnType<typeof setTimeout> }>({});
   /** When the selection last changed (the flat rise eases in over --duration-spine-settle without the falloff). */
   const selectedAt = useRef(0);
-  const live = useRef({ books, pulled, leaving, focus, solid, falloff, pull, selected });
+  const live = useRef({ books, pulled, leaving, focus, solid, falloff, pull, selected, active, onParked, onSelected });
   useLayoutEffect(() => {
-    live.current = { books, pulled, leaving, focus, solid, falloff, pull, selected };
+    live.current = { books, pulled, leaving, focus, solid, falloff, pull, selected, active, onParked, onSelected };
   });
 
   // Fetch the neighbours' covers ahead, nearest first, then the sharper copies of the next ones each side.
@@ -293,8 +316,8 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
 
   const onRest = useCallback(
     (index: number) => {
-      const { solid: on, focus: opened, pulled: now, falloff: fall, books: all } = live.current;
-      if (!on || opened) return;
+      const { solid: on, focus: opened, pulled: now, falloff: fall, books: all, active: inView } = live.current;
+      if (!on || opened || !inView) return;
       if (now && now.index === index && now.key === all[index]?.key) return;
       clearTimeout(timers.current.pull);
       // Without the falloff the flat spine's rise eases in after the selection: come out once it has.
@@ -322,16 +345,30 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
     // Never set off out of the row: nothing to bring back.
     if (now.phase !== 'out') return;
     // Tip back first (as far as it had tipped), then slide back in: the slide waits for all but the overlap of that.
-    const { slideMs, tipMs, overlap } = now.tokens;
-    const elapsed = performance.now() - now.outAt;
-    const tipped = Math.min(1, Math.max(0, (elapsed - now.tipDelay) / tipMs));
-    const slideDelay = now.look.pull > 0 && tipped > 0 ? overlapDelay(tipMs * tipped, overlap) : 0;
+    const { slideDelay, ms } = returnTiming(now);
     clearTimeout(timers.current.back);
     clearTimeout(timers.current.fade);
     setLeaving({ ...now, phase: 'back', slideDelay, tipDelay: 0, instant: false });
     // In any case back once its time is up.
-    timers.current.back = setTimeout(() => backIn(now.id), Math.max(slideDelay + slideMs, tipMs) + 120);
+    timers.current.back = setTimeout(() => backIn(now.id), ms + 120);
   }, [backIn]);
+
+  // The two-tier shelf: out of view, the book goes back into the row (saying how long that takes);
+  // in view again, the selected book comes out (after the rows' glide has settled).
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (wasActive.current === active) return;
+    wasActive.current = active;
+    if (active) {
+      if (live.current.solid && live.current.selected >= 0) onRest(live.current.selected);
+      return;
+    }
+    clearTimeout(timers.current.pull);
+    const now = live.current.pulled;
+    const ms = now && now.phase === 'out' ? returnTiming(now).ms : 0;
+    onMove();
+    live.current.onParked?.(ms);
+  }, [active, onMove, onRest]);
 
   const onTrack = useCallback((scrollLeft: number) => {
     const el = row.current?.row();
@@ -488,6 +525,11 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
     setAnnounce(books[index]?.label ?? '');
   };
 
+  // The selected book, to the two-tier shelf (its live region names the tier and the book).
+  useEffect(() => {
+    live.current.onSelected?.(book);
+  }, [book]);
+
   const parts = book ? focusParts(book) : null;
   const focusBook = focus ? books.find((b) => b.key === focus.key) : undefined;
   const plainBook = plain ? books.find((b) => b.key === plain.key) : undefined;
@@ -577,6 +619,7 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
         onTrack={solid ? onTrack : undefined}
         onLift={solid ? onLift : undefined}
         onOpen={look === 'book' ? open : undefined}
+        onUpDown={onUpDown}
       />
       <p className="visually-hidden" aria-live="polite">
         {announce}

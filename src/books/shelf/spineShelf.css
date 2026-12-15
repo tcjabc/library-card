@@ -105,6 +105,133 @@
   overscroll-behavior: contain;
 }
 
+/*
+ * The two-tier shelf (TwoTierShelf, tiers.ts): the tiers fill the view one over the other, the one
+ * out of view hidden (still laid out: its row keeps its place). They move only while they glide
+ * (transforms, and the view clips them then); at rest nothing between the page and the row is
+ * transformed or clipped, as on the one shelf. The handles stand over the shelf's right edge (the
+ * row runs on under them to the page's edge, as on the one shelf), the Library's at the top and
+ * Mine's at the bottom, where the tiers are.
+ */
+.spine-tiers {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+/* Only sideways scrolling for the browser (the row's): a vertical swipe is the tiers' (pointer
+   events), and the page is never panned or pulled down (Safari 15.4 has no overscroll-behavior).
+   The row's scroller is the touch's nearest scroll container, so it says so too. */
+.spine-tiers__view {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  touch-action: pan-x;
+}
+
+.spine-tiers .spine-row__scroller {
+  touch-action: pan-x;
+}
+
+.spine-tiers__view--moving {
+  overflow: hidden;
+}
+
+/* While both show, each tier keeps to itself: the angled room's wall reaches up above its row (and
+   its far end is drawn in the page's colour), over the tier above. */
+.spine-tiers__view--moving > .spine-tier {
+  overflow: hidden;
+}
+
+.spine-tier {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.spine-tier--gliding {
+  transition: transform var(--duration-tier-glide) var(--ease-glide);
+}
+
+/* Reduced motion: a crossfade, no glide. */
+.spine-tier--fading {
+  transition: opacity var(--duration-crossfade) linear;
+}
+
+.spine-tiers__empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* The tablist has no box of its own: each handle stands on its own over the shelf, as the bar does
+   (the angled room's near end is drawn past the row), so the layers over the 3D shelf stay small
+   (a column the shelf's height over it cost frames on the Android emulator). */
+.spine-tiers__rail {
+  width: 0;
+  height: 0;
+}
+
+.spine-tiers__tab {
+  position: absolute;
+  right: 0;
+  z-index: var(--z-sticky);
+  width: var(--spine-tier-rail);
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--tap-target-grownup);
+  margin: 0;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-chip);
+  box-shadow: inset 0 0 0 var(--border-thin) var(--color-border);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+}
+
+.spine-tiers__tab--library {
+  top: 0;
+}
+
+.spine-tiers__tab--mine {
+  bottom: 0;
+}
+
+.spine-tiers__tab[aria-selected="true"] {
+  background: var(--color-chip-active);
+  color: var(--color-on-chip-active);
+  box-shadow: none;
+}
+
+.spine-tiers__tab:focus-visible {
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.spine-tiers__name {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.spine-tiers__count {
+  font-size: var(--text-xs);
+}
+
 /* A choice whose options don't name it (Far fade: On / Off): its name beside it. */
 .spine-page__named {
   display: flex;
@@ -949,6 +1076,35 @@
     min-width: 0;
     height: calc(var(--spine-height) * (1 + var(--spine-grow)) + var(--spine-raise) + var(--shelf-board-height));
     max-height: 100%;
+  }
+}
+
+/*
+ * Two tiers on a phone on its side: the page is no grid for the shelf's parts here (each tier holds
+ * a whole shelf), so the tiers take the whole page under the slim bar and each tier's shelf is the
+ * page's grid again: its panel the full height on the left, its row under the bar's row (the slim
+ * bar is one grown-up target tall) on the right. The Library's handle starts under the bar.
+ */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .spine-page > .spine-tiers {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    min-width: 0;
+  }
+
+  .spine-page .spine-tier .spine-shelf {
+    display: grid;
+    grid-template-columns: var(--spine-side-width) minmax(0, 1fr);
+    grid-template-rows: var(--tap-target-grownup) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .spine-page--book .spine-tier .spine-shelf {
+    grid-template-columns: var(--spine-info-width) minmax(0, 1fr);
+  }
+
+  .spine-page .spine-tiers__tab--library {
+    top: calc(var(--tap-target-grownup) + var(--space-2));
   }
 }
 

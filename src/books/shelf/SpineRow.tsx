@@ -58,6 +58,8 @@ interface SpineRowProps {
   away?: readonly number[];
   /** The 3D books' layer (SpineBook3D's BookLayer): a sibling of the scroller in the row's 3D space, turned with the shelf. */
   books3d?: ReactNode;
+  /** Up and Down go to the shelf above or below (the two-tier shelf) instead of the previous or next spine. */
+  onUpDown?: (key: 'ArrowUp' | 'ArrowDown') => void;
   /** Filled with what the shelf asks of the row (SpineRowHandle). */
   handle?: RefObject<SpineRowHandle | null>;
 }
@@ -120,7 +122,7 @@ interface Glide {
  * (the row jumps), and only the selected spine is raised. A listbox: the selected spine is its
  * active descendant.
  */
-export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, away = NONE, books3d, handle }: SpineRowProps) {
+export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, away = NONE, books3d, onUpDown, handle }: SpineRowProps) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
@@ -511,6 +513,11 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     if ((event.key === 'Enter' || event.key === ' ') && onOpen && selected >= 0 && !event.repeat) {
       event.preventDefault();
       onOpen(selected);
+      return;
+    }
+    if (onUpDown && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      if (!event.repeat) onUpDown(event.key);
       return;
     }
     const next = stepIndex(target.current ?? selected, event.key, books.length);
