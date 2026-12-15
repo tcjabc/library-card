@@ -27,9 +27,11 @@ export interface ParentGateProps {
   onCancel?: () => void;
   /** Shown above the question, e.g. why the gate appeared. */
   reason?: string;
+  /** The screen's heading ("Grown-ups only"), when the gate is a whole screen rather than a sheet. */
+  title?: string;
 }
 
-export function ParentGate({ onPass, onCancel, reason }: ParentGateProps) {
+export function ParentGate({ onPass, onCancel, reason, title }: ParentGateProps) {
   const t = strings.gate;
   const [question, setQuestion] = useState<GateQuestion>(() => newGateQuestion());
   const [entry, setEntry] = useState('');
@@ -86,35 +88,41 @@ export function ParentGate({ onPass, onCancel, reason }: ParentGateProps) {
   }, [locked, entry, question.answer, attempts, onPass, t.wrong]);
 
   return (
-    <div className="gate" role="group" aria-labelledby={questionId}>
-      <p className="gate__label">
-        <span aria-hidden="true">🔒</span> {reason ?? t.intro}
-      </p>
+    // What's asked, then the keys: one column, or side by side in the landscape band (base.css).
+    <div className="gate gate--pad" role="group" aria-labelledby={questionId}>
+      <div className="gate__info">
+        {title && <h1 className="kid-title gate__title">{title}</h1>}
+        <p className="gate__label">
+          <span aria-hidden="true">🔒</span> {reason ?? t.intro}
+        </p>
 
-      {locked ? (
-        <div className="gate__wait" role="timer" aria-live="polite">
-          <p className="gate__question" id={questionId}>
-            {t.waitTitle}
-          </p>
-          <p className="gate__countdown">{secondsLeft}</p>
-          <p>{secondsLeft === 1 ? t.waitOne : fmt(t.wait, { seconds: secondsLeft })}</p>
-        </div>
-      ) : (
-        <>
-          <p className="gate__question" id={questionId} aria-live="polite">
-            {question.text}
-          </p>
-          <output className="gate__answer" aria-label={t.answerLabel} aria-live="polite">
-            {entry || <span className="gate__placeholder">{t.answerPlaceholder}</span>}
-          </output>
-          <p className="gate__message" role="status">
-            {message ?? ''}
-          </p>
-        </>
-      )}
+        {locked ? (
+          <div className="gate__wait" role="timer" aria-live="polite">
+            <p className="gate__question" id={questionId}>
+              {t.waitTitle}
+            </p>
+            <p className="gate__countdown">{secondsLeft}</p>
+            <p>{secondsLeft === 1 ? t.waitOne : fmt(t.wait, { seconds: secondsLeft })}</p>
+          </div>
+        ) : (
+          <>
+            <p className="gate__question" id={questionId} aria-live="polite">
+              {question.text}
+            </p>
+            <output className="gate__answer" aria-label={t.answerLabel} aria-live="polite">
+              {entry || <span className="gate__placeholder">{t.answerPlaceholder}</span>}
+            </output>
+            <p className="gate__message" role="status">
+              {message ?? ''}
+            </p>
+          </>
+        )}
+      </div>
 
       {/* A hardware keyboard works too (desktop, accessibility); no text field is used. */}
-      <NumberPad onDigit={press} onErase={erase} onSubmit={submit} disabled={locked} canErase={Boolean(entry)} canSubmit={Boolean(entry)} />
+      <div className="gate__keys">
+        <NumberPad onDigit={press} onErase={erase} onSubmit={submit} disabled={locked} canErase={Boolean(entry)} canSubmit={Boolean(entry)} />
+      </div>
 
       {onCancel && (
         <button type="button" className="btn btn--quiet gate__cancel" onClick={onCancel}>

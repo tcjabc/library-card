@@ -21,13 +21,15 @@ interface PinPromptProps {
   onPass: () => void;
   /** Shows "Forgot the PIN?" (not offered when a grown-up reader signs in on the splash). */
   onForgot?: () => void;
+  /** A way out under the pad ("Cancel" on a child's screen), beside the keys in the landscape band. */
+  cancel?: { label: string; onCancel: () => void };
 }
 
 /**
  * "Enter the household PIN". Wrong PINs count on this device (pinAttempts.ts): after the 5th
  * comes a wait that doubles with each further wrong PIN, shown as a countdown with the pad off.
  */
-export function PinPrompt({ store, reason, onPass, onForgot }: PinPromptProps) {
+export function PinPrompt({ store, reason, onPass, onForgot, cancel }: PinPromptProps) {
   const [attempts, setAttempts] = useState<PinAttempts>(() => readPinAttempts());
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState<string | null>(null);
@@ -81,6 +83,23 @@ export function PinPrompt({ store, reason, onPass, onForgot }: PinPromptProps) {
     setMessage(next.lockedUntil ? null : left > 0 ? fmt(left === 1 ? t.triesLeft.one : t.triesLeft.other, { count: left }) : t.wrong);
   };
 
+  // "Forgot the PIN?" and a way out go with the pad (under the keys, or beside them in the
+  // landscape band).
+  const forgot =
+    onForgot || cancel ? (
+      <>
+        {onForgot && (
+          <button type="button" className="btn btn--quiet" onClick={onForgot}>
+            {t.forgot}
+          </button>
+        )}
+        {cancel && (
+          <button type="button" className="btn btn--quiet" onClick={cancel.onCancel}>
+            {cancel.label}
+          </button>
+        )}
+      </>
+    ) : null;
   return (
     <div className="stack">
       {waitLeft > 0 ? (
@@ -90,16 +109,17 @@ export function PinPrompt({ store, reason, onPass, onForgot }: PinPromptProps) {
             <p className="gate__countdown">{formatWait(waitLeft)}</p>
             <p>{fmt(t.wait, { time: formatWait(waitLeft) })}</p>
           </div>
+          {forgot && <div className="gate__after">{forgot}</div>}
         </div>
       ) : (
-        <PinPad label={t.enter} reason={reason} message={message} busy={busy ? t.checking : null} onSubmit={(pin) => void submit(pin)} />
-      )}
-      {onForgot && (
-        <div className="row row--center">
-          <button type="button" className="btn btn--quiet" onClick={onForgot}>
-            {t.forgot}
-          </button>
-        </div>
+        <PinPad
+          label={t.enter}
+          reason={reason}
+          message={message}
+          busy={busy ? t.checking : null}
+          onSubmit={(pin) => void submit(pin)}
+          after={forgot}
+        />
       )}
     </div>
   );

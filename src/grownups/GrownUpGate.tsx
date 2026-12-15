@@ -9,9 +9,9 @@ export function GrownUpGate({ children }: { children: ReactNode }) {
   const { unlocked, unlock } = useGrownUpSession();
   if (unlocked) return <>{children}</>;
   return (
+    // The heading is the gate's own, so in the landscape band it sits with the question, beside the keys.
     <main className="page page--kid gate-page">
-      <h1 className="kid-title">{strings.gate.title}</h1>
-      <ParentGate onPass={unlock} onCancel={() => navigate('/')} />
+      <ParentGate title={strings.gate.title} onPass={unlock} onCancel={() => navigate('/')} />
     </main>
   );
 }

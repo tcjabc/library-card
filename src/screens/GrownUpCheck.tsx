@@ -28,14 +28,7 @@ export function GrownUpCheck({ pinReason, gateReason, onPass, onCancel }: GrownU
 
   if (household.parent_pin_hash !== null) {
     return (
-      <div className="stack">
-        <PinPrompt store={store} reason={pinReason} onPass={onPass} />
-        <div className="row row--center">
-          <button type="button" className="btn btn--quiet" onClick={onCancel}>
-            {strings.grownUpSignIn.cancel}
-          </button>
-        </div>
-      </div>
+      <PinPrompt store={store} reason={pinReason} onPass={onPass} cancel={{ label: strings.grownUpSignIn.cancel, onCancel }} />
     );
   }
   return <ParentGate reason={gateReason} onPass={onPass} onCancel={onCancel} />;

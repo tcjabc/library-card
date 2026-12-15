@@ -2208,20 +2208,42 @@ img {
   align-items: stretch;
 }
 
-/* "Grown-ups only" sits over the centred question and pad. */
-.gate-page > .kid-title {
-  text-align: center;
-}
-
 .gate {
+  --gate-gap: var(--space-4);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--gate-gap);
   text-align: center;
   width: 100%;
   max-width: var(--numpad-max);
   margin: 0 auto;
+}
+
+/* What's asked (heading, lock line, question, answer) and the keys: one column, as if the two were
+   one list; side by side in the landscape band (below). */
+.gate__info,
+.gate__keys {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gate-gap);
+  width: 100%;
+}
+
+/* Under the PIN pad: "Forgot the PIN?" and a way out, in a centred row as before, as far below the
+   keys as they were when they sat outside the pad. */
+.gate__after {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-3) - var(--gate-gap));
+}
+
+/* "Grown-ups only" on the gate's own screen: the page's space under it, as when it sat above the gate. */
+.gate__title {
+  margin-bottom: calc(var(--space-5) - var(--gate-gap));
 }
 
 .gate__label {
@@ -2314,7 +2336,7 @@ img {
    scrolling. Keys stay at the standard tap target. */
 @media (max-height: 50rem) {
   .gate {
-    gap: var(--space-2);
+    --gate-gap: var(--space-2);
   }
 
   .gate__question {
@@ -2331,6 +2353,173 @@ img {
 
   .numpad__key {
     min-height: var(--tap-target);
+  }
+}
+
+/*
+ * The landscape band (docs/layout.md): what's asked on the left, the keys on the right, so all four
+ * rows of keys show without scrolling, on the gate's own screen and in a sheet. "Back" and "Forgot
+ * the PIN?" go under the question. Keys keep at least the tap target (56 px for kids, 44 px in
+ * grown-up screens); on the gate's own screen they grow to fill its height.
+ */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .gate--pad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'info keys'
+      'after keys';
+    align-items: center;
+    column-gap: var(--gate-columns-gap);
+    max-width: var(--gate-landscape-max);
+  }
+
+  .gate--pad > .gate__info {
+    grid-area: info;
+  }
+
+  .gate--pad > .gate__keys {
+    grid-area: keys;
+    justify-self: center;
+    max-width: var(--numpad-max);
+  }
+
+  .gate--pad > .gate__cancel,
+  .gate--pad > .gate__after {
+    grid-area: after;
+    justify-self: center;
+    margin-top: 0;
+  }
+
+  .gate__title {
+    margin-bottom: 0;
+  }
+
+  /* The gate's own screen: pinned to the visible screen (a fixed box is the height you see, with
+     the browser's bars, where Chrome 103's 100vh is taller), the question centred and the four rows
+     of keys sharing the height, up to --numpad-key-max each. Bigger text than fits scrolls the
+     screen itself. */
+  .gate-page {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    margin: 0;
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+    overflow-y: auto;
+  }
+
+  .gate-page > .gate--pad {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Longer text than the screen holds scrolls in its own column, so the keys stay where they are;
+     auto margins centre it (Chrome 103 has no "safe center", which keeps the top reachable). */
+  .gate-page .gate--pad > .gate__info {
+    align-self: stretch;
+    overflow-y: auto;
+  }
+
+  .gate-page .gate__info > :first-child {
+    margin-top: auto;
+  }
+
+  .gate-page .gate__info > :last-child {
+    margin-bottom: auto;
+  }
+
+  /* What's been typed stays in view while the words above it scroll (a band of the page's colour
+     round it hides the words going under). */
+  .gate-page .gate__answer {
+    position: -webkit-sticky;
+    position: sticky;
+    bottom: 0;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 var(--space-2) var(--color-bg);
+  }
+
+  .gate-page .gate__keys {
+    align-self: stretch;
+  }
+
+  /* Auto margins centre the pad once it reaches its cap, and a pad taller than the screen (big text
+     settings) runs off the bottom, where it can be scrolled to, not off the top. */
+  .gate-page .numpad {
+    margin-block: auto;
+    flex: 1 1 auto;
+    grid-template-rows: repeat(4, minmax(var(--tap-target), 1fr));
+    max-height: calc(4 * var(--numpad-key-max) + 3 * var(--space-2));
+  }
+
+  /* Forgot the PIN with the 12 words: what to do on the left, the words on the right, and "Check the
+     words" kept in view while they scroll (the soft keyboard leaves little height). */
+  .forgot-words {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--gate-columns-gap);
+    align-items: start;
+  }
+
+  .forgot-words > * {
+    grid-column: 2;
+  }
+
+  .forgot-words > .forgot-words__intro {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  /* A word box scrolled to for typing stops above "Check the words", not under it. */
+  .forgot-words input {
+    scroll-margin-bottom: calc(var(--tap-target) + 2 * var(--space-2));
+  }
+
+  .forgot-words__action {
+    position: -webkit-sticky;
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    padding-block: var(--space-2);
+    background: var(--color-surface);
+  }
+}
+
+/* A phone on its side: less padding round the gate's screen so the pad and the question fit. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .gate-page {
+    padding-top: max(var(--space-2), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+
+  .gate--pad .gate__answer {
+    min-height: var(--tap-target-sm);
+    font-size: var(--text-2xl);
+    line-height: 1;
+  }
+
+  /* A pad in a sheet (the PIN, a grown-up check): the sheet a little taller and its edges a little
+     tighter, so the four rows of keys fit beside the question at 320 px. */
+  .sheet {
+    max-height: calc(100% - var(--space-4));
+  }
+
+  .sheet__body {
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  }
+
+  .sheet__footer {
+    margin-bottom: calc(-1 * max(var(--space-3), env(safe-area-inset-bottom)));
+  }
+
+  .sheet .gate--pad .gate__question {
+    font-size: var(--text-lg);
   }
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { PIN_MAX_DIGITS, PIN_MIN_DIGITS } from '../../data/pin';
 import { fmt, strings } from '../../strings';
 import { NumberPad } from '../../ui/NumberPad';
@@ -16,13 +16,15 @@ interface PinPadProps {
   busy?: string | null;
   /** Called with 4–6 digits; the dots clear. */
   onSubmit: (pin: string) => void;
+  /** Under the keys ("Forgot the PIN?"); beside them, under the dots, in the landscape band. */
+  after?: ReactNode;
 }
 
 /**
  * Entering a household PIN: the gate's look (lock line, big pad) with masked dots, never the
  * digits. OK works from 4 digits; at most 6.
  */
-export function PinPad({ label, reason, message, busy, onSubmit }: PinPadProps) {
+export function PinPad({ label, reason, message, busy, onSubmit, after }: PinPadProps) {
   const [entry, setEntry] = useState('');
   const labelId = useId();
   const off = Boolean(busy);
@@ -38,36 +40,42 @@ export function PinPad({ label, reason, message, busy, onSubmit }: PinPadProps) 
   // Filled dots for the digits typed; hollow ones up to the shortest PIN.
   const slots = Math.max(entry.length, PIN_MIN_DIGITS);
   return (
-    <div className="gate" role="group" aria-labelledby={labelId}>
-      {reason && (
-        <p className="gate__label">
-          <span aria-hidden="true">🔒</span> {reason}
+    // What's asked, then the keys: one column, or side by side in the landscape band (base.css).
+    <div className="gate gate--pad" role="group" aria-labelledby={labelId}>
+      <div className="gate__info">
+        {reason && (
+          <p className="gate__label">
+            <span aria-hidden="true">🔒</span> {reason}
+          </p>
+        )}
+        <p className="gate__question" id={labelId}>
+          {label}
         </p>
-      )}
-      <p className="gate__question" id={labelId}>
-        {label}
-      </p>
-      <div
-        className="pin-dots"
-        role="img"
-        aria-live="polite"
-        aria-label={entry.length ? fmt(t.dotsLabel, { count: entry.length }) : t.dotsEmpty}
-      >
-        {Array.from({ length: slots }, (_, i) => (
-          <span key={i} className={i < entry.length ? 'pin-dots__dot' : 'pin-dots__dot pin-dots__dot--empty'} />
-        ))}
+        <div
+          className="pin-dots"
+          role="img"
+          aria-live="polite"
+          aria-label={entry.length ? fmt(t.dotsLabel, { count: entry.length }) : t.dotsEmpty}
+        >
+          {Array.from({ length: slots }, (_, i) => (
+            <span key={i} className={i < entry.length ? 'pin-dots__dot' : 'pin-dots__dot pin-dots__dot--empty'} />
+          ))}
+        </div>
+        <p className="gate__message" role="status">
+          {busy ?? message ?? ''}
+        </p>
       </div>
-      <p className="gate__message" role="status">
-        {busy ?? message ?? ''}
-      </p>
-      <NumberPad
-        onDigit={press}
-        onErase={erase}
-        onSubmit={submit}
-        disabled={off}
-        canErase={entry.length > 0}
-        canSubmit={entry.length >= PIN_MIN_DIGITS}
-      />
+      <div className="gate__keys">
+        <NumberPad
+          onDigit={press}
+          onErase={erase}
+          onSubmit={submit}
+          disabled={off}
+          canErase={entry.length > 0}
+          canSubmit={entry.length >= PIN_MIN_DIGITS}
+        />
+      </div>
+      {after && <div className="gate__after">{after}</div>}
     </div>
   );
 }

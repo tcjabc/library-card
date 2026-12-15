@@ -455,6 +455,12 @@
   /* Status dots (sync). */
   --dot-size: 0.75rem;
   --numpad-max: 22rem;
+  /* The gate and PIN pads in the landscape band (base.css): the question and the keys side by side,
+     this far apart and at most this wide; on the gate's own screen the keys grow with its height,
+     up to --numpad-key-max tall. */
+  --gate-columns-gap: var(--space-6);
+  --gate-landscape-max: 56rem;
+  --numpad-key-max: 6rem;
   --badge-size: 2rem;
   --summary-cover: 7rem;
   --cover-min: 6.5rem;

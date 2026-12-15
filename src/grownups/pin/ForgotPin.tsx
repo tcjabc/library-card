@@ -59,15 +59,16 @@ function ForgotWithWords({ store, service, onDone }: Pick<ForgotPinProps, 'store
     );
   }
   return (
-    <form className="stack" onSubmit={(e) => void check(e)} noValidate>
-      <p>{t.forgotWords}</p>
+    // The words beside what to do in the landscape band, with Check kept in view (base.css).
+    <form className="stack forgot-words" onSubmit={(e) => void check(e)} noValidate>
+      <p className="forgot-words__intro">{t.forgotWords}</p>
       <WordsInput words={typed} onChange={setTyped} />
       {problem && (
         <p className="alert alert--danger" role="alert">
           {problem}
         </p>
       )}
-      <div className="row">
+      <div className="row forgot-words__action">
         <button type="submit" className="btn btn--primary" disabled={!allWordsKnown(typed) || checking}>
           {checking ? t.forgotChecking : t.forgotCheck}
         </button>
