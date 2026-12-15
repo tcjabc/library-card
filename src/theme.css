@@ -88,6 +88,9 @@
   --spine-wall-shade: rgba(92, 64, 24, 0.2);
   --spine-contact-shadow: rgba(48, 32, 10, 0.4);
   --spine-book-shadow: rgba(48, 32, 10, 0.45);
+  /* The shelf's near end: the plank's end grain and the wall's edge. */
+  --spine-plank-end: #e2cda8;
+  --spine-wall-edge: rgba(120, 86, 40, 0.3);
 
   /* Confetti */
   --confetti-1: #f59f00;
@@ -561,6 +564,33 @@
   --spine-page-top: 0.1875rem;
   --spine-far-fade: 0.6;
   --spine-far-edge: 8%;
+  /* The shelf ends (no bookends): the plank and the wall stop --spine-shelf-end-margin past the
+     first and last book (more where a grown or pushed end book needs it), and at the near end the
+     wood's end face shows: the plank's thickness, and the wall's edge, --spine-wall-thickness. */
+  --spine-shelf-end-margin: 1.5rem;
+  --spine-wall-thickness: 0.375rem;
+  /* The cover window: the selected book and --spine-window books each side come out as 3D books
+     (one-sided at the ends), each less than the last: the nth neighbour slides the nth share of
+     --spine-window-pull as far as the selected book and tips the nth of --spine-window-tilt
+     (degrees), about its own foot. They set off nearest first, --duration-spine-window-stagger
+     apart, once the row is at rest. Slow frames (drawBudget.ts) take one off for the visit. */
+  --spine-window: 2;
+  --spine-window-pull: 0.45 0.2 0.1;
+  --spine-window-tilt: 14 7 3.5;
+  /* Variation along the row (a hash of each book: the same every time; none with reduced motion):
+     a book sits --spine-vary-back-least to --spine-vary-back-most of its depth further back, but
+     --spine-vary-flush of them stand flush; --spine-vary-gap-share of them have a wider gap on one
+     side, up to --spine-vary-gap (drawn thinner in their own box, which never changes), and
+     --spine-vary-lean-share of those lean into it, --spine-vary-lean-least to
+     --spine-vary-lean-most degrees, never past it into a neighbour. */
+  --spine-vary-back-least: 0.01;
+  --spine-vary-back-most: 0.05;
+  --spine-vary-flush: 0.35;
+  --spine-vary-gap: 0.5rem;
+  --spine-vary-gap-share: 0.16;
+  --spine-vary-lean-share: 0.6;
+  --spine-vary-lean-least: 1;
+  --spine-vary-lean-most: 3;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
@@ -634,6 +664,7 @@
   --duration-spine-slide: 380ms;
   --duration-spine-tip: 320ms;
   --duration-spine-expand: 480ms;
+  --duration-spine-window-stagger: 40ms;
   /* The two-tier spine shelf (#/dev/shelf): the rows gliding between My Bookshelf and the Library above it. */
   --duration-tier-glide: 420ms;
   /* Journey scenes' gentle loops (Full Sky decoration only). */
@@ -848,6 +879,8 @@
     --spine-wall-shade: rgba(0, 0, 0, 0.36);
     --spine-contact-shadow: rgba(0, 0, 0, 0.6);
     --spine-book-shadow: rgba(0, 0, 0, 0.7);
+    --spine-plank-end: #3f2916;
+    --spine-wall-edge: rgba(0, 0, 0, 0.5);
     --color-stair: #3a2c1c;
     --color-stair-edge: #5c4630;
     /* A dusk sky and a meadow in the evening (no stars). */

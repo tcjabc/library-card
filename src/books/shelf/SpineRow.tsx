@@ -2,6 +2,8 @@ import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffe
 import type { SpinePalette } from '../../staircase/spineFill';
 import { strings } from '../../strings';
 import { useReducedMotion } from '../../ui/useReducedMotion';
+import { knownAspect, readLength, readVaryTokens } from './book3dTokens';
+import { bookDepth } from './book3d';
 import { readPalette, spineFillOf } from './spinePaint';
 import {
   falloffWeight,
@@ -9,16 +11,19 @@ import {
   gapPush,
   glideStep,
   layerWindow,
-  moves,
+  leanKept,
   nearestIndex,
+  pushAt,
   scrollLeftFor,
   SETTLE_MS,
   slipcaseWidthScale,
+  spacedMoves,
   spineHeightScale,
   spineWidthScale,
   stepIndex,
-  type Move,
+  type Spaced,
 } from './spineLayout';
+import { backShift, leanAngle, NO_VARY, varyOf, type Vary } from './spineVary';
 
 /** One book (or set) as the spine row shows it. */
 export interface SpineBook {
@@ -62,16 +67,29 @@ interface SpineRowProps {
   onUpDown?: (key: 'ArrowUp' | 'ArrowDown') => void;
   /** Filled with what the shelf asks of the row (SpineRowHandle). */
   handle?: RefObject<SpineRowHandle | null>;
+  /** Each book a little different (spineVary.ts): set back, a wider gap, a lean. Off by default. */
+  vary?: boolean;
+  /** The row is the angled shelf's (a book set back shows along the row; the room's ends move with it). */
+  angled?: boolean;
+  /** The developer bar's shelf angle (degrees; null: the token's): a new one measures the row again. */
+  angle?: number | null;
 }
 
 /** What the shelf can ask the row. */
 export interface SpineRowHandle {
   /**
-   * Spine `index`'s box in the row's own coordinates (px from the scroller's box, at the scroll
-   * position now: its layout box, which never moves within the row), or null. Never a screen
-   * box: the angled shelf turns the row in 3D.
+   * Spine `index`'s book's box in the row's own coordinates (px from the scroller's box, at the
+   * scroll position now: its layout box, which never moves within the row; a book with a wider
+   * gap is thinner than its spine's box), or null. Never a screen box: the angled shelf turns the
+   * row in 3D.
    */
   spineBox: (index: number) => { left: number; top: number; width: number; height: number } | null;
+  /** How far spine `index`'s book is moved along the row at rest (px: the gap's push and the spacing). */
+  offset: (index: number) => number;
+  /** How far back spine `index`'s book sits (px; the variation's). */
+  back: (index: number) => number;
+  /** Select spine `index` and glide it to the middle (a tap on a 3D neighbour). */
+  goTo: (index: number) => void;
   /** The row (.spine-row: its box is the shelf's, the camera's and the 3D books' layer's). */
   row: () => HTMLElement | null;
   /** The selected spine's rise at rest (px) and growth (a share). */
@@ -82,10 +100,31 @@ export interface SpineRowHandle {
   listbox: () => HTMLElement | null;
 }
 
-/** What the row measured: each spine's centre and width along the row, and the raise, growth and gaps (from the tokens). */
+/** One book's variation as the row draws it (px and degrees). */
+interface Drawn {
+  /** Along the row, for how far back it sits (the flat row's stand-in for depth), and that depth. */
+  bx: number;
+  back: number;
+  side: -1 | 1;
+  /** Its lean, at most (0: upright). */
+  lean: number;
+}
+
+/** A book's place as the row moves: along the row and its share of the raise. */
+interface At {
+  offset: number;
+  weight: number;
+}
+
+const STILL: At = { offset: 0, weight: 0 };
+
+/** What the row measured: each book's place and size along the row, and the raise, growth and gaps (from the tokens). */
 interface Measured {
+  /** Each book's left edge and centre along the row (px, the scroller's content), width and height. */
+  lefts: number[];
   centres: number[];
   widths: number[];
+  heights: number[];
   /** Each spine's book (inside the spine: the spine itself keeps still, its box never changes). */
   books: HTMLElement[];
   raise: number;
@@ -93,7 +132,28 @@ interface Measured {
   /** The gap that opens either side of the middle spine, and the row's own gap between spines (px). */
   gap: number;
   rowGap: number;
+  /** The least space between two neighbours, however they move (px). */
+  clear: number;
+  drawn: Drawn[];
+  /** Each book's transform at rest away from the middle (its variation only; '' for none), and its 3D book's. */
+  base: string[];
+  baseFollow: string[];
+  /** Where the shelf (the room's plank and wall) starts and ends along the row (px, the scroller's content). */
+  start: number;
+  end: number;
+  /** Where each moved book is at the last lift. */
+  at: Map<number, Spaced>;
 }
+
+/** The least space between two neighbours: this share of the row's own gap (the rest lets a long push run out). */
+const CLEAR_SHARE = 0.25;
+/** A glide whose last frame the browser didn't take (iOS rubber-banding at an end) goes on for at most this many more frames. */
+const GLIDE_RETRIES = 20;
+/** After coming to rest, a scroll this small (px) this soon (ms) with no finger or wheel is the end's bounce settling, not the reader. */
+const RESIDUE_PX = 4;
+const RESIDUE_MS = 800;
+/** The room's vars (placeEnds): the clip's offset, the wood's in it, the near end's. */
+const ROOM_VARS = ['--spine-clip-x', '--spine-wood-x', '--spine-end-x'] as const;
 
 /** The row gliding to a scroll position (px), a frame at a time. */
 interface Glide {
@@ -101,6 +161,8 @@ interface Glide {
   shown: number;
   target: number;
   last: number;
+  /** Frames gone on past the end because the browser kept the row elsewhere. */
+  retries: number;
 }
 
 /**
@@ -121,19 +183,43 @@ interface Glide {
  * spine is in the middle is a binary search over the measured centres. Reduced motion: no glide
  * (the row jumps), and only the selected spine is raised. A listbox: the selected spine is its
  * active descendant.
+ *
+ * However they grow and move, no two books ever overlap (spacedMoves): the 3D books standing in
+ * for them (SpineShelf's cover window) are never wider than their flat books, so they never meet.
+ * With the variation (spineVary.ts) each book is a little different: set back, a wider gap, a
+ * lean (none near the middle: its books stand straight to come out). Each book's 3D stand-in's
+ * transform is on it too (data-follow: the same, but really set back and never leaning).
+ *
+ * On the angled shelf the room's plank and wall end a little past the first and last book: their
+ * wood moves with the row a frame at a time (transforms only), clipped at the shelf's ends, and
+ * the near end's end face moves with it.
+ *
+ * An end of the row can bounce (iOS rubber-banding): a glide whose frame the browser didn't take
+ * goes on from where the row is, and a bounce settling after the row has come to rest is put back
+ * quietly instead of moving the row again.
  */
-export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, away = NONE, books3d, onUpDown, handle }: SpineRowProps) {
+export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, away = NONE, books3d, onUpDown, handle, vary = false, angled = false, angle = null }: SpineRowProps) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
+  const room = useRef<HTMLSpanElement>(null);
   const measured = useRef<Measured>({
+    lefts: [],
     centres: [],
     widths: [],
+    heights: [],
     books: [],
     raise: 0,
     grow: 0,
     gap: 0,
     rowGap: 0,
+    clear: 0,
+    drawn: [],
+    base: [],
+    baseFollow: [],
+    start: 0,
+    end: 0,
+    at: new Map(),
   });
   const lifted = useRef<Map<number, HTMLElement>>(new Map());
   /** The books that are layers now (a window round the middle, while the rise follows the row). */
@@ -149,8 +235,17 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
   const ownLeft = useRef<number | null>(null);
   /** A finger on the row: it doesn't settle under the finger. */
   const touching = useRef(false);
+  /** Where and when the row came to rest last, and when the wheel last moved it (a bounce settling isn't the reader). */
+  const rested = useRef<{ left: number; at: number }>({ left: 0, at: -Infinity });
+  const wheelAt = useRef(-Infinity);
+  const residue = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Whether the room's near end face shows (it is within the row). */
+  const endShown = useRef(false);
   const reduced = useReducedMotion();
   const [palette] = useState(readPalette);
+  const [varyTokens] = useState(readVaryTokens);
+  const varied = vary && !reduced;
+  const varies = useMemo(() => books.map((b) => (varied ? varyOf(b.key, varyTokens) : NO_VARY)), [books, varied, varyTokens]);
   const idBase = useId();
   /** The spine the row is coming to rest on (the one committed last). */
   const aim = useRef(selected);
@@ -165,6 +260,9 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     falloff,
     reduced,
     count: books.length,
+    books,
+    varies,
+    angled,
   });
   useLayoutEffect(() => {
     latest.current = {
@@ -178,36 +276,74 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       falloff,
       reduced,
       count: books.length,
+      books,
+      varies,
+      angled,
     };
   });
 
   /**
    * Moves the spines near `position` (in spines along the row): raised and grown by their weight,
-   * aside by their share of the gap's push; and puts back the rest that were moved.
+   * aside by their share of the gap's push, spaced so none overlap; and puts back the rest that were
+   * moved (to their variation).
    */
   const lift = useCallback((position: number) => {
-    const { books: bodies, widths, raise, grow, gap, rowGap } = measured.current;
+    const m = measured.current;
+    const { books: bodies, widths, lefts, grow, gap, rowGap } = m;
     const { falloff: fall, reduced: still } = latest.current;
     const follow = fall && !still;
-    const list: Move[] = position < 0 ? [] : moves(position, bodies.length, follow);
-    const middle = Math.round(position);
-    const near = ((widths[middle - 1] ?? widths[middle + 1] ?? 0) + (widths[middle + 1] ?? widths[middle - 1] ?? 0)) / 2;
-    const push = gapPush(gap, rowGap, grow, widths[middle] ?? 0, near, follow ? falloffWeight(1) : 0);
+    const push = pushAt(position, widths, gap, rowGap, grow, follow ? falloffWeight(1) : 0);
+    const list = position < 0 ? [] : spacedMoves(position, bodies.length, follow, push, grow, lefts, widths, m.clear);
+    const at = new Map(list.map((x) => [x.index, x]));
+    const where = (j: number): At => at.get(j) ?? STILL;
     const next = new Map<number, HTMLElement>();
-    for (const { index, weight, share } of list) {
+    for (const { index, weight } of list) {
       const el = bodies[index];
       if (!el) continue;
-      el.style.transform = `translate3d(${(push * share).toFixed(2)}px, ${(-raise * weight).toFixed(2)}px, 0) scale(${(1 + grow * weight).toFixed(4)})`;
-      el.style.zIndex = String(1 + Math.round(weight * 10));
+      draw(el, poseOf(m, index, where, position));
+      const z = String(1 + Math.round(weight * 10));
+      if (el.style.zIndex !== z) el.style.zIndex = z;
       next.set(index, el);
     }
     for (const [index, el] of lifted.current) {
       if (next.has(index)) continue;
-      el.style.transform = '';
+      draw(el, { flat: m.base[index] ?? '', follow: m.baseFollow[index] ?? '' });
       el.style.zIndex = '';
     }
     lifted.current = next;
+    m.at = at;
     latest.current.onLift?.();
+  }, []);
+
+  /**
+   * The room's wood at the shelf's ends for scroll position `left` (px): each plane's wood clipped
+   * at the near end and starting at the far end, and the near end's face (shown only within the row).
+   */
+  /** The room's vars as last written (placeEnds). */
+  const roomVars = useRef<string[]>([]);
+  const placeEnds = useCallback((left: number) => {
+    const el = room.current;
+    const sc = scroller.current;
+    if (!el || !sc) return;
+    const m = measured.current;
+    const width = sc.clientWidth;
+    const start = m.start - left;
+    const end = m.end - left;
+    const clip = Math.min(end, width) - width;
+    const shown = end <= width + 0.5 && m.end > m.start;
+    // Written only when they change, and the end held still while it is out of sight: away from
+    // the shelf's ends nothing is written at all (each write restyles the room: the tablet AVD's
+    // frames were twice as slow with the planes moving as with them still).
+    const values = [`${clip.toFixed(1)}px`, `${(Math.max(start, 0) - clip).toFixed(1)}px`, `${Math.min(end, width + 1).toFixed(1)}px`];
+    ROOM_VARS.forEach((name, i) => {
+      if (roomVars.current[i] === values[i]) return;
+      roomVars.current[i] = values[i];
+      el.style.setProperty(name, values[i]);
+    });
+    if (shown !== endShown.current) {
+      endShown.current = shown;
+      el.classList.toggle('spine-row__room--end', shown);
+    }
   }, []);
 
   /**
@@ -251,21 +387,86 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
   const measure = useCallback(() => {
     const el = scroller.current;
     const p = probe.current;
-    if (!el || !p) return;
+    const box = root.current;
+    if (!el || !p || !box) return;
     const spines = [...el.querySelectorAll<HTMLElement>('.spine')];
     const bodies = spines.map((spine) => spine.firstElementChild as HTMLElement);
     const look = getComputedStyle(p);
-    measured.current = {
+    const lefts = spines.map((spine, i) => spine.offsetLeft + bodies[i].offsetLeft);
+    const widths = bodies.map((body) => body.offsetWidth);
+    const heights = bodies.map((body) => body.offsetHeight);
+    const rowGap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const { books: all, varies: vs, angled: turned } = latest.current;
+    const angle = parseFloat(getComputedStyle(box).getPropertyValue('--spine-shelf-angle')) || 0;
+    const { leanLeast, leanMost } = varyTokens;
+    const m: Measured = {
       books: bodies,
-      centres: spines.map((spine) => spine.offsetLeft + spine.offsetWidth / 2),
-      widths: spines.map((spine) => spine.offsetWidth),
+      lefts,
+      centres: lefts.map((left, i) => left + widths[i] / 2),
+      widths,
+      heights,
       raise: p.offsetWidth,
       grow: p.offsetHeight / 100,
       gap: parseFloat(look.marginLeft) || 0,
-      rowGap: parseFloat(getComputedStyle(el).columnGap) || 0,
+      rowGap,
+      clear: Math.max(0.25, rowGap * CLEAR_SHARE),
+      // How far back each book sits (px of its depth), and where that shows along the flat row.
+      drawn: vs.map((v, i) => {
+        const back = v.back * bookDepth(heights[i] ?? 0, knownAspect(all[i]?.coverUrl ?? null));
+        return { bx: turned ? backShift(back, angle) : 0, back, side: v.side, lean: 0 };
+      }),
+      base: [],
+      baseFollow: [],
+      start: 0,
+      end: 0,
+      at: new Map(),
     };
-    lifted.current = new Map([...lifted.current].filter(([index, body]) => bodies[index] === body));
-  }, []);
+    // Each lean as far as it would like, kept off its neighbour as they stand at rest.
+    m.drawn.forEach((d, i) => {
+      const v = vs[i];
+      if (!v?.leans) return;
+      const want = leanLeast + (leanMost - leanLeast) * v.lean;
+      const j = i + d.side;
+      const roomPx = j >= 0 && j < widths.length ? (m.centres[j] + m.drawn[j].bx - (d.side * widths[j]) / 2 - (m.centres[i] + d.bx + (d.side * widths[i]) / 2)) * d.side - m.clear : Infinity;
+      const contact = j >= 0 && j < heights.length ? Math.min(heights[i], heights[j]) : heights[i];
+      d.lean = leanAngle(roomPx, contact, leanLeast, want);
+    });
+    for (let i = 0; i < bodies.length; i++) {
+      const pose = poseOf(m, i, () => STILL, null);
+      m.base.push(pose.flat);
+      m.baseFollow.push(pose.follow);
+    }
+    // The shelf's ends: a margin past the first and last book, and past anything the first or last
+    // book ever reaches as the row moves (grown, pushed aside, set back).
+    const n = bodies.length;
+    if (n > 0) {
+      const margin = readLength(box, '--spine-shelf-end-margin', 24);
+      let least = lefts[0] + Math.min(0, m.drawn[0].bx);
+      let most = lefts[n - 1] + widths[n - 1] + Math.max(0, m.drawn[n - 1].bx);
+      const push = gapPush(m.gap, rowGap, m.grow, Math.max(...widths), Math.max(...widths), 1);
+      for (let position = 0; position <= Math.min(n - 1, 4); position += 0.125) {
+        for (const end of [0, n - 1]) {
+          const at = end === 0 ? position : n - 1 - position;
+          const x = spacedMoves(at, n, true, push, m.grow, lefts, widths, m.clear).find((s) => s.index === end);
+          if (!x) continue;
+          const half = (widths[end] * (1 + m.grow * x.weight)) / 2;
+          if (end === 0) least = Math.min(least, m.centres[0] + x.offset + Math.min(0, m.drawn[0].bx) - half);
+          else most = Math.max(most, m.centres[n - 1] + x.offset + Math.max(0, m.drawn[n - 1].bx) + half);
+        }
+      }
+      m.start = Math.min(lefts[0] - margin, least - margin / 2);
+      m.end = Math.max(lefts[n - 1] + widths[n - 1] + margin, most + margin / 2);
+    }
+    measured.current = m;
+    const kept = new Map<number, HTMLElement>();
+    for (const [index, body] of lifted.current) if (bodies[index] === body) kept.set(index, body);
+    lifted.current = kept;
+    // Every book at its variation, but those the row has moved (the next lift redraws them).
+    bodies.forEach((body, i) => {
+      if (!kept.has(i)) draw(body, { flat: m.base[i], follow: m.baseFollow[i] });
+    });
+    placeEnds(el.scrollLeft);
+  }, [varyTokens, placeEnds]);
 
   const stopGlide = useCallback(() => {
     const g = glide.current;
@@ -280,6 +481,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     const was = moving.current;
     moving.current = false;
     target.current = null;
+    rested.current = { left: scroller.current?.scrollLeft ?? 0, at: performance.now() };
     if (was) latest.current.onRest?.(aim.current);
   }, []);
 
@@ -312,7 +514,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
         rest();
         return;
       }
-      const g: Glide = { raf: 0, shown: el.scrollLeft, target: left, last: 0 };
+      const g: Glide = { raf: 0, shown: el.scrollLeft, target: left, last: 0, retries: 0 };
       glide.current = g;
       startMoving();
       const tick = (now: number) => {
@@ -324,6 +526,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
         el.scrollLeft = next.shown;
         ownLeft.current = el.scrollLeft;
         latest.current.onTrack?.(el.scrollLeft);
+        placeEnds(el.scrollLeft);
         const { falloff: fall, reduced: still } = latest.current;
         if (fall && !still) {
           const position = fractionalIndex(measured.current.centres, next.shown + el.clientWidth / 2);
@@ -331,6 +534,13 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
           lift(position);
         }
         if (next.done) {
+          // The browser kept the row elsewhere (an end still bouncing on iOS): go on from there, a while.
+          if (Math.abs(el.scrollLeft - g.target) > 1.5 && g.retries < GLIDE_RETRIES) {
+            g.retries += 1;
+            g.shown = el.scrollLeft;
+            g.raf = requestAnimationFrame(tick);
+            return;
+          }
           glide.current = null;
           rest();
           return;
@@ -339,7 +549,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       };
       g.raf = requestAnimationFrame(tick);
     },
-    [stopGlide, rest, startMoving, layer, lift],
+    [stopGlide, rest, startMoving, layer, lift, placeEnds],
   );
 
   /** Puts spine `index` in the middle: at once, or gliding (a tap, a key, coming to rest). */
@@ -355,9 +565,10 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
         el.scrollLeft = left;
         // Its scroll event is the row's own, not the reader's.
         ownLeft.current = el.scrollLeft;
+        placeEnds(el.scrollLeft);
       }
     },
-    [glideTo, stopGlide],
+    [glideTo, stopGlide, placeEnds],
   );
 
   /** Selects spine `index`, the raise and gap round it at rest (they follow the row while it glides). */
@@ -417,11 +628,28 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     };
     const onScroll = () => {
       latest.current.onTrack?.(el.scrollLeft);
+      placeEnds(el.scrollLeft);
       // The glide's own scroll (it moves the spines itself), up to its last frame's.
       if (ownLeft.current !== null && Math.abs(el.scrollLeft - ownLeft.current) < 1.5) {
         if (!glide.current) ownLeft.current = null;
         return;
       }
+      // Just after coming to rest, a small scroll with no finger or wheel is an end's bounce settling
+      // (iOS): the row stays at rest, and is put back where it rested once it stops.
+      const now = performance.now();
+      const was = rested.current;
+      if (!touching.current && !moving.current && !glide.current && now - was.at < RESIDUE_MS && now - wheelAt.current > RESIDUE_MS && Math.abs(el.scrollLeft - was.left) < RESIDUE_PX) {
+        clearTimeout(residue.current);
+        residue.current = setTimeout(() => {
+          if (moving.current || touching.current || Math.abs(el.scrollLeft - was.left) < 0.5) return;
+          el.scrollLeft = was.left;
+          ownLeft.current = el.scrollLeft;
+          latest.current.onTrack?.(el.scrollLeft);
+          placeEnds(el.scrollLeft);
+        }, SETTLE_MS);
+        return;
+      }
+      clearTimeout(residue.current);
       stopGlide();
       startMoving();
       if (!frame.current) {
@@ -450,6 +678,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     };
     // The wheel (a trackpad) takes the row over too; its scroll settles as any other.
     const onWheel = () => {
+      wheelAt.current = performance.now();
       target.current = null;
       stopGlide();
     };
@@ -475,9 +704,10 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       if (frame.current) cancelAnimationFrame(frame.current);
       frame.current = 0;
       clearTimeout(settle.current);
+      clearTimeout(residue.current);
       stopGlide();
     };
-  }, [settleNow, stopGlide, startMoving, lift, layer, liftAtRest, measure, centreOn]);
+  }, [settleNow, stopGlide, startMoving, lift, layer, liftAtRest, measure, centreOn, placeEnds]);
 
   // The room's planes (spineShelf.css) are sized from the row's height, which the side layout sets.
   useLayoutEffect(() => {
@@ -490,13 +720,29 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     return () => observer.disconnect();
   }, []);
 
+  // The variation switched on or off, or the shelf angled or turned another way (the developer
+  // bar): the books' widths and places change, so measure again, the selected book in the middle.
+  const lookKey = `${varied}|${angled}|${angle ?? ''}`;
+  const lastLook = useRef(lookKey);
+  useLayoutEffect(() => {
+    if (lastLook.current === lookKey) return;
+    lastLook.current = lookKey;
+    measure();
+    if (moving.current) return;
+    centreOn(latest.current.selected, false);
+    liftAtRest(latest.current.selected);
+  }, [lookKey, measure, centreOn, liftAtRest]);
+
   /** A tap or a key: select spine `index` at once and glide it to the middle. */
-  const goTo = (index: number) => {
-    clearTimeout(settle.current);
-    target.current = index;
-    commit(index);
-    centreOn(index, true);
-  };
+  const goTo = useCallback(
+    (index: number) => {
+      clearTimeout(settle.current);
+      target.current = index;
+      commit(index);
+      centreOn(index, true);
+    },
+    [commit, centreOn],
+  );
 
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const spine = (event.target as HTMLElement).closest<HTMLElement>('.spine');
@@ -530,28 +776,41 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     handle,
     () => ({
       spineBox: (index: number) => {
-        const spine = measured.current.books[index]?.parentElement;
+        const body = measured.current.books[index];
+        const spine = body?.parentElement;
         const el = scroller.current;
-        if (!spine || !el) return null;
-        return { left: spine.offsetLeft - el.scrollLeft, top: spine.offsetTop, width: spine.offsetWidth, height: spine.offsetHeight };
+        if (!body || !spine || !el) return null;
+        return { left: spine.offsetLeft + body.offsetLeft - el.scrollLeft, top: spine.offsetTop + body.offsetTop, width: body.offsetWidth, height: body.offsetHeight };
       },
+      offset: (index: number) => measured.current.at.get(index)?.offset ?? 0,
+      back: (index: number) => measured.current.drawn[index]?.back ?? 0,
+      goTo,
       row: () => root.current,
       rise: () => ({ raise: measured.current.raise, grow: measured.current.grow }),
       scrollLeft: () => scroller.current?.scrollLeft ?? 0,
       listbox: () => scroller.current,
     }),
-    [],
+    [goTo],
   );
 
   const optionId = (index: number) => `${idBase}-spine-${index}`;
   return (
     <div ref={root} className="spine-row">
       <span ref={probe} className="spine-row__probe" aria-hidden="true" />
-      {/* The plank and the wall the angled row stands on and against (only the angled shelf shows them). */}
-      <span className="spine-row__room" aria-hidden="true">
-        <span className="spine-room__wall" />
-        <span className="spine-room__plank" />
-        <span className="spine-room__edge" />
+      {/* The plank and the wall the angled row stands on and against (only the angled shelf shows them),
+          their wood ending at the shelf's ends, and the near end's face. */}
+      <span ref={room} className="spine-row__room" aria-hidden="true">
+        <span className="spine-room__wall">
+          <RoomWood />
+        </span>
+        <span className="spine-room__plank">
+          <RoomWood />
+        </span>
+        <span className="spine-room__edge">
+          <RoomWood />
+        </span>
+        <span className="spine-room__end spine-room__end--wall" />
+        <span className="spine-room__end spine-room__end--plank" />
       </span>
       <div
         ref={scroller}
@@ -574,7 +833,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       >
         <span className="spine-row__end" aria-hidden="true" />
         {books.map((book, index) => (
-          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} away={away.includes(index)} palette={palette} />
+          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} away={away.includes(index)} palette={palette} vary={varies[index]} />
         ))}
         <span className="spine-row__end" aria-hidden="true" />
       </div>
@@ -584,11 +843,69 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
 }
 
 const NONE: readonly number[] = [];
+const NO_DRAWN: Drawn = { bx: 0, back: 0, side: 1, lean: 0 };
 
-const Spine = memo(function Spine({ book, index, id, selected, away, palette }: { book: SpineBook; index: number; id: string; selected: boolean; away: boolean; palette: SpinePalette }) {
+/**
+ * Book `i`'s transform (and its 3D stand-in's) at `at(i)`, its neighbours at theirs: moved and
+ * raised, grown about its foot, with its variation: set back (along the flat row) and leaning
+ * into its gap as far as the room beside it allows, less of it near the middle (`position`;
+ * null: at rest, away from it).
+ */
+function poseOf(m: Measured, i: number, at: (j: number) => At, position: number | null): { flat: string; follow: string } {
+  const d = m.drawn[i] ?? NO_DRAWN;
+  const { offset, weight } = at(i);
+  const k = 1 + m.grow * weight;
+  const y = -m.raise * weight;
+  let lean = 0;
+  if (d.lean > 0) {
+    const keep = position === null ? 1 : leanKept(i - position);
+    if (keep > 0) {
+      const j = i + d.side;
+      let roomPx = Infinity;
+      let contact = m.heights[i] * k;
+      if (j >= 0 && j < m.widths.length) {
+        const o = at(j);
+        const kj = 1 + m.grow * o.weight;
+        const mine = m.centres[i] + offset + d.bx + (d.side * k * m.widths[i]) / 2;
+        const theirs = m.centres[j] + o.offset + (m.drawn[j]?.bx ?? 0) - (d.side * kj * m.widths[j]) / 2;
+        roomPx = (theirs - mine) * d.side - m.clear;
+        contact = Math.min(contact, m.heights[j] * kj);
+      }
+      lean = Math.min(d.lean * keep, leanAngle(roomPx, contact, 0, d.lean));
+    }
+  }
+  const x = offset + d.bx;
+  const corner = (d.side * k * (m.widths[i] ?? 0)) / 2;
+  const tilt = lean > 0.01 ? `translate(${corner.toFixed(2)}px, 0px) rotate(${(d.side * lean).toFixed(3)}deg) translate(${(-corner).toFixed(2)}px, 0px) ` : '';
+  const moved = x !== 0 || y !== 0 || weight > 0 || tilt !== '';
+  const flat = moved ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) ${tilt}scale(${k.toFixed(4)})` : '';
+  const kk = k.toFixed(4);
+  const follow = `translate3d(${offset.toFixed(2)}px, ${y.toFixed(2)}px, ${(-d.back).toFixed(2)}px) scale3d(${kk}, ${kk}, ${kk})`;
+  return { flat, follow };
+}
+
+/** Writes a book's transform (and its 3D stand-in's), only where it changed. */
+function draw(el: HTMLElement, pose: { flat: string; follow: string }) {
+  if (el.style.transform !== pose.flat) el.style.transform = pose.flat;
+  if (el.dataset.follow !== pose.follow) el.dataset.follow = pose.follow;
+}
+
+
+/** A plane's wood (the room's plank, its front edge, the wall): clipped at the shelf's near end, starting at its far end (SpineRow places both). */
+function RoomWood() {
+  return (
+    <span className="spine-room__clip">
+      <span className="spine-room__wood" />
+    </span>
+  );
+}
+
+const Spine = memo(function Spine({ book, index, id, selected, away, palette, vary }: { book: SpineBook; index: number; id: string; selected: boolean; away: boolean; palette: SpinePalette; vary: Vary }) {
   const style = {
     '--spine-w': book.set ? slipcaseWidthScale(book.set.books) : spineWidthScale(book.seed),
     '--spine-h': book.set ? 1 : spineHeightScale(book.key),
+    // A wider gap: the book drawn thinner in its box, to the other side (the box never changes).
+    ...(vary.slack > 0 && { '--spine-slack': vary.slack.toFixed(3), '--spine-slack-start': vary.side < 0 ? 1 : 0 }),
   } as CSSProperties;
   const classes = ['spine', book.set ? 'spine--set' : '', away ? 'spine--away' : ''].filter(Boolean).join(' ');
   return (

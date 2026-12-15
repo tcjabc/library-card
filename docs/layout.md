@@ -345,6 +345,30 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   row); a tap on the selected spine opens the focus view, which fades in. In every landscape size the words stand in a slim column left of
   the row, no cover (`--spine-info-width`: 14rem on tablets, 11.5rem on phones), "I read this!" (and Renewed /
   Returned) one tap away; the freed width is the row's. Upright, the words stand above the row.
+- **The cover window** (1.49.0): the selected book and `--spine-window` (2) neighbours each side come out as 3D
+  books, one-sided at the row's ends (the developer bar's **Neighbours** 0–3 overrides the token). Each neighbour
+  slides and tips less than the one before (`--spine-window-pull` 0.45 0.2 0.1, `--spine-window-tilt` 14° 7° 3.5°,
+  always about its own foot); they come out after the settle, nearest first, `--duration-spine-window-stagger`
+  (40 ms) apart, and a fling shows the flat rise only. The row keeps neighbouring books apart however they rise
+  (`spacedMoves`, at least a quarter of the row's gap), and a 3D book is never wider than its flat book, so no two
+  3D books meet (proved frame by frame on the tablet emulator, and in `coverWindow.test.ts`). Covers are fetched
+  nearest first, 4 past the window each side; only the selected book loads the sharper `-L` copy (6 images
+  decoded at rest). A tap on a neighbour's book selects it; the next tap opens it. On a slow device (the
+  Bookstack's frame budget) the window shrinks a step at a time, unless the bar has picked a number.
+- **Variation** (1.49.0, `spineVary.ts`, the developer bar's **Variation**): from each book's key, so the same on
+  every load. Most books stand a little back (1–5% of their depth, about a third flush; on the flat row shown as
+  a shift towards the near end, `backShift`), a few have a wider gap beside them (the book drawn thinner in its
+  box), and most of those lean 1–3° into it, never further than the room there and never near the selection.
+  Only inner elements move: the spines' boxes (the scroll snap targets) never change. None with reduced motion.
+- **The shelf ends** (1.49.0): the wall, plank and lip end `--spine-shelf-end-margin` (1.5rem) past the first and
+  last book (and past anywhere an end book can reach). The planes stay still and their wood moves with the row
+  inside a clip (`--spine-clip-x`, `--spine-wood-x`, written only when they change, so nothing is written away
+  from the ends). At the near end the plank's end face (`--spine-plank-end`) and the wall's edge
+  (`--spine-wall-thickness`, `--spine-wall-edge`) show; the far end recedes into the far fade. The end padding
+  beyond is page background.
+- **Open item (1.49.0): the Mine handle on phones.** At the last book on a phone on its side (844×390, 667×320) the
+  Mine handle covers the far corner of the plank's end; the front of the end stays visible. Parked, to judge on a
+  real phone; the handle and the plank are unchanged.
 - **No room** (`SPINE_ROOM_QUERY`, under 30rem wide, or under 18rem tall: a phone upright, 390×760, 360×740,
   320×640): the page shows Covers instead, with a note, and `data-spine-fallback="covers"` on `<main>`. Before
   1.42.0 it also needed 32rem of height, so phones on their side fell back too.

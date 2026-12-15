@@ -380,18 +380,20 @@ export function tipTransform(p: RowPose): string {
  * The row book's shadow on the plank (in its track, row px): a flat box under the book's
  * footprint as it stands at `pose` (its width and depth grown `k`, its spine `z` towards the
  * reader), turned to lie flat about its bottom edge at the foot line; the lift never moves it
- * (a lifted book's shadow stays on the plank). CSS spreads it past the footprint.
+ * (a lifted book's shadow stays on the plank). A book moved `dx` px along the row at rest (a
+ * neighbour pushed aside) and standing `back` px further back has its shadow there too. CSS
+ * spreads it past the footprint.
  */
-export function shadowPlace(b: BookBox, pose: RowPose): { left: number; top: number; width: number; height: number; transform: string } {
+export function shadowPlace(b: BookBox, pose: RowPose, dx = 0, back = 0): { left: number; top: number; width: number; height: number; transform: string } {
   const k = Math.max(0, pose.k);
   const width = b.width * k;
   const depth = b.depth * k;
   return {
-    left: n(b.left + b.width / 2 - width / 2),
+    left: n(b.left + dx + b.width / 2 - width / 2),
     top: n(b.top + b.height - depth),
     width: n(width),
     height: n(depth),
-    transform: `translate3d(0px, 0px, ${n(pose.z)}px) rotateX(90deg)`,
+    transform: `translate3d(0px, 0px, ${n(pose.z - back)}px) rotateX(90deg)`,
   };
 }
 

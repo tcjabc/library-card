@@ -19,10 +19,46 @@ const dark = theme.slice(theme.indexOf('@media (prefers-color-scheme: dark)'));
 
 describe('the angled shelf\'s room', () => {
   it('is in the row, aria-hidden, before the scroller (never inside it)', () => {
-    const room = row.indexOf('<span className="spine-row__room" aria-hidden="true">');
+    const room = row.indexOf('<span ref={room} className="spine-row__room" aria-hidden="true">');
     expect(room).toBeGreaterThan(0);
     expect(room).toBeLessThan(row.indexOf('className={`spine-row__scroller'));
-    for (const plane of ['wall', 'plank', 'edge']) expect(row).toContain(`<span className="spine-room__${plane}" />`);
+    for (const plane of ['wall', 'plank', 'edge']) expect(row).toMatch(new RegExp(`<span className="spine-room__${plane}">\\s*<RoomWood />\\s*</span>`));
+    for (const end of ['wall', 'plank']) expect(row).toContain(`<span className="spine-room__end spine-room__end--${end}" />`);
+  });
+
+  it('ends a little past the first and last book: the planes still, their wood moving with the row (transforms only)', () => {
+    // The wood fills each plane's own fill, inside a clip; both only translate, from SpineRow's vars.
+    expect(rule('.spine-room__clip')).toMatch(/overflow: hidden;\n {2}transform: translate3d\(var\(--spine-clip-x, 0px\), 0px, 0px\);/);
+    expect(css).toMatch(/\n\n\.spine-room__wood \{\n {2}background: var\(--spine-room-fill\);\n {2}transform: translate3d\(var\(--spine-wood-x, 0px\), 0px, 0px\);/);
+    expect(css).toMatch(/\.spine-room__clip,\n\.spine-room__wood \{[^}]*will-change: transform;/);
+    for (const plane of ['wall', 'plank', 'edge']) expect(css, plane).toMatch(new RegExp(`\\n\\.spine-room__${plane} \\{\\n {2}--spine-room-fill:`));
+    // The far fade stays still over the wood (the row's far end, not the shelf's).
+    expect(css).toMatch(/\.spine-room__wall::after,\n\.spine-room__plank::after,\n\.spine-room__edge::after \{[^}]*background: var\(--spine-room-far\);/);
+    // SpineRow moves them on every scroll and every glide frame, and when it measures.
+    expect(row.match(/placeEnds\(el\.scrollLeft\)/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(row).toContain("const ROOM_VARS = ['--spine-clip-x', '--spine-wood-x', '--spine-end-x'] as const;");
+    // Only when they change: away from the ends nothing is written (the end held still out of sight).
+    expect(row).toContain('if (roomVars.current[i] === values[i]) return;');
+    expect(row).toContain('Math.min(end, width + 1)');
+  });
+
+  it('shows the wood’s end face at the near end only, off the scroller and the books', () => {
+    expect(rule('.spine-room__end')).toMatch(/visibility: hidden;/);
+    expect(rule('.spine-room__end')).toMatch(/-webkit-backface-visibility: hidden;\n {2}backface-visibility: hidden;/);
+    expect(rule('.spine-row__room--end .spine-room__end')).toMatch(/visibility: visible;/);
+    // Facing along the row (out of the shelf): the plank's from the lip back to the wall, under the feet; the wall's behind the wall.
+    expect(rule('.spine-room__end--plank')).toMatch(/bottom: -1px;/);
+    expect(rule('.spine-room__end--plank')).toContain('transform: translate3d(var(--spine-end-x, 0px), 0px, var(--spine-room-lip)) rotateY(90deg);');
+    expect(rule('.spine-room__end--wall')).toContain('transform: translate3d(var(--spine-end-x, 0px), 0px, calc(-1 * var(--spine-room-depth) - 1px)) rotateY(90deg);');
+    // The shelf ends past the furthest any end book reaches (grown, pushed, set back), the margin further.
+    expect(row).toContain("readLength(box, '--spine-shelf-end-margin', 24)");
+    for (const token of ['--spine-shelf-end-margin', '--spine-wall-thickness']) expect(theme, token).toContain(`${token}: `);
+  });
+
+  it('never bounces at the ends where the browser can help it (iOS rubber-banding fought the settle)', () => {
+    expect(rule('.spine-row__scroller')).toContain('overscroll-behavior-x: none;');
+    expect(row).toContain('GLIDE_RETRIES');
+    expect(row).toContain('RESIDUE_PX');
   });
 
   it('stays under the page\'s bar (the wall reaches up behind it)', () => {
@@ -66,7 +102,7 @@ describe('the angled shelf\'s room', () => {
   });
 
   it('has its colours in both themes and its sizes as tokens', () => {
-    for (const token of ['--spine-wall', '--spine-wall-shade', '--spine-contact-shadow', '--spine-book-shadow']) {
+    for (const token of ['--spine-wall', '--spine-wall-shade', '--spine-contact-shadow', '--spine-book-shadow', '--spine-plank-end', '--spine-wall-edge']) {
       expect(theme.slice(0, theme.indexOf('@media (prefers-color-scheme: dark)')), token).toContain(`${token}: `);
       expect(dark, token).toContain(`${token}: `);
     }

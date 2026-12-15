@@ -26,12 +26,18 @@ export function BookLayer({ children }: { children: ReactNode }) {
  * and grows as that spine does (followSpines; never set by React).
  */
 export function BookTrack({ from, index, box, shadow, children }: { from: number; index: number; box: Rect; shadow?: ReactNode; children: ReactNode }) {
+  const track = useRef<HTMLDivElement>(null);
   const follow = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     followSpines(follow.current?.closest<HTMLElement>('.spine-row') ?? null);
   }, [index]);
+  // Measured again where the row now is (a book on its way back turned round): its box is there, so
+  // the track starts from nothing (the row moves it on from here).
+  useLayoutEffect(() => {
+    if (track.current) track.current.style.transform = '';
+  }, [from]);
   return (
-    <div className="book3d-track" data-scroll-from={from.toFixed(1)}>
+    <div ref={track} className="book3d-track" data-scroll-from={from.toFixed(1)}>
       {shadow}
       <div ref={follow} className="book3d-follow" data-index={index} style={{ left: box.left, top: box.top, width: box.width, height: box.height }}>
         {children}
@@ -105,6 +111,10 @@ interface BookProps {
   arriving?: boolean;
   /** The book out of the row: a tap on it opens it (SpineShelf hit-tests the row's taps; the book never takes a touch itself). */
   tappable?: boolean;
+  /** Its faces fade in this long after it sets off (ms: a window's book waiting its turn). */
+  delay?: number;
+  /** Its cover's sharper copy fades in over it (the selected book's). */
+  sharp?: boolean;
   /** The outer or inner element's transform transition has ended. */
   onOuterEnd?: () => void;
   onInnerEnd?: () => void;
@@ -121,7 +131,7 @@ const own = (event: TransitionEvent<HTMLElement>) => event.target === event.curr
  * on top and at the back, the back cover in the spine's colour. Two elements: the outer one
  * moves it, the inner one tips (or turns) it, each with its own timing.
  */
-export function Book3D({ book, palette, box, place, outer, inner, hidden = false, fading = false, arriving = false, tappable = false, onOuterEnd, onInnerEnd, onAspect }: BookProps) {
+export function Book3D({ book, palette, box, place, outer, inner, hidden = false, fading = false, arriving = false, tappable = false, delay = 0, sharp = true, onOuterEnd, onInnerEnd, onAspect }: BookProps) {
   const fill = useMemo(() => spineFillOf(book, palette), [book, palette]);
   const style = {
     left: place.left,
@@ -134,6 +144,7 @@ export function Book3D({ book, palette, box, place, outer, inner, hidden = false
     visibility: hidden ? 'hidden' : undefined,
     '--book3d-depth': `${box.depth.toFixed(1)}px`,
     '--book3d-fill': fill,
+    '--book3d-delay': `${Math.round(delay)}ms`,
   } as CSSProperties;
   const classes = ['book3d', tappable ? 'book3d--tappable' : '', fading ? 'book3d--fading' : '', arriving ? 'book3d--arriving' : ''].filter(Boolean).join(' ');
   return (
@@ -151,7 +162,7 @@ export function Book3D({ book, palette, box, place, outer, inner, hidden = false
             seed={book.seed}
             room={{ width: box.depth, height: box.height }}
             eager
-            largeUrl={largerCoverUrl(book.coverUrl)}
+            largeUrl={sharp ? largerCoverUrl(book.coverUrl) : null}
             onAspect={onAspect}
           />
         </span>

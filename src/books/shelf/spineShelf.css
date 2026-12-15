@@ -228,8 +228,18 @@
   white-space: nowrap;
 }
 
+/* The count in a compact chip. */
 .spine-tiers__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75em;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 /* A choice whose options don't name it (Far fade: On / Off): its name beside it. */
@@ -334,7 +344,9 @@
   padding: var(--spine-raise) 0 var(--shelf-board-height);
   overflow-x: auto;
   overflow-y: hidden;
-  overscroll-behavior-x: contain;
+  /* No bounce at the ends where the browser allows it (iOS 16+: contain still let the row itself
+     rubber-band, fighting its settle there); SpineRow copes with one where it can't (Safari 15.4). */
+  overscroll-behavior-x: none;
   scrollbar-width: none;
 }
 
@@ -386,13 +398,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A book with a wider gap beside it (the variation's, SpineRow: --spine-slack, a share of
+   --spine-vary-gap) is drawn that much thinner in its box, to the other side (--spine-slack-start:
+   the gap on its left). The box never changes. */
 .spine__book {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  width: 100%;
+  width: calc(100% - var(--spine-vary-gap) * var(--spine-slack, 0));
+  margin-left: calc(var(--spine-vary-gap) * var(--spine-slack, 0) * var(--spine-slack-start, 0));
   height: 100%;
   padding: var(--space-2) 0;
   border-radius: var(--spine-radius) var(--spine-radius) 0 0;
@@ -556,7 +572,11 @@
 }
 
 /* Each plane fades into the page towards the far end, as the spines do: drawn over with the page's
-   own colour (the page behind is plain), not masked: a mask on these big planes cost frames. */
+   own colour (the page behind is plain), not masked: a mask on these big planes cost frames. The
+   planes stay still, the row's width; their wood (--spine-room-fill: the same all along) moves
+   with the row inside them, ending at the shelf's ends: SpineRow sets --spine-clip-x (a clip, its
+   right edge at the near end or the row's) and --spine-wood-x (the wood in it, from the far end or
+   the row's left edge) a frame at a time. Transforms only: no layout, no paint. */
 .spine-room__wall,
 .spine-room__plank,
 .spine-room__edge {
@@ -566,14 +586,43 @@
   right: 0;
 }
 
+.spine-room__wall::after,
+.spine-room__plank::after,
+.spine-room__edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--spine-room-far);
+}
+
+.spine-room__clip,
+.spine-room__wood {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.spine-room__clip {
+  overflow: hidden;
+  transform: translate3d(var(--spine-clip-x, 0px), 0px, 0px);
+}
+
+.spine-room__wood {
+  background: var(--spine-room-fill);
+  transform: translate3d(var(--spine-wood-x, 0px), 0px, 0px);
+}
+
 /* Plain, darker towards the plank, fading out upwards: nothing that reads as another shelf above. */
 .spine-room__wall {
+  --spine-room-fill: linear-gradient(to top, var(--spine-wall-shade), transparent 35%), linear-gradient(transparent, var(--spine-wall) 45%);
   top: calc(-100% * var(--spine-wall-above));
   bottom: calc(var(--shelf-board-height) - 1px);
-  background:
-    var(--spine-room-far),
-    linear-gradient(to top, var(--spine-wall-shade), transparent 35%),
-    linear-gradient(transparent, var(--spine-wall) 45%);
   transform: translateZ(calc(-1 * var(--spine-room-depth) - 1px));
 }
 
@@ -581,10 +630,7 @@
    flat, going away from the reader. The plank's darker tone at the lip (against the page), its
    lighter one at the feet, darker again towards the wall; the contact shadow along the feet. */
 .spine-room__plank {
-  bottom: calc(var(--shelf-board-height) - 1px);
-  height: calc(var(--spine-room-lip) + var(--spine-room-depth));
-  background:
-    var(--spine-room-far),
+  --spine-room-fill:
     linear-gradient(
       to top,
       transparent calc(var(--spine-room-lip) - var(--spine-contact-spread)),
@@ -592,6 +638,8 @@
       transparent calc(var(--spine-room-lip) + 3 * var(--spine-contact-spread))
     ),
     linear-gradient(to top, var(--shelf-board-bottom), var(--shelf-board-top) var(--spine-room-lip), var(--shelf-board-bottom));
+  bottom: calc(var(--shelf-board-height) - 1px);
+  height: calc(var(--spine-room-lip) + var(--spine-room-depth));
   transform-origin: 50% 100%;
   transform: translateZ(var(--spine-room-lip)) rotateX(90deg);
 }
@@ -611,12 +659,50 @@
 
 /* The flat row's plank face, at the lip (no drop shadow: the room has its own wall). */
 .spine-room__edge {
+  --spine-room-fill: linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom));
   bottom: -1px;
   height: var(--shelf-board-height);
-  border-radius: var(--shelf-board-radius);
-  background: var(--spine-room-far), linear-gradient(var(--shelf-board-top), var(--shelf-board-bottom));
-  box-shadow: inset 0 var(--border-thin) 0 var(--shelf-board-highlight);
   transform: translateZ(var(--spine-room-lip));
+}
+
+.spine-room__edge .spine-room__wood {
+  border-radius: var(--shelf-board-radius);
+  box-shadow: inset 0 var(--border-thin) 0 var(--shelf-board-highlight);
+}
+
+/* The shelf's near end (the right: the angle brings it nearer), moving with the row (SpineRow sets
+   --spine-end-x) and shown once it is within the row: the plank's end face, its thickness from the
+   lip back to the wall, and the wall's edge, --spine-wall-thickness deep behind it. Each is turned
+   to face along the row, out of the shelf, so it shows only from the near side (the far end's
+   would face away). Neither meets the scroller or a book: the plank's is under the feet, the
+   wall's behind the wall, and the shelf ends past the furthest any end book reaches. */
+.spine-room__end {
+  position: absolute;
+  left: 0;
+  visibility: hidden;
+  transform-origin: 0 50%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.spine-row__room--end .spine-room__end {
+  visibility: visible;
+}
+
+.spine-room__end--plank {
+  bottom: -1px;
+  width: calc(var(--spine-room-lip) + var(--spine-room-depth) + 1px);
+  height: var(--shelf-board-height);
+  background: linear-gradient(var(--spine-plank-end), var(--shelf-board-bottom));
+  transform: translate3d(var(--spine-end-x, 0px), 0px, var(--spine-room-lip)) rotateY(90deg);
+}
+
+.spine-room__end--wall {
+  top: calc(-100% * var(--spine-wall-above));
+  bottom: calc(var(--shelf-board-height) - 1px);
+  width: var(--spine-wall-thickness);
+  background: linear-gradient(transparent, var(--spine-wall-edge) 45%);
+  transform: translate3d(var(--spine-end-x, 0px), 0px, calc(-1 * var(--spine-room-depth) - 1px)) rotateY(90deg);
 }
 
 /* The page edges along the top of each flat spine (seen from a little above), between the covers'
@@ -739,12 +825,13 @@
   left: 0;
 }
 
+/* A window's book waiting its turn (--book3d-delay) shows its faces as it sets off. */
 .book3d__face {
   position: absolute;
   display: block;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  transition: opacity var(--duration-crossfade) linear;
+  transition: opacity var(--duration-crossfade) linear var(--book3d-delay, 0ms);
 }
 
 /* Standing in for the flat spine (the frame before it sets off): only its spine, as the flat one. On
@@ -1105,6 +1192,13 @@
 
   .spine-page .spine-tiers__tab--library {
     top: calc(var(--tap-target-grownup) + var(--space-2));
+  }
+
+  /* The name and its count chip on one line: as wide as they are, no taller than a target. */
+  .spine-page .spine-tiers__tab {
+    flex-direction: row;
+    width: auto;
+    padding-block: var(--space-1);
   }
 }
 

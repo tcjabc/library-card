@@ -31,6 +31,15 @@ export const GLIDE_DONE_PX = 0.5;
 export const GAP_FADE = 5;
 /** The covers of this many books each side of the selected one are fetched ahead, nearest first. */
 export const PRELOAD_NEIGHBOURS = 6;
+/** The cover window (SpineShelf: the 3D books round the selected one) has at most this many each side. */
+export const WINDOW_REACH = 3;
+/** The covers fetched ahead reach this many books past the window each side. */
+export const PRELOAD_PAST_WINDOW = 4;
+/**
+ * Spacing the row's neighbours apart may push them on past the gap's own fade (a grown slipcase
+ * beside thin books); it is worked out over at most this many spines each side of the middle.
+ */
+export const SPACE_REACH = 40;
 /**
  * While the raise follows the row, the books this many each side of the middle are layers ahead of
  * it (will-change: transform), so moving the raise only moves layers (SpineRow.tsx).
@@ -140,6 +149,25 @@ export function gapPush(gap: number, rowGap: number, grow: number, middleWidth: 
   return Math.max(0, gap - rowGap + reach);
 }
 
+/**
+ * The gap's push with the middle at `position` (spines along the row): gapPush for the spine either
+ * side of the middle (its own width and its neighbours'), blended by how far the middle is between
+ * them, so the push never jumps as the middle passes from a thin book to a thick one (a set).
+ */
+export function pushAt(position: number, widths: readonly number[], gap: number, rowGap: number, grow: number, neighbourWeight: number): number {
+  const n = widths.length;
+  if (n === 0 || !Number.isFinite(position)) return 0;
+  const p = Math.min(n - 1, Math.max(0, position));
+  const a = Math.floor(p);
+  const b = Math.min(n - 1, a + 1);
+  const at = (m: number) => {
+    const near = ((widths[m - 1] ?? widths[m + 1] ?? 0) + (widths[m + 1] ?? widths[m - 1] ?? 0)) / 2;
+    return gapPush(gap, rowGap, grow, widths[m], near, neighbourWeight);
+  };
+  const u = smoothstep(p - a, 0, 1);
+  return u === 0 ? at(a) : at(a) * (1 - u) + at(b) * u;
+}
+
 export interface Move extends Lift {
   /** The share of the gap's push, signed (gapShare). */
   share: number;
@@ -161,6 +189,106 @@ export function moves(position: number, count: number, falloff: boolean, range =
     if (weight > 0 || share !== 0) out.push({ index, weight, share });
   }
   return out;
+}
+
+/** A spine that moves with the middle, spaced from its neighbours (spacedMoves). */
+export interface Spaced {
+  index: number;
+  /** 0–1: the share of the raise and the growth. */
+  weight: number;
+  /** How far it moves along the row (px), away from the middle: negative to the left. */
+  offset: number;
+}
+
+/**
+ * Every spine that moves with the middle at `position`, spaced so that no two neighbours ever
+ * overlap, grown or not: the falloff's growth and the gap's push as moves() gives them, then
+ * each spine moved on, outwards from the middle, as far as it needs to stand `clear` px off the
+ * one before it (each book's box from `lefts` and `widths`, grown by its weight about its
+ * centre, as the row grows them). A push that runs on past the gap's fade narrows by the row's
+ * own gap less `clear` at each spine, so it ends.
+ *
+ * Worked out twice, holding still the spine either side of the middle, and blended by how far
+ * the middle is between them: every gap is the same blend of two gaps of at least `clear`, so it
+ * is at least `clear` too, and nothing jumps as the middle passes from one spine to the next.
+ */
+export function spacedMoves(
+  position: number,
+  count: number,
+  falloff: boolean,
+  push: number,
+  grow: number,
+  lefts: readonly number[],
+  widths: readonly number[],
+  clear: number,
+  reach = SPACE_REACH,
+): Spaced[] {
+  const n = Math.min(count, lefts.length, widths.length);
+  if (n <= 0 || !Number.isFinite(position)) return [];
+  const p = Math.min(n - 1, Math.max(0, position));
+  const base = moves(p, n, falloff);
+  const weight = new Map<number, number>();
+  const pushed = new Map<number, number>();
+  for (const m of base) {
+    weight.set(m.index, m.weight);
+    if (m.share !== 0) pushed.set(m.index, push * m.share);
+  }
+  const a = Math.floor(p);
+  const b = Math.min(n - 1, a + 1);
+  const lo = Math.max(0, a - reach);
+  const hi = Math.min(n - 1, b + reach);
+  const wt = (i: number) => weight.get(i) ?? 0;
+  const half = (i: number) => (widths[i] * (1 + grow * wt(i))) / 2;
+  const centre = (i: number) => lefts[i] + widths[i] / 2;
+  const lastMoved = base.length > 0 ? base[base.length - 1].index : a;
+  const firstMoved = base.length > 0 ? base[0].index : a;
+
+  /** The offsets with spine `anchor` held where moves() puts it. */
+  const solve = (anchor: number): Map<number, number> => {
+    const off = new Map(pushed);
+    const at = (i: number) => off.get(i) ?? 0;
+    for (let i = anchor + 1; i <= hi; i++) {
+      const need = centre(i - 1) + at(i - 1) + half(i - 1) + clear - (centre(i) - half(i));
+      if (need > at(i)) off.set(i, need);
+      else if (i > lastMoved) break;
+    }
+    for (let i = anchor - 1; i >= lo; i--) {
+      const need = centre(i + 1) + at(i + 1) - half(i + 1) - clear - (centre(i) + half(i));
+      if (need < at(i)) off.set(i, need);
+      else if (i < firstMoved) break;
+    }
+    return off;
+  };
+
+  const u = smoothstep(p - a, 0, 1);
+  const first = solve(a);
+  const second = b === a || u === 0 ? first : solve(b);
+  const indexes = new Set<number>([...weight.keys(), ...first.keys(), ...second.keys()]);
+  const out: Spaced[] = [];
+  for (const index of indexes) {
+    const offset = (first.get(index) ?? 0) * (1 - u) + (second.get(index) ?? 0) * u;
+    const w = wt(index);
+    if (offset !== 0 || w > 0) out.push({ index, weight: w, offset });
+  }
+  return out.sort((x, y) => x.index - y.index);
+}
+
+/**
+ * The cover window round book `selected`: it and up to `size` books each side, nearest first
+ * (right before left, as neighboursNearestFirst), one-sided at the row's ends.
+ */
+export function windowOrder(selected: number, size: number, count: number): number[] {
+  if (selected < 0 || selected >= count) return [];
+  return [selected, ...neighboursNearestFirst(selected, count, Math.max(0, Math.min(WINDOW_REACH, Math.round(size))))];
+}
+
+/**
+ * How much of its lean a book keeps `distance` spines from the row's middle: none where the cover
+ * window can reach (its books stand straight to come out), all of it two spines further out,
+ * eased between, so a lean never jumps as the row moves.
+ */
+export function leanKept(distance: number): number {
+  return smoothstep(Math.abs(distance), WINDOW_REACH + 0.5, WINDOW_REACH + 2.5);
 }
 
 /**
