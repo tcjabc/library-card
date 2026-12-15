@@ -69,6 +69,7 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
   const titleId = useId();
   const authorId = useId();
   const photoId = useId();
+  const formId = useId();
 
   // Revoke the preview URL when it is replaced or the sheet closes.
   useEffect(() => () => {
@@ -158,77 +159,87 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
   const photoLabel = catalogueCover ? t.takeInstead : previewUrl || photoMissing ? t.changePhoto : t.addPhoto;
 
   return (
-    <Sheet title={heading} onClose={onClose}>
-      <form className="stack book-sheet" onSubmit={onSubmit} noValidate>
-        {mode.kind === 'new' && <p className="muted">{noIsbn ? t.introNoBarcode : t.introNew}</p>}
-        {mode.kind === 'add-cover' && <p className="muted">{t.introAddCover}</p>}
-        {!noIsbn && <p className="muted small">{fmt(t.isbn, { isbn })}</p>}
-        {mode.kind !== 'fix' && !noIsbn && <LibraryLookups store={store} isbn={isbn} />}
-
-        <div className="book-sheet__photo">
-          <div className="book-sheet__preview">
-            <BookCover title={title.trim() || t.untitled} coverUrl={previewUrl} />
-          </div>
-          <div className="stack">
-            <label htmlFor={photoId} className={`btn ${mode.kind === 'add-cover' && !photo ? 'btn--accent' : ''}`}>
-              📷 {photoLabel}
-            </label>
-            <input
-              id={photoId}
-              className="visually-hidden"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={onPhoto}
-              disabled={busy}
-            />
-            {(canEdit || photoMissing) && (
-              <button type="button" className="btn" disabled={busy || !canEdit} onClick={() => void editPhoto()}>
-                <span aria-hidden="true">✂️</span> {t.editPhoto}
-              </button>
-            )}
-            <p className="muted small">{photoMissing && !photo ? t.photoArriving : catalogueCover ? t.catalogueCover : t.photoHint}</p>
-          </div>
-        </div>
-
-        <label htmlFor={titleId} className="field-label">
-          {t.titleLabel}
-        </label>
-        <input
-          id={titleId}
-          className="input"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          autoComplete="off"
-          required
-          aria-invalid={error === t.titleRequired || undefined}
-        />
-
-        <label htmlFor={authorId} className="field-label">
-          {t.authorLabel}
-        </label>
-        <input
-          id={authorId}
-          className="input"
-          value={authors}
-          onChange={(e) => setAuthors(e.target.value)}
-          autoComplete="off"
-          placeholder={t.authorPlaceholder}
-        />
-
-        {error && (
-          <p className="alert alert--danger" role="alert">
-            {error}
-          </p>
-        )}
-
+    <Sheet
+      title={heading}
+      onClose={onClose}
+      columns
+      footer={
         <div className="row">
-          <button type="submit" className="btn btn--primary" disabled={busy}>
+          <button type="submit" form={formId} className="btn btn--primary" disabled={busy}>
             {busy ? strings.common.saving : (saveLabel ?? t.save)}
           </button>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             {strings.common.cancel}
           </button>
+        </div>
+      }
+    >
+      {/* Landscape: what the book is and its cover on the left, its title and author on the right. */}
+      <form id={formId} className="stack book-sheet sheet__columns" onSubmit={onSubmit} noValidate>
+        <div className="sheet__aside">
+          {mode.kind === 'new' && <p className="muted">{noIsbn ? t.introNoBarcode : t.introNew}</p>}
+          {mode.kind === 'add-cover' && <p className="muted">{t.introAddCover}</p>}
+          {!noIsbn && <p className="muted small">{fmt(t.isbn, { isbn })}</p>}
+          {mode.kind !== 'fix' && !noIsbn && <LibraryLookups store={store} isbn={isbn} />}
+
+          <div className="book-sheet__photo">
+            <div className="book-sheet__preview">
+              <BookCover title={title.trim() || t.untitled} coverUrl={previewUrl} />
+            </div>
+            <div className="stack">
+              <label htmlFor={photoId} className={`btn ${mode.kind === 'add-cover' && !photo ? 'btn--accent' : ''}`}>
+                📷 {photoLabel}
+              </label>
+              <input
+                id={photoId}
+                className="visually-hidden"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={onPhoto}
+                disabled={busy}
+              />
+              {(canEdit || photoMissing) && (
+                <button type="button" className="btn" disabled={busy || !canEdit} onClick={() => void editPhoto()}>
+                  <span aria-hidden="true">✂️</span> {t.editPhoto}
+                </button>
+              )}
+              <p className="muted small">{photoMissing && !photo ? t.photoArriving : catalogueCover ? t.catalogueCover : t.photoHint}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="sheet__main">
+          <label htmlFor={titleId} className="field-label">
+            {t.titleLabel}
+          </label>
+          <input
+            id={titleId}
+            className="input"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            autoComplete="off"
+            required
+            aria-invalid={error === t.titleRequired || undefined}
+          />
+
+          <label htmlFor={authorId} className="field-label">
+            {t.authorLabel}
+          </label>
+          <input
+            id={authorId}
+            className="input"
+            value={authors}
+            onChange={(e) => setAuthors(e.target.value)}
+            autoComplete="off"
+            placeholder={t.authorPlaceholder}
+          />
+
+          {error && (
+            <p className="alert alert--danger" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </form>
       {cropping && (

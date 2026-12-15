@@ -6,13 +6,25 @@ interface SheetProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /**
+   * The sheet's main actions (Save, Cancel…), pinned under the body so they never scroll out of
+   * view. A form's submit button here names its form (`form={id}`): Enter in a field still submits.
+   */
+  footer?: ReactNode;
+  /**
+   * Two columns in the landscape band: the content's `.sheet__aside` (cover, title, chips) beside
+   * its `.sheet__main` (the form), in a wider sheet. One column, as if neither wrapper were there,
+   * everywhere else.
+   */
+  columns?: boolean;
 }
 
 /**
  * Modal bottom sheet (centred dialog on wide screens). Mount it to open it,
  * unmount to close. Uses <dialog> for focus trapping and Escape handling.
+ * The header (title and ✕) and the footer stay put; only the body scrolls (base.css).
  */
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, onClose, children, footer, columns }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const onCloseRef = useRef(onClose);
@@ -41,22 +53,21 @@ export function Sheet({ title, onClose, children }: SheetProps) {
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={columns ? 'sheet sheet--columns' : 'sheet'}
       aria-labelledby={titleId}
       onClick={(event) => {
         // A click on the backdrop lands on the <dialog> element itself.
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="sheet__body">
-        <header className="sheet__header">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className="btn btn--round btn--quiet" aria-label={strings.common.close} onClick={onClose}>
-            ✕
-          </button>
-        </header>
-        {children}
-      </div>
+      <header className="sheet__header">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="btn btn--round btn--quiet" aria-label={strings.common.close} onClick={onClose}>
+          ✕
+        </button>
+      </header>
+      <div className="sheet__body">{children}</div>
+      {footer && <div className="sheet__footer">{footer}</div>}
     </dialog>
   );
 }

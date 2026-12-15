@@ -51,6 +51,7 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
   const [numbered, setNumbered] = useState(true);
   const [confirmMove, setConfirmMove] = useState(false);
   const ids = { title: useId(), isbn: useId(), expected: useId(), photo: useId(), numbered: useId(), pick: useId() };
+  const formId = useId();
   // Only a new set picks books.
   const pickQuery = useCallback((s: DataStore) => loadPickCandidates(s, household.id), [household.id]);
   const { data: candidates } = useDataQuery(collection ? null : pickQuery, ['home_items', 'loans', 'books', 'covers', 'collections']);
@@ -128,8 +129,22 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
   };
 
   return (
-    <Sheet title={collection ? fmt(t.editTitle, { title: collection.title }) : t.newTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
+    <Sheet
+      title={collection ? fmt(t.editTitle, { title: collection.title }) : t.newTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="submit" form={formId} className="btn btn--primary" disabled={busy}>
+            {busy ? strings.common.saving : collection ? t.save : t.create}
+          </button>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            {strings.common.cancel}
+          </button>
+          {!collection && summary.count > 0 && <span className="small muted">{fmt(t.pickSelected, { count: summary.count })}</span>}
+        </div>
+      }
+    >
+      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
         <label htmlFor={ids.title} className="field-label">
           {t.titleLabel}
         </label>
@@ -228,15 +243,6 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
           </section>
         )}
 
-        <div className="row sheet__footer">
-          <button type="submit" className="btn btn--primary" disabled={busy}>
-            {busy ? strings.common.saving : collection ? t.save : t.create}
-          </button>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>
-            {strings.common.cancel}
-          </button>
-          {!collection && summary.count > 0 && <span className="small muted">{fmt(t.pickSelected, { count: summary.count })}</span>}
-        </div>
       </form>
       {confirmMove && (
         <ConfirmSheet

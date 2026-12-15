@@ -53,6 +53,7 @@ export function LoanEditor({ store, loan, readers, libraries, onClose }: LoanEdi
     returned: useId(),
     problem: useId(),
   };
+  const formId = useId();
 
   useEffect(() => {
     let cancelled = false;
@@ -126,156 +127,167 @@ export function LoanEditor({ store, loan, readers, libraries, onClose }: LoanEdi
   };
 
   return (
-    <Sheet title={t.editTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
-        <div className="stack">
-          <p className="field-label">{t.book}</p>
-          <div className="book-summary">
-            <div className="book-summary__cover">
-              <BookCover title={book?.title ?? isbn} coverUrl={book?.cover_url ?? null} />
-            </div>
-            <p className="book-summary__title">{book?.title ?? isbn}</p>
-          </div>
-          {changingBook ? (
-            <ChangeBook
-              store={store}
-              householdId={loan.household_id}
-              current={isbn}
-              onPick={(picked) => {
-                setIsbn(picked.isbn);
-                setBook(picked);
-                setChangingBook(false);
-              }}
-              onCancel={() => setChangingBook(false)}
-            />
-          ) : (
-            <div className="row">
-              <button type="button" className="btn" onClick={() => setChangingBook(true)}>
-                {t.changeBook}
-              </button>
-              {isbn !== loan.isbn && <p className="small muted">{t.readsKept}</p>}
-            </div>
-          )}
-        </div>
-
-        <label htmlFor={ids.reader} className="field-label">
-          {t.reader}
-        </label>
-        <select id={ids.reader} className="input" value={readerId} onChange={(e) => setReaderId(e.target.value)}>
-          {readers.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.avatar} {r.display_name}
-            </option>
-          ))}
-        </select>
-
-        <label htmlFor={ids.library} className="field-label">
-          {t.library}
-        </label>
-        <select id={ids.library} className="input" value={libraryId} onChange={(e) => setLibraryId(e.target.value)}>
-          <option value="">{t.noLibrary}</option>
-          {libraries.map((lib) => (
-            <option key={lib.id} value={lib.id}>
-              {lib.name}
-            </option>
-          ))}
-        </select>
-        {leftoverName && <p className="small muted">{fmt(t.libraryNameKept, { name: leftoverName })}</p>}
-
-        <DateField id={ids.borrowed} label={t.borrowedDate} value={borrowed} max={today} onChange={setBorrowed} problem={problemText('borrowed')} />
-        <DateField id={ids.due} label={t.dueDate} hint={t.dueEmpty} value={due} onChange={setDue} problem={problemText('due')} />
-
-        <div className="stack">
-          <label htmlFor={ids.sticker} className="field-label">
-            {t.stickerLabel}
-          </label>
-          <div className="row">
-            <input
-              id={ids.sticker}
-              className="input"
-              value={sticker}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setSticker(e.target.value)}
-              aria-describedby={duplicateOf ? ids.problem : undefined}
-            />
-            <button type="button" className="btn" aria-expanded={scanningSticker} onClick={() => setScanningSticker((v) => !v)}>
-              🏷️ {scanningSticker ? t.stickerStop : t.stickerScan}
-            </button>
-            {sticker && (
-              <button type="button" className="btn btn--quiet" onClick={() => setSticker('')}>
-                {t.stickerClear}
-              </button>
-            )}
-          </div>
-          {scanningSticker && (
-            <BookScanner
-              mode="sticker"
-              onSticker={(value) => {
-                setSticker(value);
-                setScanningSticker(false);
-              }}
-            />
-          )}
-          {duplicateOf && (
-            <p id={ids.problem} className="alert" role="status">
-              {fmt(t.stickerDuplicate, { title: duplicateOf })}
-            </p>
-          )}
-        </div>
-
-        <div className="stack">
-          <p className="field-label" id={`${ids.problem}-renew`}>
-            {t.renewCount}
-          </p>
-          <div className="stepper" role="group" aria-labelledby={`${ids.problem}-renew`}>
-            <button type="button" className="btn btn--round" aria-label={t.renewLess} disabled={renewals === 0} onClick={() => setRenewals((n) => Math.max(0, n - 1))}>
-              −
-            </button>
-            <output className="stepper__value" aria-live="polite">
-              {renewals}
-            </output>
-            <button type="button" className="btn btn--round" aria-label={t.renewMore} onClick={() => setRenewals((n) => n + 1)}>
-              +
-            </button>
-          </div>
-        </div>
-
-        <div className="stack">
-          <label className="grownups__check">
-            <input
-              type="checkbox"
-              checked={returned}
-              onChange={(e) => {
-                setReturned(e.target.checked);
-                if (e.target.checked && !loan.returned_at) setReturnedOn(today);
-              }}
-            />
-            {t.returnedToggle}
-          </label>
-          {returned && (
-            <DateField id={ids.returned} label={t.returnedDate} value={returnedOn} max={today} onChange={setReturnedOn} problem={problemText('returned')} />
-          )}
-          {!returned && loan.returned_at && <p className="small muted">{t.unreturnHint}</p>}
-        </div>
-
-        {problems.invalid && (
-          <p className="alert alert--danger" role="alert">
-            {t.dueInvalid}
-          </p>
-        )}
-        {error && (
-          <p className="alert alert--danger" role="alert">
-            {error}
-          </p>
-        )}
+    <Sheet
+      title={t.editTitle}
+      onClose={onClose}
+      columns
+      footer={
         <div className="row">
-          <button type="submit" className="btn btn--primary" disabled={saving}>
+          <button type="submit" form={formId} className="btn btn--primary" disabled={saving}>
             {saving ? strings.common.saving : strings.bookSheet.save}
           </button>
           <button type="button" className="btn" onClick={onClose} disabled={saving}>
             {strings.common.cancel}
           </button>
+        </div>
+      }
+    >
+      <form id={formId} className="stack sheet__columns" onSubmit={(e) => void save(e)} noValidate>
+        {/* Landscape: the book on the left, the loan's details beside it. */}
+        <div className="sheet__aside">
+          <div className="stack">
+            <p className="field-label">{t.book}</p>
+            <div className="book-summary">
+              <div className="book-summary__cover">
+                <BookCover title={book?.title ?? isbn} coverUrl={book?.cover_url ?? null} />
+              </div>
+              <p className="book-summary__title">{book?.title ?? isbn}</p>
+            </div>
+            {changingBook ? (
+              <ChangeBook
+                store={store}
+                householdId={loan.household_id}
+                current={isbn}
+                onPick={(picked) => {
+                  setIsbn(picked.isbn);
+                  setBook(picked);
+                  setChangingBook(false);
+                }}
+                onCancel={() => setChangingBook(false)}
+              />
+            ) : (
+              <div className="row">
+                <button type="button" className="btn" onClick={() => setChangingBook(true)}>
+                  {t.changeBook}
+                </button>
+                {isbn !== loan.isbn && <p className="small muted">{t.readsKept}</p>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="sheet__main">
+          <label htmlFor={ids.reader} className="field-label">
+            {t.reader}
+          </label>
+          <select id={ids.reader} className="input" value={readerId} onChange={(e) => setReaderId(e.target.value)}>
+            {readers.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.avatar} {r.display_name}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor={ids.library} className="field-label">
+            {t.library}
+          </label>
+          <select id={ids.library} className="input" value={libraryId} onChange={(e) => setLibraryId(e.target.value)}>
+            <option value="">{t.noLibrary}</option>
+            {libraries.map((lib) => (
+              <option key={lib.id} value={lib.id}>
+                {lib.name}
+              </option>
+            ))}
+          </select>
+          {leftoverName && <p className="small muted">{fmt(t.libraryNameKept, { name: leftoverName })}</p>}
+
+          <DateField id={ids.borrowed} label={t.borrowedDate} value={borrowed} max={today} onChange={setBorrowed} problem={problemText('borrowed')} />
+          <DateField id={ids.due} label={t.dueDate} hint={t.dueEmpty} value={due} onChange={setDue} problem={problemText('due')} />
+
+          <div className="stack">
+            <label htmlFor={ids.sticker} className="field-label">
+              {t.stickerLabel}
+            </label>
+            <div className="row">
+              <input
+                id={ids.sticker}
+                className="input"
+                value={sticker}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => setSticker(e.target.value)}
+                aria-describedby={duplicateOf ? ids.problem : undefined}
+              />
+              <button type="button" className="btn" aria-expanded={scanningSticker} onClick={() => setScanningSticker((v) => !v)}>
+                🏷️ {scanningSticker ? t.stickerStop : t.stickerScan}
+              </button>
+              {sticker && (
+                <button type="button" className="btn btn--quiet" onClick={() => setSticker('')}>
+                  {t.stickerClear}
+                </button>
+              )}
+            </div>
+            {scanningSticker && (
+              <BookScanner
+                mode="sticker"
+                onSticker={(value) => {
+                  setSticker(value);
+                  setScanningSticker(false);
+                }}
+              />
+            )}
+            {duplicateOf && (
+              <p id={ids.problem} className="alert" role="status">
+                {fmt(t.stickerDuplicate, { title: duplicateOf })}
+              </p>
+            )}
+          </div>
+
+          <div className="stack">
+            <p className="field-label" id={`${ids.problem}-renew`}>
+              {t.renewCount}
+            </p>
+            <div className="stepper" role="group" aria-labelledby={`${ids.problem}-renew`}>
+              <button type="button" className="btn btn--round" aria-label={t.renewLess} disabled={renewals === 0} onClick={() => setRenewals((n) => Math.max(0, n - 1))}>
+                −
+              </button>
+              <output className="stepper__value" aria-live="polite">
+                {renewals}
+              </output>
+              <button type="button" className="btn btn--round" aria-label={t.renewMore} onClick={() => setRenewals((n) => n + 1)}>
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="stack">
+            <label className="grownups__check">
+              <input
+                type="checkbox"
+                checked={returned}
+                onChange={(e) => {
+                  setReturned(e.target.checked);
+                  if (e.target.checked && !loan.returned_at) setReturnedOn(today);
+                }}
+              />
+              {t.returnedToggle}
+            </label>
+            {returned && (
+              <DateField id={ids.returned} label={t.returnedDate} value={returnedOn} max={today} onChange={setReturnedOn} problem={problemText('returned')} />
+            )}
+            {!returned && loan.returned_at && <p className="small muted">{t.unreturnHint}</p>}
+          </div>
+
+          {problems.invalid && (
+            <p className="alert alert--danger" role="alert">
+              {t.dueInvalid}
+            </p>
+          )}
+          {error && (
+            <p className="alert alert--danger" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </form>
     </Sheet>

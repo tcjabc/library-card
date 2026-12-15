@@ -459,6 +459,11 @@
      this far apart and at most this wide; on the gate's own screen the keys grow with its height,
      up to --numpad-key-max tall. */
   --gate-columns-gap: var(--space-6);
+  /* Sheets (base.css): how far a sheet keeps from the screen's edge, the space above and below its
+     header and body, and the gap between its two columns (landscape). */
+  --sheet-inset: var(--space-6);
+  --sheet-pad-block: var(--space-4);
+  --sheet-columns-gap: var(--space-5);
   --gate-landscape-max: 56rem;
   --numpad-key-max: 6rem;
   --badge-size: 2rem;
@@ -684,6 +689,7 @@
     --content-max-books: var(--content-max-landscape);
     --hub-tile-height: 13rem;
     --spine-height: 10rem;
+    --sheet-inset: var(--space-4);
   }
 
   @supports (height: 1svh) {
@@ -708,6 +714,8 @@
     --spine-select-gap: 0.25rem;
     --spine-side-width: 18rem;
     --spine-info-width: 11.5rem;
+    --sheet-inset: var(--space-2);
+    --sheet-pad-block: var(--space-2);
   }
 
   @supports (height: 1svh) {

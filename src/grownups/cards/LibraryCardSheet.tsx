@@ -54,6 +54,7 @@ export function LibraryCardSheet({ store, household, reader, libraries, card, on
   const [drawnState, setDrawn] = useState<Drawn | null>(null);
   const [testState, setTest] = useState<Test | null>(null);
   const ids = { value: useId(), format: useId(), library: useId(), label: useId(), photo: useId() };
+  const formId = useId();
 
   const check = checkLibraryCardBarcode(value, format);
   const problem = value.trim() && !check.ok ? t.problems[check.problem] : null;
@@ -152,8 +153,21 @@ export function LibraryCardSheet({ store, household, reader, libraries, card, on
   };
 
   return (
-    <Sheet title={card ? t.editTitle : t.addTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
+    <Sheet
+      title={card ? t.editTitle : t.addTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="submit" form={formId} className="btn btn--primary" disabled={busy || !check.ok}>
+            {strings.bookSheet.save}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            {strings.common.cancel}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
         <p className="muted">{fmt(t.forReader, { name: reader.display_name })}</p>
 
         <div className="row">
@@ -265,14 +279,6 @@ export function LibraryCardSheet({ store, household, reader, libraries, card, on
             {error}
           </p>
         )}
-        <div className="row">
-          <button type="submit" className="btn btn--primary" disabled={busy || !check.ok}>
-            {strings.bookSheet.save}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {strings.common.cancel}
-          </button>
-        </div>
       </form>
     </Sheet>
   );

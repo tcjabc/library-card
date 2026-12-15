@@ -123,6 +123,7 @@ function LibraryForm({
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ids = { name: useId(), days: useId(), prefix: useId(), url: useId(), homepage: useId() };
+  const formId = useId();
 
   const detected = pasted.trim() ? searchTemplateFromUrl(pasted) : null;
   const pastedIsUrl = !!asWebUrl(pasted);
@@ -153,8 +154,21 @@ function LibraryForm({
   };
 
   return (
-    <Sheet title={library ? t.editTitle : t.addTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
+    <Sheet
+      title={library ? t.editTitle : t.addTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="submit" form={formId} className="btn btn--primary">
+            {strings.bookSheet.save}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            {strings.common.cancel}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
         <label htmlFor={ids.name} className="field-label">
           {t.name}
         </label>
@@ -257,14 +271,6 @@ function LibraryForm({
             {error}
           </p>
         )}
-        <div className="row">
-          <button type="submit" className="btn btn--primary">
-            {strings.bookSheet.save}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {strings.common.cancel}
-          </button>
-        </div>
       </form>
     </Sheet>
   );

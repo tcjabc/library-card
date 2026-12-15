@@ -98,7 +98,7 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     }
     // The rules this release fixed (and the scanner's guarded ones) are all among those checked.
     const joined = checked.join('\n');
-    for (const rule of ['.journey-scene { height: 100lvh }', '.stack-dev { height: 100dvh }', '.stack-dev__panel { max-height: 50dvh }', 'body { min-height: 100dvh }', '.sheet { max-height: 92dvh }', '--scanner-max-height: 55svh', '--scanner-max-height: 50svh']) {
+    for (const rule of ['.journey-scene { height: 100lvh }', '.stack-dev { height: 100dvh }', '.stack-dev__panel { max-height: 50dvh }', 'body { min-height: 100dvh }', '--scanner-max-height: 55svh', '--scanner-max-height: 50svh']) {
       expect(joined, rule).toContain(rule);
     }
   });

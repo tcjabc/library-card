@@ -30,6 +30,7 @@ export function NoteEditor({ store, householdId, note, authorId, onClose }: Note
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ids = { for: useId(), when: useId(), text: useId(), count: useId() };
+  const formId = useId();
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -50,8 +51,21 @@ export function NoteEditor({ store, householdId, note, authorId, onClose }: Note
   };
 
   return (
-    <Sheet title={note ? t.editTitle : t.writeTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
+    <Sheet
+      title={note ? t.editTitle : t.writeTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="submit" form={formId} className="btn btn--primary" disabled={busy}>
+            {busy ? strings.common.saving : t.save}
+          </button>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            {strings.common.cancel}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
         <p className="field-label" id={ids.for}>
           {t.forLegend}
         </p>
@@ -102,14 +116,6 @@ export function NoteEditor({ store, householdId, note, authorId, onClose }: Note
             {error}
           </p>
         )}
-        <div className="row">
-          <button type="submit" className="btn btn--primary" disabled={busy}>
-            {busy ? strings.common.saving : t.save}
-          </button>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>
-            {strings.common.cancel}
-          </button>
-        </div>
       </form>
     </Sheet>
   );

@@ -378,7 +378,20 @@ export function BooksTab({ store, household }: TabProps) {
       )}
 
       {duplicate && (
-        <Sheet title={fmt(t.duplicateTitle, { title: duplicate.matches[0].title })} onClose={() => duplicate.choose('back')}>
+        <Sheet
+          title={fmt(t.duplicateTitle, { title: duplicate.matches[0].title })}
+          onClose={() => duplicate.choose('back')}
+          footer={
+            <div className="row">
+              <button type="button" className="btn btn--primary" onClick={() => duplicate.choose('use')}>
+                {t.duplicateUse}
+              </button>
+              <button type="button" className="btn" onClick={() => duplicate.choose('add')}>
+                {t.duplicateAdd}
+              </button>
+            </div>
+          }
+        >
           <div className="stack">
             <p>{t.duplicateBody}</p>
             <ul className="grownups-books">
@@ -395,14 +408,6 @@ export function BooksTab({ store, household }: TabProps) {
                 </li>
               ))}
             </ul>
-            <div className="row">
-              <button type="button" className="btn btn--primary" onClick={() => duplicate.choose('use')}>
-                {t.duplicateUse}
-              </button>
-              <button type="button" className="btn" onClick={() => duplicate.choose('add')}>
-                {t.duplicateAdd}
-              </button>
-            </div>
           </div>
         </Sheet>
       )}
@@ -477,7 +482,23 @@ function ReadBy({ readers }: { readers: readonly Reader[] }) {
 function BookDetails({ entry, onAction, onClose }: { entry: HomeEntry; onAction: (action: 'fix' | 'reads' | 'remove') => void; onClose: () => void }) {
   const authors = entry.book?.authors ?? [];
   return (
-    <Sheet title={entry.title} onClose={onClose}>
+    <Sheet
+      title={entry.title}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="button" className="btn btn--primary" onClick={() => onAction('fix')}>
+            {t.fix}
+          </button>
+          <button type="button" className="btn" onClick={() => onAction('reads')}>
+            {t.reads}
+          </button>
+          <button type="button" className="btn btn--quiet" onClick={() => onAction('remove')}>
+            {t.remove}
+          </button>
+        </div>
+      }
+    >
       <div className="gu-details">
         <div className="gu-details__cover">
           <BookCover title={entry.title} coverUrl={entry.coverUrl} seed={entry.item.isbn} fit="whole" />
@@ -491,17 +512,6 @@ function BookDetails({ entry, onAction, onClose }: { entry: HomeEntry; onAction:
             <p className="small">{fmt(t.readBy, { names: entry.readBy.map((r) => `${r.avatar} ${r.display_name}`).join(', ') })}</p>
           )}
         </div>
-      </div>
-      <div className="row">
-        <button type="button" className="btn btn--primary" onClick={() => onAction('fix')}>
-          {t.fix}
-        </button>
-        <button type="button" className="btn" onClick={() => onAction('reads')}>
-          {t.reads}
-        </button>
-        <button type="button" className="btn btn--quiet" onClick={() => onAction('remove')}>
-          {t.remove}
-        </button>
       </div>
     </Sheet>
   );

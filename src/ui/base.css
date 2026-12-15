@@ -1727,6 +1727,10 @@ img {
 .sheet {
   width: 100%;
   max-width: var(--content-max);
+  /* Clear of the screen's top edge (a bottom sheet) or both edges (centred, from 48rem). A % of
+     the screen a dialog sits on, not vh/dvh: Chrome 103 has no dvh and its 100vh is taller than
+     the screen you see. */
+  max-height: calc(100% - var(--sheet-inset));
   margin: auto auto 0;
   padding: 0;
   border: 0;
@@ -1737,19 +1741,22 @@ img {
   z-index: var(--z-sheet);
 }
 
+/* The header (title and ✕) and the footer (main actions) stay put; only the body scrolls. Only an
+   open dialog is shown: the browser hides a closed one with display: none. */
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 /*
  * Only where dvh is known. A vh fallback would be wrong here: on browsers without dvh (Chrome 103)
  * 100vh is the height with the browser bar hidden, taller than the page you see, so the body would
- * scroll and a sheet could pass the screen's edge; without it they get the body's own height and
- * the dialog's built-in limit, as before.
+ * scroll; without it they get the body's own height.
  */
 @supports (height: 100dvh) {
   body {
     min-height: 100dvh;
-  }
-
-  .sheet {
-    max-height: 92dvh;
   }
 }
 
@@ -1758,37 +1765,93 @@ img {
   background: var(--color-backdrop);
 }
 
-.sheet__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
-}
-
 .sheet__header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  padding: var(--sheet-pad-block) var(--space-4) 0;
 }
 
-/* A sheet's main buttons, kept on screen while a long sheet scrolls (a phone on its side too).
-   Spans the sheet's width over its side padding. */
+.sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--sheet-pad-block) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+}
+
+/* A sheet's main actions (Sheet's footer), under the scrolling body: always on screen. */
 .sheet__footer {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-sticky);
-  /* Over the sheet's side and bottom padding (it is the sheet's last thing). */
-  margin: 0 calc(-1 * var(--space-4)) calc(-1 * max(var(--space-5), env(safe-area-inset-bottom)));
+  flex: none;
   padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
   border-top: var(--border-thin) solid var(--color-border);
   background: var(--color-surface);
 }
 
+/* With a footer the body needn't clear the screen's bottom edge: the footer does. */
+.sheet__body:not(:last-child) {
+  padding-bottom: var(--sheet-pad-block);
+}
+
+/* Two columns (Sheet's columns) only in the landscape band; elsewhere the wrappers aren't there. */
+.sheet__aside,
+.sheet__main {
+  display: contents;
+}
+
 @media (min-width: 48rem) {
   .sheet {
+    max-height: calc(100% - 2 * var(--sheet-inset));
     margin: auto;
     border-radius: var(--radius-xl);
+  }
+}
+
+/* Very little height (a soft keyboard open on a phone or tablet on its side): the whole sheet
+   scrolls as one, header and footer too, so the field being typed in gets all of it. */
+@media (max-height: 15rem) {
+  .sheet[open] {
+    overflow-y: auto;
+  }
+
+  .sheet__body {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
+}
+
+/* The landscape band: a wider sheet for two columns, the aside (cover, title, chips) on the left
+   kept in view while the form beside it scrolls. */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .sheet--columns {
+    max-width: var(--content-max-wide);
+  }
+
+  .sheet--columns .sheet__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--sheet-columns-gap);
+    align-items: start;
+  }
+
+  .sheet--columns .sheet__aside,
+  .sheet--columns .sheet__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .sheet--columns .sheet__aside {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
   }
 }
 
@@ -2502,20 +2565,16 @@ img {
     line-height: 1;
   }
 
-  /* A pad in a sheet (the PIN, a grown-up check): the sheet a little taller and its edges a little
-     tighter, so the four rows of keys fit beside the question at 320 px. */
-  .sheet {
-    max-height: calc(100% - var(--space-4));
+  /* The ✕ keeps its tap area but reaches into the header's padding, so the header takes less of
+     the height. */
+  .sheet__header > .btn {
+    margin-block: calc(-1 * var(--sheet-pad-block));
   }
 
+  /* A sheet's body a little tighter, so a pad's four rows of keys fit beside the question at 320 px. */
   .sheet__body {
     gap: var(--space-3);
-    padding-top: var(--space-3);
-    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
-  }
-
-  .sheet__footer {
-    margin-bottom: calc(-1 * max(var(--space-3), env(safe-area-inset-bottom)));
+    padding-bottom: max(var(--sheet-pad-block), env(safe-area-inset-bottom));
   }
 
   .sheet .gate--pad .gate__question {

@@ -40,7 +40,25 @@ export function ConfirmSheet({ title, children, confirmLabel, onConfirm, onClose
   };
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet
+      title={title}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button
+            type="button"
+            className={danger ? 'btn btn--danger' : 'btn btn--primary'}
+            disabled={!ready || busy}
+            onClick={() => void confirm()}
+          >
+            {busy ? strings.common.saving : confirmLabel}
+          </button>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            {strings.common.cancel}
+          </button>
+        </div>
+      }
+    >
       <div className="stack">{children}</div>
       {typeToConfirm && (
         <div className="stack">
@@ -63,19 +81,6 @@ export function ConfirmSheet({ title, children, confirmLabel, onConfirm, onClose
           {errorText ?? strings.bookSheet.saveError}
         </p>
       )}
-      <div className="row">
-        <button
-          type="button"
-          className={danger ? 'btn btn--danger' : 'btn btn--primary'}
-          disabled={!ready || busy}
-          onClick={() => void confirm()}
-        >
-          {busy ? strings.common.saving : confirmLabel}
-        </button>
-        <button type="button" className="btn" onClick={onClose} disabled={busy}>
-          {strings.common.cancel}
-        </button>
-      </div>
     </Sheet>
   );
 }

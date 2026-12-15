@@ -58,7 +58,8 @@ describe('the form’s markup', () => {
     const html = render(null);
     expect(html.match(/class="custom-journey-theme"/g)).toHaveLength(8);
     expect(html.match(/class="custom-journey-theme__art"/g)).toHaveLength(8);
-    expect(html).toMatch(/<button type="submit" class="btn btn--primary" disabled="">/);
+    // In the sheet's footer, tied to the form.
+    expect(html).toMatch(/<button type="submit" form="[^"]+" class="btn btn--primary" disabled="">/);
     expect(html).toContain('>10</output>');
     expect(html).not.toContain(t.themeLocked);
   });

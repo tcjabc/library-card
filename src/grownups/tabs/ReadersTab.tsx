@@ -246,20 +246,25 @@ export function ReadersTab({ store, household }: TabProps) {
       {dialog?.kind === 'new-card' && <NewCardSheet reader={dialog.reader} onClose={() => setDialog(null)} />}
 
       {dialog?.kind === 'delete' && dialog.preview.activeLoans > 0 && (
-        <Sheet title={fmt(t.blockedTitle, { name: dialog.reader.display_name })} onClose={() => setDialog(null)}>
+        <Sheet
+          title={fmt(t.blockedTitle, { name: dialog.reader.display_name })}
+          onClose={() => setDialog(null)}
+          footer={
+            <div className="row">
+              <a className="btn btn--primary" href={href(tabPath('loans', { reader: dialog.reader.id }))}>
+                {fmt(t.blockedLink, { name: dialog.reader.display_name })}
+              </a>
+              <button type="button" className="btn" onClick={() => setDialog(null)}>
+                {strings.common.close}
+              </button>
+            </div>
+          }
+        >
           <p>
             {dialog.preview.activeLoans === 1
               ? fmt(t.blockedBodyOne, { name: dialog.reader.display_name })
               : fmt(t.blockedBody, { name: dialog.reader.display_name, count: dialog.preview.activeLoans })}
           </p>
-          <div className="row">
-            <a className="btn btn--primary" href={href(tabPath('loans', { reader: dialog.reader.id }))}>
-              {fmt(t.blockedLink, { name: dialog.reader.display_name })}
-            </a>
-            <button type="button" className="btn" onClick={() => setDialog(null)}>
-              {strings.common.close}
-            </button>
-          </div>
         </Sheet>
       )}
 
@@ -310,6 +315,7 @@ function ReaderForm({ store, household, reader, onClose }: { store: DataStore; h
   const [busy, setBusy] = useState(false);
   const nameId = useId();
   const kindId = useId();
+  const formId = useId();
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -331,8 +337,21 @@ function ReaderForm({ store, household, reader, onClose }: { store: DataStore; h
   };
 
   return (
-    <Sheet title={reader ? fmt(t.editTitle, { name: reader.display_name }) : t.addTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
+    <Sheet
+      title={reader ? fmt(t.editTitle, { name: reader.display_name }) : t.addTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="submit" form={formId} className="btn btn--primary" disabled={busy}>
+            {t.save}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            {strings.common.cancel}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
         <label htmlFor={nameId} className="field-label">
           {t.name}
         </label>
@@ -376,14 +395,6 @@ function ReaderForm({ store, household, reader, onClose }: { store: DataStore; h
             {error}
           </p>
         )}
-        <div className="row">
-          <button type="submit" className="btn btn--primary" disabled={busy}>
-            {t.save}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {strings.common.cancel}
-          </button>
-        </div>
       </form>
     </Sheet>
   );
@@ -392,17 +403,22 @@ function ReaderForm({ store, household, reader, onClose }: { store: DataStore; h
 function NewCardSheet({ reader, onClose }: { reader: Reader; onClose: () => void }) {
   const qr = useCardQr(reader.card_token);
   return (
-    <Sheet title={fmt(t.newCardTitle, { name: reader.display_name })} onClose={onClose}>
+    <Sheet
+      title={fmt(t.newCardTitle, { name: reader.display_name })}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <a className="btn btn--primary" href={href(tabPath('cards', { reader: reader.id }))}>
+            🖨️ {t.printCard}
+          </a>
+          <button type="button" className="btn" onClick={onClose}>
+            {strings.common.close}
+          </button>
+        </div>
+      }
+    >
       <p>{t.newCardBody}</p>
       <div className="grownups__qr">{qr && <img src={qr} alt={fmt(t.qrAlt, { name: reader.display_name })} />}</div>
-      <div className="row">
-        <a className="btn btn--primary" href={href(tabPath('cards', { reader: reader.id }))}>
-          🖨️ {t.printCard}
-        </a>
-        <button type="button" className="btn" onClick={onClose}>
-          {strings.common.close}
-        </button>
-      </div>
     </Sheet>
   );
 }

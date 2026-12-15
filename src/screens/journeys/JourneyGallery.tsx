@@ -110,25 +110,30 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
       <ul className="journey-grid">{JOURNEYS.map(card)}</ul>
 
       {confirming && status && (
-        <Sheet title={fmt(t.switchTitle, { journey: confirming.title })} onClose={() => setConfirming(null)}>
+        <Sheet
+          title={fmt(t.switchTitle, { journey: confirming.title })}
+          onClose={() => setConfirming(null)}
+          footer={
+            <div className="action-row">
+              <button
+                type="button"
+                className="btn btn--big btn--primary"
+                disabled={busy}
+                onClick={() => {
+                  const next = confirming;
+                  setConfirming(null);
+                  void start(next);
+                }}
+              >
+                {fmt(t.switchConfirm, { journey: confirming.title })}
+              </button>
+              <button type="button" className="btn btn--big" onClick={() => setConfirming(null)}>
+                {fmt(t.switchCancel, { old: status.journey.title })}
+              </button>
+            </div>
+          }
+        >
           <p className="kid-lead">{fmt(t.switchBody, { old: status.journey.title })}</p>
-          <div className="action-row">
-            <button
-              type="button"
-              className="btn btn--big btn--primary"
-              disabled={busy}
-              onClick={() => {
-                const next = confirming;
-                setConfirming(null);
-                void start(next);
-              }}
-            >
-              {fmt(t.switchConfirm, { journey: confirming.title })}
-            </button>
-            <button type="button" className="btn btn--big" onClick={() => setConfirming(null)}>
-              {fmt(t.switchCancel, { old: status.journey.title })}
-            </button>
-          </div>
         </Sheet>
       )}
     </main>

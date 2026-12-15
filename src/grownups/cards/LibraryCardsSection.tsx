@@ -219,7 +219,20 @@ function CopyCardSheet({
   };
 
   return (
-    <Sheet title={t.copyTitle} onClose={onClose}>
+    <Sheet
+      title={t.copyTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="button" className="btn btn--primary" disabled={busy || picked.size === 0} onClick={() => void copy()}>
+            {t.copyConfirm}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            {strings.common.cancel}
+          </button>
+        </div>
+      }
+    >
       <div className="stack">
         <p>{t.copyIntro}</p>
         {others.length === 0 ? (
@@ -240,14 +253,6 @@ function CopyCardSheet({
             {t.saveFailed}
           </p>
         )}
-        <div className="row">
-          <button type="button" className="btn btn--primary" disabled={busy || picked.size === 0} onClick={() => void copy()}>
-            {t.copyConfirm}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {strings.common.cancel}
-          </button>
-        </div>
       </div>
     </Sheet>
   );

@@ -61,6 +61,7 @@ export default function CustomJourneyForm({ store, householdId, journey, onClose
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ids = { theme: useId(), length: useId(), lengthHelp: useId(), name: useId(), nameHelp: useId() };
+  const formId = useId();
 
   const themeTitle = theme ? (getJourney(theme)?.title ?? theme) : '';
   const placeholder = theme ? customJourneyDefaultName(themeTitle, steps) : '';
@@ -92,8 +93,21 @@ export default function CustomJourneyForm({ store, householdId, journey, onClose
   const themes = editing && theme ? [theme] : JOURNEY_THEMES;
 
   return (
-    <Sheet title={editing ? t.editTitle : t.createTitle} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void save(e)} noValidate>
+    <Sheet
+      title={editing ? t.editTitle : t.createTitle}
+      onClose={onClose}
+      footer={
+        <div className="row">
+          <button type="submit" form={formId} className="btn btn--primary" disabled={!theme || busy}>
+            {t.save}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            {t.cancel}
+          </button>
+        </div>
+      }
+    >
+      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
         <p className="field-label" id={ids.theme}>
           {t.theme}
         </p>
@@ -181,14 +195,6 @@ export default function CustomJourneyForm({ store, householdId, journey, onClose
             {error}
           </p>
         )}
-        <div className="row">
-          <button type="submit" className="btn btn--primary" disabled={!theme || busy}>
-            {t.save}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {t.cancel}
-          </button>
-        </div>
       </form>
     </Sheet>
   );
