@@ -257,6 +257,50 @@ export function overlapDelay(firstMs: number, overlap: number): number {
   return Math.max(0, firstMs * (1 - Math.min(1, Math.max(0, overlap))));
 }
 
+/** The two stages' times (theme.css), and whether the book slides at all (Tilt only: it only tips). */
+export interface PullTiming {
+  slideMs: number;
+  tipMs: number;
+  overlap: number;
+  /** Its faces but the spine fade in over this much of the way out (ms; --duration-crossfade). */
+  fadeMs: number;
+  slides: boolean;
+}
+
+/** The whole way out (ms): the slide, then the tip starting `overlap` before the slide ends (only the tip without the slide). */
+export function pullMs(t: PullTiming): number {
+  return t.slides ? overlapDelay(t.slideMs, t.overlap) + t.tipMs : t.tipMs;
+}
+
+/**
+ * How far along each stage a book `w` of the way out is (0–1 each), as if the way out were
+ * played `w` of its time: the slide first, the tip starting once `1 − overlap` of the slide has
+ * gone (so going back it tips back first, then slides in), and how much its faces but the spine
+ * show (they fade in as it sets off: in the row, the cover would show above shorter neighbours).
+ */
+export function pullStages(w: number, t: PullTiming): { slide: number; tip: number; faces: number } {
+  const u = Math.min(1, Math.max(0, Number.isFinite(w) ? w : 0));
+  const at = u * pullMs(t);
+  const clamp = (x: number) => Math.min(1, Math.max(0, x));
+  const tipFrom = t.slides ? overlapDelay(t.slideMs, t.overlap) : 0;
+  return {
+    slide: t.slides ? clamp(at / Math.max(1, t.slideMs)) : 0,
+    tip: clamp((at - tipFrom) / Math.max(1, t.tipMs)),
+    faces: u >= 1 ? 1 : clamp(at / Math.max(1, t.fadeMs)),
+  };
+}
+
+/**
+ * The row book's pose in its follow box (which rises and grows as its flat spine does now) part
+ * way out: the slide `slide` of the way from its flat spine to `slid` (fitOut's, made relative to
+ * the flat rise at rest, `flat`), the tip `tip` of `out`'s. At 0, 0 exactly its flat spine.
+ */
+export function pulledPose(slid: RowPose, out: RowPose, flat: FlatRise, slide: number, tip: number): RowPose {
+  const r = relativeToFlat(slid, flat);
+  const s = Math.min(1, Math.max(0, slide));
+  return { y: r.y * s, z: r.z * s, k: 1 + (r.k - 1) * s, tip: out.tip * Math.min(1, Math.max(0, tip)) };
+}
+
 /**
  * The focus view's copy of the book, in a box at the row's place on screen with the row's camera:
  * its outer element carries the shelf's turn and the move (origin at the box's top left), its

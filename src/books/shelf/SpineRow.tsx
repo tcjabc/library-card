@@ -55,12 +55,10 @@ interface SpineRowProps {
   onRest?: (index: number) => void;
   /** Every scroll position the row takes (px): the pulled-out book follows it while it goes back. */
   onTrack?: (scrollLeft: number) => void;
-  /** The spines' rise, growth and push have just been written (the 3D books' follow boxes copy them). */
+  /** The spines' rise, growth and push have just been written (the 3D books' follow boxes copy them, and they move with the row). */
   onLift?: () => void;
   /** Enter or Space on the row, or a tap on the selected spine at rest: open spine `index`'s book. */
   onOpen?: (index: number) => void;
-  /** The spines whose flat books are hidden (3D books stand in for them: the one out, one on its way back). */
-  away?: readonly number[];
   /** The 3D books' layer (SpineBook3D's BookLayer): a sibling of the scroller in the row's 3D space, turned with the shelf. */
   books3d?: ReactNode;
   /** Up and Down go to the shelf above or below (the two-tier shelf) instead of the previous or next spine. */
@@ -98,6 +96,15 @@ export interface SpineRowHandle {
   scrollLeft: () => number;
   /** The row's listbox (focus goes back there). */
   listbox: () => HTMLElement | null;
+  /**
+   * Hides these spines' flat books (3D books stand in for them) and shows every other one again.
+   * Written straight to the books (opacity), never through React: it changes as the row moves.
+   */
+  setAway: (indexes: readonly number[]) => void;
+  /** Whether the row is moving (from a scroll, a tap or a key until it has come to rest). */
+  moving: () => boolean;
+  /** Where the row's middle is now, in spines along it (fractionalIndex of the scroll position, never a target). */
+  position: () => number;
 }
 
 /** One book's variation as the row draws it (px and degrees). */
@@ -185,9 +192,10 @@ interface Glide {
  * active descendant.
  *
  * However they grow and move, no two books ever overlap (spacedMoves): the 3D books standing in
- * for them (SpineShelf's cover window) are never wider than their flat books, so they never meet.
- * With the variation (spineVary.ts) each book is a little different: set back, a wider gap, a
- * lean (none near the middle: its books stand straight to come out). Each book's 3D stand-in's
+ * for them (SpineShelf: the selected one at rest, the books either side of the middle as the row
+ * moves) are never wider than their flat books, so they never meet. With the variation
+ * (spineVary.ts) each book is a little different: set back, a wider gap, a lean (none near the
+ * middle: its books stand straight to come out). Each book's 3D stand-in's
  * transform is on it too (data-follow: the same, but really set back and never leaning).
  *
  * On the angled shelf the room's plank and wall end a little past the first and last book: their
@@ -198,7 +206,7 @@ interface Glide {
  * goes on from where the row is, and a bounce settling after the row has come to rest is put back
  * quietly instead of moving the row again.
  */
-export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, away = NONE, books3d, onUpDown, handle, vary = false, angled = false, angle = null }: SpineRowProps) {
+export function SpineRow({ books, selected, onSelect, falloff, label, onMove, onRest, onTrack, onLift, onOpen, books3d, onUpDown, handle, vary = false, angled = false, angle = null }: SpineRowProps) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
@@ -222,6 +230,8 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
     at: new Map(),
   });
   const lifted = useRef<Map<number, HTMLElement>>(new Map());
+  /** The flat books hidden now (setAway), by index. */
+  const hidden = useRef<Map<number, HTMLElement>>(new Map());
   /** The books that are layers now (a window round the middle, while the rise follows the row). */
   const layered = useRef<Map<number, HTMLElement>>(new Map());
   const frame = useRef(0);
@@ -789,6 +799,19 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       rise: () => ({ raise: measured.current.raise, grow: measured.current.grow }),
       scrollLeft: () => scroller.current?.scrollLeft ?? 0,
       listbox: () => scroller.current,
+      setAway: (indexes: readonly number[]) => {
+        const bodies = measured.current.books;
+        const next = new Map<number, HTMLElement>();
+        for (const i of indexes) {
+          const el = bodies[i];
+          if (el) next.set(i, el);
+        }
+        for (const [i, el] of hidden.current) if (next.get(i) !== el && el.style.opacity !== '') el.style.opacity = '';
+        for (const el of next.values()) if (el.style.opacity !== '0') el.style.opacity = '0';
+        hidden.current = next;
+      },
+      moving: () => moving.current,
+      position: () => fractionalIndex(measured.current.centres, middle()),
     }),
     [goTo],
   );
@@ -833,7 +856,7 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       >
         <span className="spine-row__end" aria-hidden="true" />
         {books.map((book, index) => (
-          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} away={away.includes(index)} palette={palette} vary={varies[index]} />
+          <Spine key={book.key} book={book} index={index} id={optionId(index)} selected={index === selected} palette={palette} vary={varies[index]} />
         ))}
         <span className="spine-row__end" aria-hidden="true" />
       </div>
@@ -842,7 +865,6 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
   );
 }
 
-const NONE: readonly number[] = [];
 const NO_DRAWN: Drawn = { bx: 0, back: 0, side: 1, lean: 0 };
 
 /**
@@ -900,14 +922,14 @@ function RoomWood() {
   );
 }
 
-const Spine = memo(function Spine({ book, index, id, selected, away, palette, vary }: { book: SpineBook; index: number; id: string; selected: boolean; away: boolean; palette: SpinePalette; vary: Vary }) {
+const Spine = memo(function Spine({ book, index, id, selected, palette, vary }: { book: SpineBook; index: number; id: string; selected: boolean; palette: SpinePalette; vary: Vary }) {
   const style = {
     '--spine-w': book.set ? slipcaseWidthScale(book.set.books) : spineWidthScale(book.seed),
     '--spine-h': book.set ? 1 : spineHeightScale(book.key),
     // A wider gap: the book drawn thinner in its box, to the other side (the box never changes).
     ...(vary.slack > 0 && { '--spine-slack': vary.slack.toFixed(3), '--spine-slack-start': vary.side < 0 ? 1 : 0 }),
   } as CSSProperties;
-  const classes = ['spine', book.set ? 'spine--set' : '', away ? 'spine--away' : ''].filter(Boolean).join(' ');
+  const classes = book.set ? 'spine spine--set' : 'spine';
   return (
     <div id={id} className={classes} role="option" aria-selected={selected} aria-label={book.label} data-index={index} style={style}>
       <SpineFace book={book} palette={palette} className="spine__book" />

@@ -527,11 +527,13 @@
      negative brings its right-hand end nearer, so the front covers face the reader a little),
      seen by a camera --spine-shelf-perspective away, at --spine-shelf-eye of the row's height
      from its top.
-     Once the row is at rest the selected book slides straight out towards the reader,
-     --spine-book-pull of its depth (1: just clear of the row), over --duration-spine-slide, then
-     tips its top towards the reader --spine-book-tilt about its foot over --duration-spine-tip,
-     starting --spine-book-overlap of the way before the slide ends; going back it tips back
-     first, then slides in. Flying into the focus view it moves first and turns square to the
+     At rest the selected book (only it) is out of the row: slid straight out towards the reader,
+     --spine-book-pull of its depth (1: just clear of the row), and tipped, its top towards the
+     reader, --spine-book-tilt about its foot. The way out is the slide over
+     --duration-spine-slide, then the tip over --duration-spine-tip, starting --spine-book-overlap
+     of the way before the slide ends (going back: the tip back first, then the slide in). As the
+     row moves, the books by the middle are that far along it as their place says (pullWeight); a
+     timed way out (Still, arriving) plays it in that time. Flying into the focus view it moves first and turns square to the
      screen once --spine-book-turn-lag of the flight has gone. Its page edges are the Bookstack's
      pages (--color-book-pages, lines --color-book-page-line), the covers' edges
      --spine-book-cover-edge either side of them. --spine-info-width is the slim column of the
@@ -542,9 +544,8 @@
      it behind their fronts (the deepest book, book3d.ts DEPTH_ASPECT, so no book ever reaches it)
      and fades out --spine-wall-above of the row's height above the row. Along the spines' feet
      the plank has a contact shadow --spine-contact-spread deep; the pulled-out book's shadow
-     spreads --spine-book-shadow-spread past its footprint. The flat spines show their pages
-     --spine-page-top deep along their tops. Towards the far end the row fades to --spine-far-fade
-     opacity, and to nothing over the last --spine-far-edge of it. */
+     spreads --spine-book-shadow-spread past its footprint. Towards the far end the row fades to
+     --spine-far-fade opacity, and to nothing over the last --spine-far-edge of it. */
   --spine-shelf-angle: -40deg;
   --spine-shelf-perspective: 140rem;
   --spine-shelf-eye: 20%;
@@ -561,7 +562,6 @@
   --spine-wall-above: 0.3;
   --spine-contact-spread: 0.75rem;
   --spine-book-shadow-spread: 1.25rem;
-  --spine-page-top: 0.1875rem;
   --spine-far-fade: 0.6;
   --spine-far-edge: 8%;
   /* The shelf ends (no bookends): the plank and the wall stop --spine-shelf-end-margin past the
@@ -569,14 +569,10 @@
      wood's end face shows: the plank's thickness, and the wall's edge, --spine-wall-thickness. */
   --spine-shelf-end-margin: 1.5rem;
   --spine-wall-thickness: 0.375rem;
-  /* The cover window: the selected book and --spine-window books each side come out as 3D books
-     (one-sided at the ends), each less than the last: the nth neighbour slides the nth share of
-     --spine-window-pull as far as the selected book and tips the nth of --spine-window-tilt
-     (degrees), about its own foot. They set off nearest first, --duration-spine-window-stagger
-     apart, once the row is at rest. Slow frames (drawBudget.ts) take one off for the visit. */
+  /* The preload window: the covers of --spine-window books each side of the selected one (and 4
+     more, PRELOAD_PAST_WINDOW) are fetched ahead, nearest first, so a book coming out has its
+     cover at once. */
   --spine-window: 2;
-  --spine-window-pull: 0.45 0.2 0.1;
-  --spine-window-tilt: 14 7 3.5;
   /* Variation along the row (a hash of each book: the same every time; none with reduced motion):
      a book sits --spine-vary-back-least to --spine-vary-back-most of its depth further back, but
      --spine-vary-flush of them stand flush; --spine-vary-gap-share of them have a wider gap on one
@@ -664,7 +660,6 @@
   --duration-spine-slide: 380ms;
   --duration-spine-tip: 320ms;
   --duration-spine-expand: 480ms;
-  --duration-spine-window-stagger: 40ms;
   /* The two-tier spine shelf (#/dev/shelf): the rows gliding between My Bookshelf and the Library above it. */
   --duration-tier-glide: 420ms;
   /* Journey scenes' gentle loops (Full Sky decoration only). */

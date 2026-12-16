@@ -36,7 +36,7 @@ interface Choices {
   farFade: boolean;
   /** Mine and the Library as two tiers one above the other, or one shelf at a time (Which books). */
   tiers: 'two' | 'one';
-  /** How many books each side come out with the selected one (null: the token's, less on a slow device). */
+  /** How many books each side have their covers fetched ahead (null: the token's); a number also holds the 3D books drawn while the row moves. */
   neighbours: number | null;
   /** Each book a little different along the row. */
   variation: boolean;

@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { THICKEST, THICKNESS, THINNEST } from '../../../staircase/bookShapes';
-import { bookDepth, DEPTH_ASPECT, fitOut, rowExtent, type BookBox, type ShelfView } from '../book3d';
-import { falloffWeight, gapPush, leanKept, moves, pushAt, spacedMoves, WINDOW_REACH, windowOrder } from '../spineLayout';
+import { GAP_RAMP } from '../../../staircase/stackModel';
+import { bookDepth, DEPTH_ASPECT, fitOut, pulledPose, pullStages, rowExtent, type BookBox, type ShelfView } from '../book3d';
+import { falloffWeight, gapPush, leanKept, motionPulls, moves, neighboursNearestFirst, PRELOAD_PAST_WINDOW, pullWeight, pushAt, spacedMoves, WINDOW_REACH } from '../spineLayout';
 import { backShift, leanAngle, NO_VARY, varyOf, type VaryTokens } from '../spineVary';
 
-// The spine shelf's cover window and its spacing (1.49.0): the 3D books round the selected one
-// never reach into each other, because the row keeps its flat books apart however they move and
-// each 3D book is no wider than its flat book; the variation along the row.
+// The spine shelf's books out of the row and its spacing (1.49.0; 1.50.1: only the selected book
+// out at rest, the books by the middle part way as the row moves): the 3D books never reach into
+// each other, because the row keeps its flat books apart however they move and each 3D book is no
+// wider than its flat book; the preload window; the variation along the row.
 
 /** A small seeded generator (the same rows every run). */
 function seeded(seed: number) {
@@ -134,52 +136,106 @@ describe('the row keeps its books apart (spacedMoves)', () => {
   });
 });
 
-describe('the cover window', () => {
-  it('is the selected book and up to three each side, nearest first, one-sided at the ends', () => {
-    expect(windowOrder(10, 2, 30)).toEqual([10, 11, 9, 12, 8]);
-    expect(windowOrder(0, 2, 30)).toEqual([0, 1, 2]);
-    expect(windowOrder(29, 2, 30)).toEqual([29, 28, 27]);
-    expect(windowOrder(10, 0, 30)).toEqual([10]);
-    expect(windowOrder(10, 9, 30)).toHaveLength(1 + 2 * WINDOW_REACH);
-    expect(windowOrder(-1, 2, 30)).toEqual([]);
-    expect(windowOrder(0, 2, 1)).toEqual([0]);
+describe('the books out of the row (1.50.1)', () => {
+  const smooth = (x: number, a: number, b: number) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const sweep = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, k) => from + k * step);
+
+  it('at rest only the selected book is out: weight 1 for it, none for any other', () => {
+    for (const books of [2, 1]) {
+      for (const at of [0, 1, 7, 29]) {
+        const out = motionPulls(at, 30, books);
+        expect(out, `${books} ${at}`).toEqual([{ index: at, weight: 1 }]);
+      }
+    }
+    expect(motionPulls(7, 30, 0)).toEqual([]);
   });
 
-  it('its 3D books never reach into each other: each no wider than its flat book, the flat books apart', () => {
-    const theme = readFileSync('src/theme.css', 'utf8');
-    const list = (name: string) => (theme.match(new RegExp(`${name}: ([^;]+);`))?.[1] ?? '').split(/\s+/).map(Number);
-    const pulls = list('--spine-window-pull');
-    const tilts = list('--spine-window-tilt');
-    expect(pulls).toHaveLength(WINDOW_REACH);
-    expect(tilts).toHaveLength(WINDOW_REACH);
+  it('as the row moves, how far out is the gap’s own curve the other way round: 1 near the middle, 0 a spine away', () => {
+    expect(pullWeight(0)).toBe(1);
+    expect(pullWeight(GAP_RAMP[0])).toBeCloseTo(1, 12);
+    expect(pullWeight(GAP_RAMP[1])).toBe(0);
+    expect(pullWeight(1.5)).toBe(0);
+    expect(pullWeight(-0.5)).toBe(pullWeight(0.5));
+    for (const t of sweep(0, 1, 0.01)) expect(pullWeight(t)).toBeCloseTo(1 - smooth(t, GAP_RAMP[0], GAP_RAMP[1]), 12);
+  });
+
+  it('is continuous and never grows with distance along a glide, for every book', () => {
+    for (const books of [2, 1]) {
+      let last = new Map(motionPulls(3, 30, books).map((l) => [l.index, l.weight]));
+      for (const p of sweep(3, 9, 0.001)) {
+        const now = new Map(motionPulls(p, 30, books).map((l) => [l.index, l.weight]));
+        expect(now.size).toBeLessThanOrEqual(books);
+        for (const i of new Set([...last.keys(), ...now.keys()])) expect(Math.abs((now.get(i) ?? 0) - (last.get(i) ?? 0)), `${books} ${p} ${i}`).toBeLessThan(0.02);
+        last = now;
+      }
+      const span = books >= 2 ? 1 : 0.5;
+      const ds = sweep(0, 1.2, 0.01);
+      for (let k = 1; k < ds.length; k++) expect(pullWeight(ds[k], span)).toBeLessThanOrEqual(pullWeight(ds[k - 1], span));
+    }
+  });
+
+  it('a book at weight 0 is its flat spine: no slide, no tip, no faces but the spine, where the flat one is drawn', () => {
+    const timing = { slideMs: 260, tipMs: 220, overlap: 0.3, fadeMs: 120, slides: true };
+    expect(pullStages(0, timing)).toEqual({ slide: 0, tip: 0, faces: 0 });
+    expect(pullStages(1, timing)).toEqual({ slide: 1, tip: 1, faces: 1 });
+    expect(pullStages(1, { ...timing, slides: false })).toEqual({ slide: 0, tip: 1, faces: 1 });
+    // The slide first, then the tip (starting the overlap before the slide ends), never back.
+    let prev = pullStages(0, timing);
+    for (const w of sweep(0, 1, 0.01)) {
+      const st = pullStages(w, timing);
+      expect(st.slide).toBeGreaterThanOrEqual(prev.slide);
+      expect(st.tip).toBeGreaterThanOrEqual(prev.tip);
+      if (st.slide < 1 - timing.overlap) expect(st.tip).toBe(0);
+      prev = st;
+    }
+    const slid = { y: -40, z: 120, k: 1.1, tip: 0 };
+    const out = { ...slid, tip: 25 };
+    const none = pulledPose(slid, out, { raise: 28, grow: 0.21 }, 0, 0);
+    for (const [key, value] of Object.entries({ y: 0, z: 0, k: 1, tip: 0 })) expect(none[key as keyof typeof none], key).toBeCloseTo(value, 12);
+  });
+
+  it('its 3D books never reach into each other as the row moves: each inside its flat book, the flat books apart', () => {
+    const timing = { slideMs: 260, tipMs: 220, overlap: 0.3, fadeMs: 120, slides: true };
     for (const size of SIZES) {
       const random = seeded(5);
       const row = rowOf(30, size.unit, size.gap, size.tall, 0.25, random);
+      const aspects = row.widths.map(() => DEPTH_ASPECT[0] + (DEPTH_ASPECT[1] - DEPTH_ASPECT[0]) * random());
       const view: ShelfView = { width: 1000, height: size.tall * (1 + size.grow) + 40, angle: -40, perspective: 2240, eyeY: 60 };
-      for (let selected = 0; selected < 30; selected++) {
-        const at = new Map(spaced(row, selected, size).map((s) => [s.index, s]));
-        const boxes = windowOrder(selected, WINDOW_REACH, 30).map((i) => {
-          const rank = Math.abs(i - selected);
-          const weight = falloffWeight(rank);
-          const flat = { raise: 28 * weight, grow: size.grow * weight };
-          const aspect = DEPTH_ASPECT[0] + (DEPTH_ASPECT[1] - DEPTH_ASPECT[0]) * random();
-          const box: BookBox = { left: row.lefts[i] - 300 + (at.get(i)?.offset ?? 0), top: 40, width: row.widths[i], height: row.heights[i], depth: bookDepth(row.heights[i], aspect) };
-          const look = { pull: rank === 0 ? 1 : pulls[rank - 1], tilt: rank === 0 ? 25 : tilts[rank - 1] };
-          const { slid, out } = fitOut(view, box, flat, look, { top: 0, bottom: view.height + 200 });
-          // Never grown past its flat book (the follow box's growth), slid or out.
-          expect(slid.k).toBeLessThanOrEqual(1 + flat.grow + 1e-9);
-          expect(out.k).toBeLessThanOrEqual(1 + flat.grow + 1e-9);
-          // Its tip turns it about the row's own axis: along the row it is where it was.
-          const e = rowExtent(box, out);
-          const f = rowExtent(box, { y: 0, z: 0, k: 1 + flat.grow, tip: 0 });
-          expect(e.left).toBeGreaterThanOrEqual(f.left - 1e-6);
-          expect(e.right).toBeLessThanOrEqual(f.right + 1e-6);
+      const rest = { raise: 28, grow: size.grow };
+      for (const p of sweep(2, 27, 0.05)) {
+        const flats = extents(row, p, size);
+        const at = new Map(spaced(row, p, size).map((s) => [s.index, s]));
+        const boxes = motionPulls(p, 30).map(({ index: i, weight }) => {
+          const box: BookBox = { left: row.lefts[i] - 300, top: 40, width: row.widths[i], height: row.heights[i], depth: bookDepth(row.heights[i], aspects[i]) };
+          const { slid, out } = fitOut(view, box, rest, { pull: 1, tilt: 25 }, { top: 0, bottom: view.height + 200 });
+          const st = pullStages(weight, timing);
+          const r = pulledPose(slid, out, rest, st.slide, st.tip);
+          // In its follow box, which rises and grows as the flat spine does here.
+          const now = { raise: 28 * (at.get(i)?.weight ?? 0), grow: size.grow * (at.get(i)?.weight ?? 0) };
+          const k0 = 1 + now.grow;
+          const pose = { y: -now.raise + r.y * k0, z: r.z * k0, k: r.k * k0, tip: r.tip };
+          const e = rowExtent({ ...box, left: box.left + (at.get(i)?.offset ?? 0) }, pose);
+          const flat = flats[i];
+          expect(e.left, `${size.name} ${p} ${i}`).toBeGreaterThanOrEqual(flat.left - 300 - 1e-6);
+          expect(e.right, `${size.name} ${p} ${i}`).toBeLessThanOrEqual(flat.right - 300 + 1e-6);
           return { i, ...e };
         });
         boxes.sort((a, b) => a.i - b.i);
-        for (let k = 1; k < boxes.length; k++) expect(boxes[k].left - boxes[k - 1].right, `${size.name} ${selected}`).toBeGreaterThan(0);
+        for (let k = 1; k < boxes.length; k++) expect(boxes[k].left - boxes[k - 1].right, `${size.name} ${p}`).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('the preload window still fetches covers ahead, nearest first, and keeps none after', () => {
+    const shelf = readFileSync('src/books/shelf/SpineShelf.tsx', 'utf8');
+    expect(shelf).toContain('neighboursNearestFirst(selected, books.length, size + PRELOAD_PAST_WINDOW)');
+    expect(shelf).toContain('const size = neighbours ?? tokenWindow;');
+    expect(neighboursNearestFirst(10, 30, 2 + PRELOAD_PAST_WINDOW)).toHaveLength(2 * (2 + PRELOAD_PAST_WINDOW));
+    expect(neighboursNearestFirst(10, 30, 2).slice(0, 2).sort()).toEqual([11, 9].sort());
+    expect(WINDOW_REACH).toBe(3);
   });
 });
 
@@ -265,12 +321,17 @@ describe('the developer bar and the drawing', () => {
     for (const key of ['spineNeighbours', 'spineNeighboursLabel', 'spineVariation', 'spineVariationOn', 'spineVariationOff']) expect(en, key).toMatch(new RegExp(`\\b${key}: '`));
   });
 
-  it('a window’s books show their faces as each sets off, and only the selected one loads the sharper cover', () => {
-    expect(css).toContain('transition: opacity var(--duration-crossfade) linear var(--book3d-delay, 0ms);');
-    expect(shelf).toContain('sharp={b.rank === 0}');
-    // The slow-device cap is the Bookstack's: a second of motion, SLOW_FRAME_MS, one step down at a time.
-    expect(shelf).toContain('budgetDue(m.ms, m.frames)');
-    expect(shelf).toContain('average > SLOW_FRAME_MS');
+  it('a row book shows its faces as far as it is out, and only the selected one loads the sharper cover', () => {
+    const books = readFileSync('src/books/shelf/RowBooks.tsx', 'utf8');
+    expect(css).toMatch(/\.book3d--driven \.book3d__face:not\(\.book3d__spine\) \{\s*opacity: var\(--book3d-faces, 0\);/);
+    expect(css).not.toContain('--book3d-delay');
+    expect(books).toContain('sharp={b.index === selected}');
+    // A book at weight 0 hides its 3D copy (its flat spine shows again in the same frame).
+    expect(books).toContain("put(track, 'visibility', 'hidden')");
+    // The slow-device cap is the Bookstack's: a second of motion, SLOW_FRAME_MS, one 3D book fewer at a time.
+    expect(books).toContain('budgetDue(m.ms, m.frames)');
+    expect(books).toContain('average > SLOW_FRAME_MS');
+    expect(shelf).not.toContain('budgetDue');
   });
 
   it('the tier handles’ count is a compact chip, on one line with the name on a phone on its side', () => {

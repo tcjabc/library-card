@@ -106,7 +106,13 @@ describe('the angled shelf\'s room', () => {
       expect(theme.slice(0, theme.indexOf('@media (prefers-color-scheme: dark)')), token).toContain(`${token}: `);
       expect(dark, token).toContain(`${token}: `);
     }
-    for (const token of ['--spine-plank-lip', '--spine-wall-above', '--spine-contact-spread', '--spine-book-shadow-spread', '--spine-page-top', '--spine-far-fade', '--spine-far-edge']) expect(theme, token).toContain(`${token}: `);
+    for (const token of ['--spine-plank-lip', '--spine-wall-above', '--spine-contact-spread', '--spine-book-shadow-spread', '--spine-far-fade', '--spine-far-edge']) expect(theme, token).toContain(`${token}: `);
     expect(theme).toContain('--spine-shelf-angle: -40deg;');
+  });
+
+  it('draws no page edges along the flat spines’ tops (1.50.1: the 1.47.0 cue is gone), the plank, wall and shadows kept', () => {
+    expect(theme).not.toContain('--spine-page-top');
+    expect(css).not.toContain('.spine__book::before');
+    for (const selector of ['.spine-room__plank', '.spine-room__wall', '.book3d-shadow']) expect(css, selector).toContain(`${selector} {`);
   });
 });

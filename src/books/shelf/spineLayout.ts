@@ -31,10 +31,19 @@ export const GLIDE_DONE_PX = 0.5;
 export const GAP_FADE = 5;
 /** The covers of this many books each side of the selected one are fetched ahead, nearest first. */
 export const PRELOAD_NEIGHBOURS = 6;
-/** The cover window (SpineShelf: the 3D books round the selected one) has at most this many each side. */
+/**
+ * The preload window (SpineShelf: the covers fetched ahead round the selected book, --spine-window;
+ * the developer bar's Neighbours) has at most this many books each side. Leans stay this far
+ * from the middle and a little further (leanKept).
+ */
 export const WINDOW_REACH = 3;
 /** The covers fetched ahead reach this many books past the window each side. */
 export const PRELOAD_PAST_WINDOW = 4;
+/**
+ * While the row moves, at most this many 3D books (the books either side of the middle, each
+ * pulled out by its pullWeight); at rest only the selected one. The slow-device cap steps it down.
+ */
+export const MOTION_BOOKS = 2;
 /**
  * Spacing the row's neighbours apart may push them on past the gap's own fade (a grown slipcase
  * beside thin books); it is worked out over at most this many spines each side of the middle.
@@ -137,6 +146,38 @@ export function gapShare(t: number, fade = GAP_FADE): number {
   const keep = d <= 1 ? 1 : Math.max(0, 1 - (d - 1) / Math.max(1e-6, fade));
   const share = Math.sign(t) * smoothstep(d, a, b) * keep;
   return share === 0 ? 0 : share;
+}
+
+/**
+ * How far a book `t` spines from the row's middle is pulled out of the row as the row moves (0–1):
+ * the gap's own curve (gapShare's GAP_RAMP smoothstep) the other way round, so the book comes out
+ * as the gap round it opens: all the way while within the ramp's start of the middle, none one
+ * spine away or more. `span` squeezes it into a narrower stretch (½: only the nearest book is ever
+ * out, the slow-device cap's one book at a time).
+ */
+export function pullWeight(t: number, span = 1): number {
+  if (!Number.isFinite(t)) return 0;
+  const [a, b] = GAP_RAMP;
+  const w = 1 - smoothstep(Math.abs(t) / Math.max(1e-6, span), a, b);
+  return w <= 0 ? 0 : w;
+}
+
+/**
+ * The books pulled out of the row with its middle at `position` (spines along the row) while it
+ * moves, and how far (pullWeight), for at most `books` 3D books (MOTION_BOOKS: the two either
+ * side of the middle; 1: the nearest only, the curve over half a spine, so none ever pops out of
+ * sight part way; 0: none). Books at weight 0 are left out.
+ */
+export function motionPulls(position: number, count: number, books: number = MOTION_BOOKS): Lift[] {
+  if (books <= 0 || count <= 0 || !Number.isFinite(position)) return [];
+  const p = Math.min(count - 1, Math.max(0, position));
+  const span = books >= 2 ? 1 : 0.5;
+  const out: Lift[] = [];
+  for (const index of new Set([Math.floor(p), Math.ceil(p)])) {
+    const weight = pullWeight(index - p, span);
+    if (weight > 0) out.push({ index, weight });
+  }
+  return out;
 }
 
 /**
@@ -274,18 +315,10 @@ export function spacedMoves(
 }
 
 /**
- * The cover window round book `selected`: it and up to `size` books each side, nearest first
- * (right before left, as neighboursNearestFirst), one-sided at the row's ends.
- */
-export function windowOrder(selected: number, size: number, count: number): number[] {
-  if (selected < 0 || selected >= count) return [];
-  return [selected, ...neighboursNearestFirst(selected, count, Math.max(0, Math.min(WINDOW_REACH, Math.round(size))))];
-}
-
-/**
- * How much of its lean a book keeps `distance` spines from the row's middle: none where the cover
- * window can reach (its books stand straight to come out), all of it two spines further out,
- * eased between, so a lean never jumps as the row moves.
+ * How much of its lean a book keeps `distance` spines from the row's middle: none within
+ * WINDOW_REACH of it (the books by the selected one stand straight, and the one in the middle
+ * comes out), all of it two spines further out, eased between, so a lean never jumps as the row
+ * moves.
  */
 export function leanKept(distance: number): number {
   return smoothstep(Math.abs(distance), WINDOW_REACH + 0.5, WINDOW_REACH + 2.5);

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode, type TransitionEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode, type RefObject, type TransitionEvent } from 'react';
 import type { SpinePalette } from '../../staircase/spineFill';
 import { largerCoverUrl } from '../bookFocus';
 import type { BookBox, Rect, shadowPlace } from './book3d';
@@ -12,20 +12,20 @@ import { spineFillOf } from './spinePaint';
  * the scroller, so nothing that scrolls or clips holds 3D), turned with the shelf. Never in the
  * accessibility tree: the row's listbox is the control.
  */
-export function BookLayer({ children }: { children: ReactNode }) {
+export function BookLayer({ children, layerRef, motionBooks }: { children: ReactNode; layerRef?: RefObject<HTMLDivElement | null>; motionBooks?: number }) {
   return (
-    <div className="spine-row__layer" aria-hidden="true">
+    <div ref={layerRef} className="spine-row__layer" aria-hidden="true" data-motion-books={motionBooks}>
       {children}
     </div>
   );
 }
 
 /**
- * One book's track in the layer: follows the row from the scroll position it came out at
- * (SpineShelf moves it), and in it the follow box at its flat spine's place, which moves, rises
+ * One book's track in the layer: follows the row from the scroll position it was measured at
+ * (RowBooks moves it), and in it the follow box at its flat spine's place, which moves, rises
  * and grows as that spine does (followSpines; never set by React).
  */
-export function BookTrack({ from, index, box, shadow, children }: { from: number; index: number; box: Rect; shadow?: ReactNode; children: ReactNode }) {
+export function BookTrack({ id, from, index, box, shadow, children }: { id: number; from: number; index: number; box: Rect; shadow?: ReactNode; children: ReactNode }) {
   const track = useRef<HTMLDivElement>(null);
   const follow = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -37,7 +37,7 @@ export function BookTrack({ from, index, box, shadow, children }: { from: number
     if (track.current) track.current.style.transform = '';
   }, [from]);
   return (
-    <div ref={track} className="book3d-track" data-scroll-from={from.toFixed(1)}>
+    <div ref={track} className="book3d-track" data-book={id} data-scroll-from={from.toFixed(1)}>
       {shadow}
       <div ref={follow} className="book3d-follow" data-index={index} style={{ left: box.left, top: box.top, width: box.width, height: box.height }}>
         {children}
@@ -46,14 +46,13 @@ export function BookTrack({ from, index, box, shadow, children }: { from: number
   );
 }
 
-/** The row book's shadow on the plank (book3d.ts shadowPlace places it; spineShelf.css draws it). */
-export function BookShadow({ place, transition, hidden, fading }: { place: ReturnType<typeof shadowPlace>; transition: string; hidden: boolean; fading: boolean }) {
-  return (
-    <span
-      className={fading ? 'book3d-shadow book3d-shadow--fading' : 'book3d-shadow'}
-      style={{ left: place.left, top: place.top, width: place.width, height: place.height, transform: place.transform, transition: `${transition === 'none' ? 'transform 0ms' : transition}, opacity var(--duration-crossfade) linear`, visibility: hidden ? 'hidden' : undefined }}
-    />
-  );
+/**
+ * The row book's shadow on the plank (book3d.ts shadowPlace sizes it as the book is all the way
+ * out; spineShelf.css draws it). Its transform and opacity follow the book a frame at a time
+ * (RowBooks), never through React.
+ */
+export function BookShadow({ place }: { place: ReturnType<typeof shadowPlace> }) {
+  return <span className="book3d-shadow" style={{ left: place.left, top: place.top, width: place.width, height: place.height }} />;
 }
 
 interface StageProps {
@@ -100,19 +99,15 @@ interface BookProps {
   box: BookBox;
   /** Its box's top left in its layer (px). */
   place: { left: number; top: number };
-  /** The outer element (the slide, or the flight's move) and the inner one (the tip, or the flight's turn). */
-  outer: Part;
-  inner: Part;
+  /**
+   * The outer element (the flight's move) and the inner one (the flight's turn), with their
+   * transitions. Left out for a row book: RowBooks writes both, and how much of its faces but the
+   * spine show (--book3d-faces), a frame at a time.
+   */
+  outer?: Part;
+  inner?: Part;
   /** Hidden (another copy, or the focus view's own cover, shows instead). */
   hidden?: boolean;
-  /** Fading out over the flat spine (the last of the way back). */
-  fading?: boolean;
-  /** Standing in for the flat spine, not yet off: only its spine shows (the rest fades in as it sets off). */
-  arriving?: boolean;
-  /** The book out of the row: a tap on it opens it (SpineShelf hit-tests the row's taps; the book never takes a touch itself). */
-  tappable?: boolean;
-  /** Its faces fade in this long after it sets off (ms: a window's book waiting its turn). */
-  delay?: number;
   /** Its cover's sharper copy fades in over it (the selected book's). */
   sharp?: boolean;
   /** The outer or inner element's transform transition has ended. */
@@ -131,27 +126,25 @@ const own = (event: TransitionEvent<HTMLElement>) => event.target === event.curr
  * on top and at the back, the back cover in the spine's colour. Two elements: the outer one
  * moves it, the inner one tips (or turns) it, each with its own timing.
  */
-export function Book3D({ book, palette, box, place, outer, inner, hidden = false, fading = false, arriving = false, tappable = false, delay = 0, sharp = true, onOuterEnd, onInnerEnd, onAspect }: BookProps) {
+export function Book3D({ book, palette, box, place, outer, inner, hidden = false, sharp = true, onOuterEnd, onInnerEnd, onAspect }: BookProps) {
   const fill = useMemo(() => spineFillOf(book, palette), [book, palette]);
+  // A row book's transforms are RowBooks' (written straight to it): only their origin here.
+  const origin = `${(box.width / 2).toFixed(2)}px ${box.height.toFixed(2)}px 0px`;
   const style = {
     left: place.left,
     top: place.top,
     width: box.width,
     height: box.height,
-    transform: outer.transform,
-    transformOrigin: outer.origin,
-    transition: outer.transition,
+    ...(outer ? { transform: outer.transform, transformOrigin: outer.origin, transition: outer.transition } : { transformOrigin: origin }),
     visibility: hidden ? 'hidden' : undefined,
     '--book3d-depth': `${box.depth.toFixed(1)}px`,
     '--book3d-fill': fill,
-    '--book3d-delay': `${Math.round(delay)}ms`,
-  } as CSSProperties;
-  const classes = ['book3d', tappable ? 'book3d--tappable' : '', fading ? 'book3d--fading' : '', arriving ? 'book3d--arriving' : ''].filter(Boolean).join(' ');
+  } as unknown as CSSProperties;
   return (
-    <div className={classes} style={style} onTransitionEnd={(e) => own(e) && onOuterEnd?.()}>
+    <div className={outer ? 'book3d' : 'book3d book3d--driven'} style={style} onTransitionEnd={(e) => own(e) && onOuterEnd?.()}>
       <div
         className="book3d__inner"
-        style={{ transform: inner.transform, transformOrigin: inner.origin, transition: inner.transition }}
+        style={inner ? { transform: inner.transform, transformOrigin: inner.origin, transition: inner.transition } : { transformOrigin: origin }}
         onTransitionEnd={(e) => own(e) && onInnerEnd?.()}
       >
         <SpineFace book={book} palette={palette} className={`spine__book book3d__face book3d__spine${book.set ? ' book3d__spine--set' : ''}`} />

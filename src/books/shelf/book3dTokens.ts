@@ -24,23 +24,9 @@ export interface BookTokens extends BookLook {
   expandMs: number;
   /** The last of the way back (onto the flat spine) and the focus view's details fading in and out (ms). */
   fadeMs: number;
-  /** The cover window: how many books each side, and each neighbour's share of the slide and its tip (degrees), nearest first. */
+  /** The preload window: the covers of this many books each side of the selected one are fetched ahead (and PRELOAD_PAST_WINDOW more). */
   window: number;
-  windowPull: readonly number[];
-  windowTilt: readonly number[];
-  /** The window's books set off this far apart, nearest first (ms). */
-  staggerMs: number;
 }
-
-/** A list token of plain numbers (--spine-window-pull: 0.45 0.2 0.1), or the fallback. */
-const numbers = (value: string, fallback: readonly number[]) => {
-  const list = value
-    .trim()
-    .split(/[\s,]+/)
-    .map((x) => parseFloat(x))
-    .filter((x) => Number.isFinite(x));
-  return list.length > 0 ? list : fallback;
-};
 
 const ms = (value: string, fallback: number) => {
   const v = parseFloat(value);
@@ -69,9 +55,6 @@ export function readBookTokens(el: Element = document.documentElement): BookToke
     expandMs: ms(v('--duration-spine-expand'), 480),
     fadeMs: ms(v('--duration-crossfade'), 160),
     window: num('--spine-window', 2),
-    windowPull: numbers(v('--spine-window-pull'), [0.45, 0.2, 0.1]),
-    windowTilt: numbers(v('--spine-window-tilt'), [14, 7, 3.5]),
-    staggerMs: ms(v('--duration-spine-window-stagger'), 40),
   };
 }
 

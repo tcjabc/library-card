@@ -501,12 +501,6 @@
   justify-content: center;
 }
 
-/* The selected spine stood in for by the 3D book (no double book): hidden at once; when the 3D
-   book goes back into the row it fades over this one, which is there again under it. */
-.spine--away .spine__book {
-  opacity: 0;
-}
-
 /*
  * The angled shelf (the 3D book look without reduced motion: SpineShelf adds the class; book3d.ts).
  * The row has the camera and is one 3D space: its scroller, its plank and the 3D books' layer
@@ -705,34 +699,15 @@
   transform: translate3d(var(--spine-end-x, 0px), 0px, calc(-1 * var(--spine-room-depth) - 1px)) rotateY(90deg);
 }
 
-/* The page edges along the top of each flat spine (seen from a little above), between the covers'
-   edges; the 3D book has a real top. */
-.spine-shelf--angled .spine-row__scroller .spine__book::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: var(--spine-book-cover-edge);
-  right: var(--spine-book-cover-edge);
-  height: var(--spine-page-top);
-  background-color: var(--color-book-pages);
-  background-image: repeating-linear-gradient(
-    to right,
-    var(--color-book-pages) 0,
-    var(--color-book-pages) var(--book-page-stripe-paper),
-    var(--color-book-page-line) var(--book-page-stripe-paper),
-    var(--color-book-page-line) calc(var(--book-page-stripe-paper) + var(--book-page-stripe-line))
-  );
-  pointer-events: none;
-}
-
-/* The pulled-out book's shadow on the plank, in its track (SpineShelf places it under the book's
-   footprint and slides it with the book; book3d.ts shadowPlace): flat on the plank's top, 1px
-   above it, spreading past the footprint, darkest a little behind the book's middle. */
+/* The pulled-out book's shadow on the plank, in its track (RowBooks places it under the book's
+   footprint and slides it with the book, showing as far as the book is out; book3d.ts
+   shadowPlace): flat on the plank's top, 1px above it, spreading past the footprint, darkest a
+   little behind the book's middle. */
 .book3d-shadow {
   position: absolute;
   transform-origin: 50% 100%;
+  opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-crossfade) linear;
 }
 
 .book3d-shadow::before {
@@ -743,10 +718,6 @@
   bottom: calc(-1 * var(--spine-book-shadow-spread));
   left: calc(-1 * var(--spine-book-shadow-spread));
   background: radial-gradient(closest-side at 50% 45%, var(--spine-book-shadow), transparent);
-}
-
-.book3d-shadow--fading {
-  opacity: 0;
 }
 
 .spine-row__layer {
@@ -760,7 +731,7 @@
   pointer-events: none;
 }
 
-/* One book's track: follows the row while the book goes back into it (SpineShelf moves it). */
+/* One book's track: follows the row from where the book was measured (RowBooks moves it). */
 .book3d-track {
   position: absolute;
   top: 0;
@@ -825,24 +796,18 @@
   left: 0;
 }
 
-/* A window's book waiting its turn (--book3d-delay) shows its faces as it sets off. */
 .book3d__face {
   position: absolute;
   display: block;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  transition: opacity var(--duration-crossfade) linear var(--book3d-delay, 0ms);
 }
 
-/* Standing in for the flat spine (the frame before it sets off): only its spine, as the flat one. On
-   the angled shelf its cover would show at once above shorter neighbours; it fades in as it slides. */
-.book3d--arriving .book3d__face:not(.book3d__spine) {
-  opacity: 0;
-}
-
-/* The last of the way back: the faces fade over the flat spine, which shows again under them. */
-.book3d--fading .book3d__face {
-  opacity: 0;
+/* A row book (RowBooks writes its pose a frame at a time): its faces but the spine show as far as
+   it is out (--book3d-faces, 0–1). At weight 0 only its spine shows, as the flat one: on the
+   angled shelf its cover would otherwise show at once above shorter neighbours. */
+.book3d--driven .book3d__face:not(.book3d__spine) {
+  opacity: var(--book3d-faces, 0);
 }
 
 /* The spine: the flat spine's own face (the row's .spine__book styles), filling the box. */

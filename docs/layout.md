@@ -320,16 +320,26 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   `--ease-glide`. Neither changes its extent along the row, so it never leaves its own slot (checked every frame on
   the tablet emulator at five sizes: within 0.35 px of its flat spine); while part of it is still in the shelf its
   neighbours hide that part, as a real shelf's would. Where the camera would show it above the row or below the
-  screen it is lifted off the plank, then made smaller about its foot (`fitOut`). It first stands exactly where the
-  raised flat spine is, which hides in the same frame (`.spine--away`: no double book), with only its spine showing:
-  its cover, top and back fade in (`--duration-crossfade`) as it sets off, since on the angled shelf the cover
-  would otherwise show at once above shorter neighbours. **Going back** (a finger, a fling, a key, a tap on another
-  spine): it tips back first, then slides in (the slide waits for all but the overlap of the tip back), following
-  its flat spine as the row moves, ends a pixel in front of the row's plane, and fades over the flat spine, which is
-  there again under it. A new selection that comes out while the last one goes back gets its own book in its own
-  slot (return, then pull: never a crossfade between them). **Developer bar: How the book comes out** (Tilt only /
-  Slide then tilt) compares the motions: Tilt only tips it in place, without the slide. A fling shows the flat rise
-  only, and the book comes out after the settle (with Still, after the rise has eased in). The book takes no touch
+  screen it is lifted off the plank, then made smaller about its foot (`fitOut`). **Only the selected book is out
+  at rest** (1.50.1, `RowBooks.tsx`): every other book is its plain flat spine, and exactly one 3D book is drawn.
+  How far out a book is is one number, its weight (0–1): the way out (the slide, then the tip, as above) is played
+  at that point along it (`pullStages`, `pulledPose`), and going back is the same way backwards (the tip back first,
+  then the slide in). **While the row moves** (a finger, a glide, a fling, held keys) the weight follows the row's
+  position (`SpineRow`'s `position()`, never a glide's target), with the gap's own curve the other way round
+  (`pullWeight`: 1 − the `GAP_RAMP` smoothstep, so 1 within 0.3 of a spine of the middle and 0 a spine away or
+  more): the books either side of the middle come out and go back as they pass it, at most two at once
+  (`motionPulls`). Once the row comes to rest the selected book is at 1 and every other at 0. A book at weight 0
+  hides its 3D copy (`visibility: hidden`) and shows its flat spine in the same frame, where the 3D one was (within
+  1 px on the tablet emulator; a book set back by the variation up to 3 px at its foot, since the flat row can only
+  show its depth as a shift along the row, and a 3D copy moved along the row instead would reach into its
+  neighbour); a flat spine with a 3D book over it is hidden (`setAway`, opacity 0, written
+  by the row, not React: no double book). Faces other than the spine show as far as the book is out
+  (`--book3d-faces`), since on the angled shelf the cover would otherwise show at once above shorter neighbours,
+  and the shadow on the plank with them. With **Still** (no rise as the row moves) and on the slowest step of the
+  slow-device cap the books don't follow the row: the selected one comes out on its own clock once the row is at
+  rest (with Still, after the rise has eased in), and goes back the same way. A book arriving for the focus view, or
+  a shape change, goes through the same weights (`outNow`, `park`). **Developer bar: How the book comes out** (Tilt
+  only / Slide then tilt) compares the motions: Tilt only tips it in place, without the slide. The book takes no touch
   itself, so a swipe or a fling that starts on it moves the row; a tap on it is hit-tested by the row (its faces, for
   that moment) and opens it instead of gliding to the spine under it. The 3D book is `aria-hidden`; the listbox stays
   the control.
@@ -345,16 +355,17 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   row); a tap on the selected spine opens the focus view, which fades in. In every landscape size the words stand in a slim column left of
   the row, no cover (`--spine-info-width`: 14rem on tablets, 11.5rem on phones), "I read this!" (and Renewed /
   Returned) one tap away; the freed width is the row's. Upright, the words stand above the row.
-- **The cover window** (1.49.0): the selected book and `--spine-window` (2) neighbours each side come out as 3D
-  books, one-sided at the row's ends (the developer bar's **Neighbours** 0–3 overrides the token). Each neighbour
-  slides and tips less than the one before (`--spine-window-pull` 0.45 0.2 0.1, `--spine-window-tilt` 14° 7° 3.5°,
-  always about its own foot); they come out after the settle, nearest first, `--duration-spine-window-stagger`
-  (40 ms) apart, and a fling shows the flat rise only. The row keeps neighbouring books apart however they rise
-  (`spacedMoves`, at least a quarter of the row's gap), and a 3D book is never wider than its flat book, so no two
-  3D books meet (proved frame by frame on the tablet emulator, and in `coverWindow.test.ts`). Covers are fetched
-  nearest first, 4 past the window each side; only the selected book loads the sharper `-L` copy (6 images
-  decoded at rest). A tap on a neighbour's book selects it; the next tap opens it. On a slow device (the
-  Bookstack's frame budget) the window shrinks a step at a time, unless the bar has picked a number.
+- **The preload window** (1.49.0; 1.50.1: neighbours no longer come out): the covers of `--spine-window` (2)
+  books each side of the selected one, and 4 more past them (`PRELOAD_PAST_WINDOW`), are fetched ahead, nearest
+  first, so a book coming out has its cover at once; no image is kept once fetched. The developer bar's
+  **Preload** 0–3 overrides the token. Only the selected book loads the sharper `-L` copy. The row keeps
+  neighbouring books apart however they rise (`spacedMoves`, at least a quarter of the row's gap), and a 3D book
+  is never wider than its flat book, so no two 3D books meet as they come and go (proved frame by frame on the
+  tablet emulator, and in `coverWindow.test.ts`). A tap on a neighbour selects it; the next tap opens it. On a
+  slow device (the Bookstack's frame budget: a second of motion over `SLOW_FRAME_MS`) the books drawn while the
+  row moves step down, 2 → 1 (the nearest only, its curve over half a spine) → 0 (the selected one comes out once
+  at rest), unless the bar has picked a Preload number. (1.47.0 drew the pages along each flat spine's top; that
+  cue is gone in 1.50.1: the plank, wall, shadows and far fade stay.)
 - **Variation** (1.49.0, `spineVary.ts`, the developer bar's **Variation**): from each book's key, so the same on
   every load. Most books stand a little back (1–5% of their depth, about a third flush; on the flat row shown as
   a shift towards the near end, `backShift`), a few have a wider gap beside them (the book drawn thinner in its
