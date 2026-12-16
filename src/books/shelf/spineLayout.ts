@@ -181,6 +181,16 @@ export function motionPulls(position: number, count: number, books: number = MOT
 }
 
 /**
+ * The Real 3D row's books past the screen's edge each side (an experiment: the developer bar's
+ * Books) at each step of the slow-device cap: `real` (the token's), then 1, then none of the row
+ * (-1: flat spines, the 3D books as without it). Never back up for the visit.
+ */
+export function realBufferAt(step: number, real: number): number {
+  if (real <= 0) return -1;
+  return step <= 0 ? real : step === 1 ? Math.min(1, real) : -1;
+}
+
+/**
  * How far the nearest neighbours move aside (px) so that `gap` shows between them and the middle
  * spine: the gap less the row's own (`rowGap`), plus how far the middle spine (`middleWidth`, all
  * of the growth) and a neighbour (`neighbourWeight` of it) grow towards each other. Never negative.

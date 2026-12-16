@@ -366,6 +366,20 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
   row moves step down, 2 → 1 (the nearest only, its curve over half a spine) → 0 (the selected one comes out once
   at rest), unless the bar has picked a Preload number. (1.47.0 drew the pages along each flat spine's top; that
   cue is gone in 1.50.1: the plank, wall, shadows and far fade stay.)
+- **Real 3D row** (an experiment, off by default: the developer bar's **Books**, Flat spines / Real 3D, kept for
+  the tab only, never a setting): every book on screen and `--spine-real-buffer` (4) more each side is a real
+  CSS 3D box in the row's 3D space (`RowBooks` with `real`; `SpineRow`'s `onScreen()` says which books are on
+  screen through the turn and the camera, walking out from the middle while the books are in order on screen),
+  drawing only the faces the camera can see: the spine, the top (a page
+  block, `--spine-real-pages` / `--spine-real-page-line`, dimmer in the dark) and the front cover, the side towards
+  the camera on the turned shelf (`Book3D`'s `seen`); no back, no fore-edge, no filters, no shadow of its own.
+  Each box stands in its flat spine's follow box (really set back, leaning only as far as the real boxes' room
+  allows: the follow box's lean leaves out the flat row's stand-in shift for a set-back, two books leaning
+  towards each other share the room, and a leaning box beside a moving book leans only as far as the room left
+  now), and its flat spine is hidden. At rest only the selected book is out; while the row moves the books by the middle come out as in the
+  flat row. Only books out of the row get their own layer (`will-change`). Covers load for the boxes only, so
+  only those are decoded. On a slow device (the same meter) it steps down for the visit: the buffer to 1, then
+  flat spines, then the flat row's own steps; a Preload number picked on the bar holds it.
 - **Variation** (1.49.0, `spineVary.ts`, the developer bar's **Variation**): from each book's key, so the same on
   every load. Most books stand a little back (1–5% of their depth, about a third flush; on the flat row shown as
   a shift towards the near end, `backShift`), a few have a wider gap beside them (the book drawn thinner in its

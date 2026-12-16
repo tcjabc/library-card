@@ -12,9 +12,11 @@ import { spineFillOf } from './spinePaint';
  * the scroller, so nothing that scrolls or clips holds 3D), turned with the shelf. Never in the
  * accessibility tree: the row's listbox is the control.
  */
-export function BookLayer({ children, layerRef, motionBooks }: { children: ReactNode; layerRef?: RefObject<HTMLDivElement | null>; motionBooks?: number }) {
+export function BookLayer({ children, layerRef, motionBooks, real }: { children: ReactNode; layerRef?: RefObject<HTMLDivElement | null>; motionBooks?: number; real?: number }) {
+  // The Real 3D row (an experiment): `real` books past the screen's edge each side are real boxes too.
+  const on = real !== undefined;
   return (
-    <div ref={layerRef} className="spine-row__layer" aria-hidden="true" data-motion-books={motionBooks}>
+    <div ref={layerRef} className={on ? 'spine-row__layer spine-row__layer--real' : 'spine-row__layer'} aria-hidden="true" data-motion-books={motionBooks} data-real={on ? real : undefined}>
       {children}
     </div>
   );
@@ -115,6 +117,11 @@ interface BookProps {
   onInnerEnd?: () => void;
   /** Told the cover's shape once its picture has loaded. */
   onAspect?: (aspect: number) => void;
+  /**
+   * Only the faces the row's camera can see (the Real 3D row, an experiment): its spine, its top
+   * and its front cover (the side towards the camera on the turned shelf); no back, no fore-edge.
+   */
+  seen?: boolean;
 }
 
 const own = (event: TransitionEvent<HTMLElement>) => event.target === event.currentTarget && event.propertyName === 'transform';
@@ -126,7 +133,7 @@ const own = (event: TransitionEvent<HTMLElement>) => event.target === event.curr
  * on top and at the back, the back cover in the spine's colour. Two elements: the outer one
  * moves it, the inner one tips (or turns) it, each with its own timing.
  */
-export function Book3D({ book, palette, box, place, outer, inner, hidden = false, sharp = true, onOuterEnd, onInnerEnd, onAspect }: BookProps) {
+export function Book3D({ book, palette, box, place, outer, inner, hidden = false, sharp = true, onOuterEnd, onInnerEnd, onAspect, seen = false }: BookProps) {
   const fill = useMemo(() => spineFillOf(book, palette), [book, palette]);
   // A row book's transforms are RowBooks' (written straight to it): only their origin here.
   const origin = `${(box.width / 2).toFixed(2)}px ${box.height.toFixed(2)}px 0px`;
@@ -159,9 +166,9 @@ export function Book3D({ book, palette, box, place, outer, inner, hidden = false
             onAspect={onAspect}
           />
         </span>
-        <span className="book3d__face book3d__back" style={{ backgroundColor: fill }} />
+        {!seen && <span className="book3d__face book3d__back" style={{ backgroundColor: fill }} />}
         <span className="book3d__face book3d__head" />
-        <span className="book3d__face book3d__edge" />
+        {!seen && <span className="book3d__face book3d__edge" />}
       </div>
     </div>
   );

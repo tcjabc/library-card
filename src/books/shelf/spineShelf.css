@@ -878,6 +878,26 @@
   transform: rotateX(90deg);
 }
 
+/* The Real 3D row (developer bar, an experiment): every book on screen is a box with only the faces
+   the camera sees (spine, top, front cover); no layer of its own but the books out of the row
+   (RowBooks writes will-change on those). Its tops are page blocks in their own tokens (dimmer in
+   the dark). */
+.spine-row__layer--real .book3d {
+  will-change: auto;
+}
+
+.spine-row__layer--real .book3d__head {
+  background-color: var(--spine-real-pages);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--spine-real-pages) 0,
+    var(--spine-real-pages) var(--book-page-stripe-paper),
+    var(--spine-real-page-line) var(--book-page-stripe-paper),
+    var(--spine-real-page-line)
+      calc(var(--book-page-stripe-paper) + var(--book-page-stripe-line))
+  );
+}
+
 /* The fore-edge: the pages' edges at the back, facing away. */
 .book3d__edge {
   top: 0;

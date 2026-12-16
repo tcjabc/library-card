@@ -91,6 +91,10 @@
   /* The shelf's near end: the plank's end grain and the wall's edge. */
   --spine-plank-end: #e2cda8;
   --spine-wall-edge: rgba(120, 86, 40, 0.3);
+  /* The Real 3D row's page blocks (the developer bar's Books: Real 3D, an experiment): each book's
+     top, cream pages and their lines between its covers' edges; a little dimmer in the dark. */
+  --spine-real-pages: #f6eedd;
+  --spine-real-page-line: #d8c9a8;
 
   /* Confetti */
   --confetti-1: #f59f00;
@@ -573,6 +577,9 @@
      more, PRELOAD_PAST_WINDOW) are fetched ahead, nearest first, so a book coming out has its
      cover at once. */
   --spine-window: 2;
+  /* The Real 3D row (developer bar, an experiment): every book on screen and --spine-real-buffer
+     more each side is a real 3D box (its spine, top and the side towards the camera). */
+  --spine-real-buffer: 4;
   /* Variation along the row (a hash of each book: the same every time; none with reduced motion):
      a book sits --spine-vary-back-least to --spine-vary-back-most of its depth further back, but
      --spine-vary-flush of them stand flush; --spine-vary-gap-share of them have a wider gap on one
@@ -876,6 +883,8 @@
     --spine-book-shadow: rgba(0, 0, 0, 0.7);
     --spine-plank-end: #3f2916;
     --spine-wall-edge: rgba(0, 0, 0, 0.5);
+    --spine-real-pages: #cfc5b0;
+    --spine-real-page-line: #a3936f;
     --color-stair: #3a2c1c;
     --color-stair-edge: #5c4630;
     /* A dusk sky and a meadow in the evening (no stars). */

@@ -21,7 +21,7 @@ import {
 } from './book3d';
 import { knownAspect, readBookTokens, readSettleMs, type BookTokens } from './book3dTokens';
 import { Book3D, BookLayer, BookShadow, BookTrack } from './SpineBook3D';
-import { MOTION_BOOKS, motionPulls } from './spineLayout';
+import { MOTION_BOOKS, motionPulls, realBufferAt } from './spineLayout';
 import type { SpineBook, SpineRowHandle } from './SpineRow';
 
 /** A 3D book in the row: which, where it stands, its camera, and where it is all the way out. */
@@ -75,6 +75,11 @@ interface RowBooksProps {
   hiddenKey: string | null;
   /** The developer bar picked a preload window: no slow-device cap (MOTION_BOOKS while moving). */
   fixed: boolean;
+  /**
+   * The Real 3D row (the developer bar's Books, an experiment; 0: off, flat spines): every book on
+   * screen and this many more each side is a real 3D box, only the faces the camera sees.
+   */
+  real?: number;
   handle: RefObject<RowBooksHandle | null>;
 }
 
@@ -90,7 +95,7 @@ const followsRow = (s: { falloff: boolean; motionBooks: number }) => s.falloff &
 const timingOf = (b: RowBook): PullTiming => ({ slideMs: b.tokens.slideMs, tipMs: b.tokens.tipMs, overlap: b.tokens.overlap, fadeMs: b.tokens.fadeMs, slides: b.look.pull > 0 });
 
 /** A transform or opacity written only where it changed. */
-function put(el: HTMLElement, name: 'transform' | 'opacity' | 'visibility', value: string) {
+function put(el: HTMLElement, name: 'transform' | 'opacity' | 'visibility' | 'willChange', value: string) {
   if (el.style[name] !== value) el.style[name] = value;
 }
 
@@ -113,14 +118,19 @@ function put(el: HTMLElement, name: 'transform' | 'opacity' | 'visibility', valu
  * moves takes one 3D book off for the visit (MOTION_BOOKS, then the nearest only, then none),
  * never back, unless the developer bar has picked a number.
  */
-export function RowBooks({ row, books, palette, selected, pull, falloff, active, hiddenKey, fixed, handle }: RowBooksProps) {
+export function RowBooks({ row, books, palette, selected, pull, falloff, active, hiddenKey, fixed, real = 0, handle }: RowBooksProps) {
   const layer = useRef<HTMLDivElement>(null);
   const [members, setMembers] = useState<RowBook[]>([]);
   const [motionBooks, setMotionBooks] = useState(MOTION_BOOKS);
-  const live = useRef({ row, books, selected, pull, falloff, active, hiddenKey, fixed, motionBooks, members });
+  /** The Real 3D row's step down on a slow device (realBufferAt): full, fewer books past the edges, flat. */
+  const [realStep, setRealStep] = useState(0);
+  const buffer = realBufferAt(realStep, real);
+  const live = useRef({ row, books, selected, pull, falloff, active, hiddenKey, fixed, motionBooks, members, buffer });
   useLayoutEffect(() => {
-    live.current = { row, books, selected, pull, falloff, active, hiddenKey, fixed, motionBooks, members };
+    live.current = { row, books, selected, pull, falloff, active, hiddenKey, fixed, motionBooks, members, buffer };
   });
+  /** The Real 3D row's books (first and last index): on screen and the buffer each side ([0, -1]: none). */
+  const range = useRef<[number, number]>([0, -1]);
   /** The book the row rests on (the selected one: the shelf's state follows a frame or so later). */
   const aim = useRef(selected);
   /** When the selection last changed (Still: the book comes out once its rise has eased in). */
@@ -203,6 +213,14 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
     if (!L || !h) return;
     const s = live.current;
     const want = weights();
+    // The Real 3D row: the books on screen and the buffer, as real boxes (the rest flat, never drawn).
+    const realOn = s.buffer >= 0;
+    if (realOn) {
+      const [from, to] = h.onScreen();
+      range.current = to < from ? [0, -1] : [Math.max(0, from - s.buffer), Math.min(s.books.length - 1, to + s.buffer)];
+    } else range.current = [0, -1];
+    const [r0, r1] = range.current;
+    const inReal = (i: number) => i >= r0 && i <= r1;
     const left = h.scrollLeft();
     // Where the row was for these weights, for the developer checks (beside each book's data-w).
     const at = h.moving() ? h.position().toFixed(3) : String(aim.current);
@@ -214,12 +232,27 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
       const book = track.querySelector<HTMLElement>('.book3d');
       const inner = book?.firstElementChild as HTMLElement | null;
       if (!b || !book || !inner) continue;
-      const w = s.books[b.index]?.key === b.key ? (want.get(b.index) ?? 0) : 0;
+      const current = s.books[b.index]?.key === b.key;
+      const w = current ? (want.get(b.index) ?? 0) : 0;
       put(track, 'transform', `translate3d(${(b.scrollLeft - left).toFixed(1)}px, 0px, 0px)`);
-      if (w <= 0) {
+      if (w <= 0 && !(current && inReal(b.index))) {
         // Gone at weight 0: its flat spine, exactly where it stood, shows instead (this frame).
         put(track, 'visibility', 'hidden');
         delete book.dataset.tappable;
+        continue;
+      }
+      if (w <= 0) {
+        // A Real 3D row's box in the row: where its flat book is, every face it shows showing, no layer of its own.
+        away.push(b.index);
+        if (track.dataset.w !== '0.000') track.dataset.w = '0.000';
+        put(track, 'visibility', b.key === s.hiddenKey ? 'hidden' : '');
+        put(book, 'transform', '');
+        put(inner, 'transform', '');
+        put(book, 'willChange', 'auto');
+        if (book.style.getPropertyValue('--book3d-faces') !== '1') book.style.setProperty('--book3d-faces', '1');
+        delete book.dataset.tappable;
+        const shadow = track.querySelector<HTMLElement>('.book3d-shadow');
+        if (shadow) put(shadow, 'opacity', '0');
         continue;
       }
       now.set(b.index, w);
@@ -232,7 +265,9 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
       const pose = pulledPose(b.slid, b.out, b.flat, st.slide, st.tip);
       put(book, 'transform', slideTransform(pose));
       put(inner, 'transform', tipTransform(pose));
-      const faces = st.faces.toFixed(3);
+      if (realOn) put(book, 'willChange', 'transform');
+      // In the Real 3D row every book shows its faces (its neighbours are boxes too, in front of what they hide).
+      const faces = realOn ? '1' : st.faces.toFixed(3);
       if (book.style.getPropertyValue('--book3d-faces') !== faces) book.style.setProperty('--book3d-faces', faces);
       // The selected book all the way out at rest opens on a tap (SpineShelf hit-tests the row's taps).
       if (w >= 0.999 && b.index === aim.current && !h.moving()) book.dataset.tappable = '1';
@@ -247,8 +282,9 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
     }
     h.setAway(away);
     shown.current = now;
-    // The books that should have a 3D copy now: any new one measured, any at weight 0 let go.
+    // The books that should have a 3D copy now: any new one measured, any at weight 0 let go (the Real 3D row's kept).
     const need = [...want.entries()].filter(([, w]) => w > 0).map(([i]) => i);
+    for (let i = r0; i <= r1; i++) if (!want.has(i) || (want.get(i) ?? 0) <= 0) need.push(i);
     const have = s.members.filter((m) => s.books[m.index]?.key === m.key);
     const same = need.length === have.length && need.every((i) => have.some((m) => m.index === i));
     if (same) return;
@@ -310,12 +346,15 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
     wasFollowing.current = now;
   });
 
-  /** Slow frames while the 3D books move with the row (a second of motion) take one off, never back. */
+  /**
+   * Slow frames while the 3D books move with the row (a second of motion) take one off, never back;
+   * the Real 3D row steps down first (fewer books past the edges, then flat spines).
+   */
   const meter = useRef({ until: 0, raf: 0, last: 0, ms: 0, frames: 0 });
   const watch = useCallback(() => {
     const m = meter.current;
     m.until = performance.now() + 250;
-    if (m.raf || live.current.fixed || live.current.motionBooks <= 0) return;
+    if (m.raf || live.current.fixed || (live.current.motionBooks <= 0 && live.current.buffer < 0)) return;
     m.last = 0;
     const tick = (t: number) => {
       if (m.last) {
@@ -327,7 +366,10 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
         const average = m.ms / m.frames;
         m.ms = 0;
         m.frames = 0;
-        if (average > SLOW_FRAME_MS && !live.current.fixed) setMotionBooks((c) => Math.max(0, c - 1));
+        if (average > SLOW_FRAME_MS && !live.current.fixed) {
+          if (live.current.buffer >= 0) setRealStep((c) => c + 1);
+          else setMotionBooks((c) => Math.max(0, c - 1));
+        }
       }
       m.raf = t < m.until ? requestAnimationFrame(tick) : 0;
     };
@@ -382,7 +424,7 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
     () => ({
       lift: () => {
         write();
-        if (live.current.row.current?.moving() && followsRow(live.current)) watch();
+        if (live.current.row.current?.moving() && (followsRow(live.current) || live.current.buffer >= 0)) watch();
       },
       track: (scrollLeft: number) => {
         const L = layer.current;
@@ -390,6 +432,14 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
         for (const track of L.querySelectorAll<HTMLElement>('.book3d-track')) {
           const from = Number(track.dataset.scrollFrom);
           if (Number.isFinite(from)) put(track, 'transform', `translate3d(${(from - scrollLeft).toFixed(1)}px, 0px, 0px)`);
+        }
+        if (live.current.buffer >= 0) {
+          // The Real 3D row: books coming on screen get their boxes, books gone past the buffer lose theirs.
+          const h = live.current.row.current;
+          const [from, to] = h?.onScreen() ?? [0, -1];
+          const [r0, r1] = range.current;
+          if (to >= from && (Math.max(0, from - live.current.buffer) !== r0 || Math.min(live.current.books.length - 1, to + live.current.buffer) !== r1)) write();
+          if (h?.moving()) watch();
         }
         if (!followsRow(live.current)) {
           // Timed: a book going back that the row has carried past its end is gone at once (nothing clips the layer).
@@ -481,24 +531,24 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
   );
 
   return (
-    <BookLayer layerRef={layer} motionBooks={motionBooks}>
+    <BookLayer layerRef={layer} motionBooks={motionBooks} real={buffer >= 0 ? buffer : undefined}>
       {members.map((b) => {
         const book = books[b.index]?.key === b.key ? books[b.index] : books.find((x) => x.key === b.key);
         if (!book) return null;
         // Only the selected book's sharper cover.
-        return <Member key={b.id} member={b} book={book} palette={palette} sharp={b.index === selected} onAspect={onAspect} />;
+        return <Member key={b.id} member={b} book={book} palette={palette} sharp={b.index === selected} seen={buffer >= 0} onAspect={onAspect} />;
       })}
     </BookLayer>
   );
 }
 
 /** One 3D book in the row's layer: drawn again only when it changes (another book coming or going leaves it be). */
-const Member = memo(function Member({ member: b, book, palette, sharp, onAspect }: { member: RowBook; book: SpineBook; palette: SpinePalette; sharp: boolean; onAspect: (key: string, aspect: number) => void }) {
+const Member = memo(function Member({ member: b, book, palette, sharp, seen, onAspect }: { member: RowBook; book: SpineBook; palette: SpinePalette; sharp: boolean; seen: boolean; onAspect: (key: string, aspect: number) => void }) {
   const key = b.key;
   const told = useCallback((aspect: number) => onAspect(key, aspect), [onAspect, key]);
   return (
     <BookTrack id={b.id} from={b.scrollLeft} index={b.index} box={b.box} shadow={<BookShadow place={shadowPlace(b.box, b.out, 0, 0)} />}>
-      <Book3D book={book} palette={palette} box={b.box} place={{ left: 0, top: 0 }} sharp={sharp} onAspect={told} />
+      <Book3D book={book} palette={palette} box={b.box} place={{ left: 0, top: 0 }} sharp={sharp} seen={seen} onAspect={told} />
     </BookTrack>
   );
 });

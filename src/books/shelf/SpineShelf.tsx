@@ -58,6 +58,8 @@ interface SpineShelfProps {
   neighbours?: number | null;
   /** The developer bar's Variation: each book a little different along the row (on by default). */
   variation?: boolean;
+  /** The developer bar's Books: Real 3D (an experiment, off by default): every book on screen a real 3D box. */
+  real?: boolean;
 }
 
 /** The focus view opened from the 3D book. */
@@ -113,7 +115,7 @@ const glide = (ms: number, delay = 0) => `transform ${Math.round(ms)}ms var(--ea
  * then the selected book's sharper copy (only it shows one); nothing keeps them once fetched.
  * A live region says the new book's title.
  */
-export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, farFade = true, label, active = true, onParked, onSelected, onUpDown, neighbours = null, variation = true }: SpineShelfProps) {
+export function SpineShelf({ books, focusParts, layout, look, angle, pull, falloff, farFade = true, label, active = true, onParked, onSelected, onUpDown, neighbours = null, variation = true, real = false }: SpineShelfProps) {
   const [chosen, setChosen] = useState<{ key: string | null; index: number }>({ key: books[0]?.key ?? null, index: 0 });
   const [announce, setAnnounce] = useState('');
   const keys = books.map((b) => b.key);
@@ -130,10 +132,11 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
   const [plain, setPlain] = useState<{ key: string; from: HTMLElement | null } | null>(null);
   /** The preload window's size from the token, unless the developer bar picked one. */
   const [tokenWindow] = useState(() => Math.max(0, Math.min(WINDOW_REACH, Math.round(readBookTokens().window))));
+  const [realBuffer] = useState(() => Math.max(0, Math.round(readBookTokens().realBuffer)));
   const size = neighbours ?? tokenWindow;
   // The 3D book switched off (the panel look, reduced motion) or on again, or another angle, way out
   // or rise: the row's 3D books start again (RowBooks is keyed on it) and come out the new way.
-  const shape = `${solid}|${angle}|${pull}|${variation}|${falloff}`;
+  const shape = `${solid}|${angle}|${pull}|${variation}|${falloff}|${real}`;
   const [wasShape, setWasShape] = useState(shape);
   if (wasShape !== shape) {
     setWasShape(shape);
@@ -351,6 +354,7 @@ export function SpineShelf({ books, focusParts, layout, look, angle, pull, fallo
               active={active}
               hiddenKey={focus ? focus.key : null}
               fixed={neighbours !== null}
+              real={real ? realBuffer : 0}
               handle={rowBooks}
             />
           )

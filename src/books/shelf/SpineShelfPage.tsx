@@ -40,6 +40,8 @@ interface Choices {
   neighbours: number | null;
   /** Each book a little different along the row. */
   variation: boolean;
+  /** Flat spines, or every book on screen a real 3D box (an experiment; for this tab only, never a setting). */
+  books: 'flat' | 'real';
 }
 
 const ANGLES = [0, 20, 30, 40] as const;
@@ -49,7 +51,7 @@ const CHOICES_KEY = 'library-card:dev-spines';
 const t = strings.dev;
 
 function readChoices(): Choices {
-  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide', farFade: true, tiers: 'two', neighbours: null, variation: true };
+  const fallback: Choices = { source: 'home', layout: 'top', falloff: true, look: 'book', angle: null, pull: 'slide', farFade: true, tiers: 'two', neighbours: null, variation: true, books: 'flat' };
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(CHOICES_KEY) ?? 'null') as Partial<Choices> | null;
     return {
@@ -63,6 +65,7 @@ function readChoices(): Choices {
       tiers: saved?.tiers === 'one' ? 'one' : fallback.tiers,
       neighbours: NEIGHBOURS.find((n) => n === saved?.neighbours) ?? null,
       variation: saved?.variation !== false,
+      books: saved?.books === 'real' ? 'real' : fallback.books,
     };
   } catch {
     return fallback;
@@ -197,6 +200,18 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
           options={NEIGHBOURS.map((n) => ({ value: String(n), label: String(n) }))}
         />
       </div>
+      <div className="spine-page__named">
+        <span aria-hidden="true">{t.spineBooks}</span>
+        <Segmented
+          label={t.spineBooks}
+          value={choices.books}
+          onChange={(books) => choose({ books })}
+          options={[
+            { value: 'flat', label: t.spineBooksFlat },
+            { value: 'real', label: t.spineBooksReal },
+          ]}
+        />
+      </div>
     </>
   );
 
@@ -243,7 +258,7 @@ export default function SpineShelfPage({ reader }: { reader: Reader }) {
 
   // The 3D book: the same in every landscape size, the details in a slim column left of the row.
   const layout: SpineLayout = phone ? 'side' : band ? (choices.look === 'book' ? 'side' : choices.layout) : 'top';
-  const shown = { bar, room, layout, look: choices.look, angle: choices.angle, pull: choices.pull, falloff: choices.falloff, farFade: choices.farFade, neighbours: choices.neighbours, variation: choices.variation } as const;
+  const shown = { bar, room, layout, look: choices.look, angle: choices.angle, pull: choices.pull, falloff: choices.falloff, farFade: choices.farFade, neighbours: choices.neighbours, variation: choices.variation, real: choices.books === 'real' } as const;
   if (two) return <TwoTierSpines reader={reader} {...shown} />;
   return choices.source === 'home' ? <HomeSpines reader={reader} {...shown} /> : <LibrarySpines reader={reader} {...shown} />;
 }
@@ -307,6 +322,7 @@ interface ShownProps {
   farFade: boolean;
   neighbours: number | null;
   variation: boolean;
+  real: boolean;
 }
 
 function HomeSpines({ reader, ...shown }: ShownProps) {
@@ -317,7 +333,7 @@ function LibrarySpines({ reader, ...shown }: ShownProps) {
   return <SpinePage source={useLibrarySpines(reader)} label={strings.library.activeLabel} {...shown} />;
 }
 
-function SpinePage({ source, label, bar, room, layout, look, angle, pull, falloff, farFade, neighbours, variation }: Omit<ShownProps, 'reader'> & { source: SpineSource; label: string }) {
+function SpinePage({ source, label, bar, room, layout, look, angle, pull, falloff, farFade, neighbours, variation, real }: Omit<ShownProps, 'reader'> & { source: SpineSource; label: string }) {
   const { loading, books, focusParts, coverCard, overlays } = source;
   /** The fallback's focus view: the book whose cover was tapped, and the cover. */
   const [focus, setFocus] = useState<{ key: string; from: HTMLElement } | null>(null);
@@ -376,6 +392,7 @@ function SpinePage({ source, label, bar, room, layout, look, angle, pull, fallof
           farFade={farFade}
           neighbours={neighbours}
           variation={variation}
+          real={real}
           label={label}
         />
       )}
@@ -388,7 +405,7 @@ function SpinePage({ source, label, bar, room, layout, look, angle, pull, fallof
  * Both shelves as two tiers (TwoTierShelf): My Bookshelf below, the Library above, each loaded and
  * acted on as on its own (Mine: "I read this!"; the Library: I read this! / Renewed / Returned).
  */
-function TwoTierSpines({ reader, bar, layout, look, angle, pull, falloff, farFade, neighbours, variation }: ShownProps) {
+function TwoTierSpines({ reader, bar, layout, look, angle, pull, falloff, farFade, neighbours, variation, real }: ShownProps) {
   const home = useHomeSpines(reader);
   const library = useLibrarySpines(reader);
   const tier = (source: SpineSource, name: string, label: string, empty: string): TierContent => ({
@@ -413,6 +430,7 @@ function TwoTierSpines({ reader, bar, layout, look, angle, pull, falloff, farFad
           farFade={farFade}
           neighbours={neighbours}
           variation={variation}
+          real={real}
           label={label}
           {...wire}
         />

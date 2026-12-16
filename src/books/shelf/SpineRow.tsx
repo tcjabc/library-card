@@ -105,6 +105,8 @@ export interface SpineRowHandle {
   moving: () => boolean;
   /** Where the row's middle is now, in spines along it (fractionalIndex of the scroll position, never a target). */
   position: () => number;
+  /** The first and last spine any part of which is on screen now, through the shelf's turn and camera ([0, -1]: none). */
+  onScreen: () => [number, number];
 }
 
 /** One book's variation as the row draws it (px and degrees). */
@@ -196,7 +198,8 @@ interface Glide {
  * moves) are never wider than their flat books, so they never meet. With the variation
  * (spineVary.ts) each book is a little different: set back, a wider gap, a lean (none near the
  * middle: its books stand straight to come out). Each book's 3D stand-in's
- * transform is on it too (data-follow: the same, but really set back and never leaning).
+ * transform is on it too (data-follow: the same, but really set back, and leaning only as far as
+ * the real boxes' room allows: the Real 3D row has no stand-in shift for a set-back).
  *
  * On the angled shelf the room's plank and wall end a little past the first and last book: their
  * wood moves with the row a frame at a time (transforms only), clipped at the shelf's ends, and
@@ -314,6 +317,18 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       const z = String(1 + Math.round(weight * 10));
       if (el.style.zIndex !== z) el.style.zIndex = z;
       next.set(index, el);
+    }
+    // A leaning book's box beside a moved one leans only as far as the room left now (its lean was
+    // worked out with that neighbour at rest): the Real 3D row's boxes would meet. Its flat spine
+    // stays as it was (flat spines drawn over each other do no harm).
+    for (const { index } of list) {
+      for (const j of [index - 1, index + 1]) {
+        if (at.has(j) || next.has(j) || !(m.drawn[j]?.lean > 0)) continue;
+        const el = bodies[j];
+        if (!el) continue;
+        draw(el, { flat: m.base[j] ?? '', follow: poseOf(m, j, where, position).follow });
+        next.set(j, el);
+      }
     }
     for (const [index, el] of lifted.current) {
       if (next.has(index)) continue;
@@ -812,6 +827,34 @@ export function SpineRow({ books, selected, onSelect, falloff, label, onMove, on
       },
       moving: () => moving.current,
       position: () => fractionalIndex(measured.current.centres, middle()),
+      onScreen: () => {
+        const m = measured.current;
+        const bodies = m.books;
+        const el = root.current;
+        if (!el || bodies.length === 0) return [0, -1];
+        const { left, right } = el.getBoundingClientRect();
+        // Out from the middle each way while the books are on screen and still in order: past the
+        // camera's horizon on the turned shelf a book's box on screen is no use (it can wrap round).
+        const mid = Math.max(0, Math.min(bodies.length - 1, Math.round(fractionalIndex(m.centres, middle()))));
+        const at = (i: number) => bodies[i].getBoundingClientRect();
+        let from = mid;
+        let edge = at(mid).left;
+        while (from > 0) {
+          const r = at(from - 1);
+          if (r.right <= left || r.left > edge) break;
+          edge = r.left;
+          from -= 1;
+        }
+        let to = mid;
+        edge = at(mid).left;
+        while (to < bodies.length - 1) {
+          const r = at(to + 1);
+          if (r.left >= right || r.left < edge) break;
+          edge = r.left;
+          to += 1;
+        }
+        return [from, to];
+      },
     }),
     [goTo],
   );
@@ -879,6 +922,8 @@ function poseOf(m: Measured, i: number, at: (j: number) => At, position: number 
   const k = 1 + m.grow * weight;
   const y = -m.raise * weight;
   let lean = 0;
+  /** The follow box's lean: as the flat book's, in the room the real boxes have (no stand-in shift for a set-back). */
+  let realLean = 0;
   if (d.lean > 0) {
     const keep = position === null ? 1 : leanKept(i - position);
     if (keep > 0) {
@@ -894,6 +939,15 @@ function poseOf(m: Measured, i: number, at: (j: number) => At, position: number 
         contact = Math.min(contact, m.heights[j] * kj);
       }
       lean = Math.min(d.lean * keep, leanAngle(roomPx, contact, 0, d.lean));
+      if (j >= 0 && j < m.widths.length) {
+        const o = at(j);
+        const kj = 1 + m.grow * o.weight;
+        const mine = m.centres[i] + offset + (d.side * k * m.widths[i]) / 2;
+        const theirs = m.centres[j] + o.offset - (d.side * kj * m.widths[j]) / 2;
+        // Two books leaning towards each other share the room between them.
+        const share = (m.drawn[j]?.lean ?? 0) > 0 && m.drawn[j].side === -d.side ? 2 : 1;
+        realLean = Math.min(lean, leanAngle(((theirs - mine) * d.side - m.clear) / share, contact, 0, d.lean));
+      } else realLean = lean;
     }
   }
   const x = offset + d.bx;
@@ -902,7 +956,8 @@ function poseOf(m: Measured, i: number, at: (j: number) => At, position: number 
   const moved = x !== 0 || y !== 0 || weight > 0 || tilt !== '';
   const flat = moved ? `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) ${tilt}scale(${k.toFixed(4)})` : '';
   const kk = k.toFixed(4);
-  const follow = `translate3d(${offset.toFixed(2)}px, ${y.toFixed(2)}px, ${(-d.back).toFixed(2)}px) scale3d(${kk}, ${kk}, ${kk})`;
+  const realTilt = realLean > 0.01 ? `translate(${corner.toFixed(2)}px, 0px) rotate(${(d.side * realLean).toFixed(3)}deg) translate(${(-corner).toFixed(2)}px, 0px) ` : '';
+  const follow = `translate3d(${offset.toFixed(2)}px, ${y.toFixed(2)}px, ${(-d.back).toFixed(2)}px) ${realTilt}scale3d(${kk}, ${kk}, ${kk})`;
   return { flat, follow };
 }
 

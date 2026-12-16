@@ -26,6 +26,8 @@ export interface BookTokens extends BookLook {
   fadeMs: number;
   /** The preload window: the covers of this many books each side of the selected one are fetched ahead (and PRELOAD_PAST_WINDOW more). */
   window: number;
+  /** The Real 3D row (an experiment): books past the screen's edge each side drawn as real boxes too. */
+  realBuffer: number;
 }
 
 const ms = (value: string, fallback: number) => {
@@ -55,6 +57,7 @@ export function readBookTokens(el: Element = document.documentElement): BookToke
     expandMs: ms(v('--duration-spine-expand'), 480),
     fadeMs: ms(v('--duration-crossfade'), 160),
     window: num('--spine-window', 2),
+    realBuffer: num('--spine-real-buffer', 4),
   };
 }
 
