@@ -20,10 +20,6 @@
   pointer-events: none;
 }
 
-.journey-scene--ocean_cliff {
-  background: var(--journey-scene-cliff-sky-mid);
-}
-
 .journey-scene--skyscraper {
   background: var(--journey-scene-tower-sky-mid);
 }

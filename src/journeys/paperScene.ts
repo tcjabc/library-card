@@ -38,6 +38,8 @@ export interface Piece {
   h?: number;
   /** Repeated across the whole view, or down its height `h` (from the bottom up). */
   tile?: 'x' | 'y';
+  /** From `x` on to the view's right edge instead, repeated both ways. */
+  onward?: boolean;
   /** Stretched across the whole view. */
   stretch?: boolean;
   flip?: boolean;
@@ -195,7 +197,7 @@ export interface PaperScene {
   theme: JourneyId;
   direction: JourneyDirection;
   layout: (steps: number) => Layout;
-  cover: (step: number) => Beside;
+  cover: (step: number, layout: Layout) => Beside;
   tag: (step: number, layout: Layout, first: boolean) => Beside;
   /** The sky's picture, and how many views tall it is: it slides by over the whole journey. */
   sky: { pic: string; span: number };

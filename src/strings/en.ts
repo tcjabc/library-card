@@ -1807,7 +1807,7 @@ export const en = {
     },
     ocean_cliff: {
       title: 'Ocean Cliff',
-      stages: ['Rock pools', 'Seabird ledges', 'Windy path', 'The lighthouse'],
+      stages: ['Crashing waves', 'Seabird ledges', 'Windy heights', 'The puffin nest'],
     },
     skyscraper: {
       title: 'Skyscraper',

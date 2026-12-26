@@ -39,9 +39,15 @@
   will-change: transform;
 }
 
+.paper-finish--wide .paper-finish__camera .paper-piece--onward {
+  right: calc(50% - 50% / var(--paper-scale));
+  will-change: transform;
+}
+
 /* Drawn again at the small size, sharp. */
 .paper-finish--landed .paper-finish__camera,
 .paper-finish--landed .paper-finish__camera .paper-piece--across,
+.paper-finish--landed .paper-finish__camera .paper-piece--onward,
 .paper-finish--landed .paper-plain-ground {
   will-change: auto;
 }

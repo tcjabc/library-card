@@ -1,0 +1,530 @@
+{
+  "sky": {
+    "width": 16,
+    "height": 1000,
+    "files": {
+      "2": {
+        "file": "sky@1x.webp",
+        "bytes": 352,
+        "pixels": 16000
+      },
+      "1.5": {
+        "file": "sky@1x.webp",
+        "bytes": 352,
+        "pixels": 16000
+      }
+    }
+  },
+  "sun": {
+    "width": 126,
+    "height": 126,
+    "files": {
+      "2": {
+        "file": "sun@1x.webp",
+        "bytes": 2426,
+        "pixels": 15876
+      },
+      "1.5": {
+        "file": "sun@1x.webp",
+        "bytes": 2426,
+        "pixels": 15876
+      }
+    }
+  },
+  "cloud": {
+    "width": 92,
+    "height": 50,
+    "files": {
+      "2": {
+        "file": "cloud@2x.webp",
+        "bytes": 2648,
+        "pixels": 18400
+      },
+      "1.5": {
+        "file": "cloud@1.5x.webp",
+        "bytes": 1974,
+        "pixels": 10350
+      }
+    }
+  },
+  "sea": {
+    "width": 640,
+    "height": 300,
+    "files": {
+      "2": {
+        "file": "sea@1x.webp",
+        "bytes": 2672,
+        "pixels": 192000
+      },
+      "1.5": {
+        "file": "sea@1x.webp",
+        "bytes": 2672,
+        "pixels": 192000
+      }
+    }
+  },
+  "stacks": {
+    "width": 100,
+    "height": 116,
+    "files": {
+      "2": {
+        "file": "stacks@2x.webp",
+        "bytes": 6560,
+        "pixels": 46400
+      },
+      "1.5": {
+        "file": "stacks@1.5x.webp",
+        "bytes": 4556,
+        "pixels": 26100
+      }
+    }
+  },
+  "arch": {
+    "width": 226,
+    "height": 246,
+    "files": {
+      "2": {
+        "file": "arch@2x.webp",
+        "bytes": 22510,
+        "pixels": 222384
+      },
+      "1.5": {
+        "file": "arch@1.5x.webp",
+        "bytes": 15200,
+        "pixels": 125091
+      }
+    }
+  },
+  "face": {
+    "width": 640,
+    "height": 832,
+    "files": {
+      "2": {
+        "file": "face@2x.webp",
+        "bytes": 94956,
+        "pixels": 2129920
+      },
+      "1.5": {
+        "file": "face@1.5x.webp",
+        "bytes": 56272,
+        "pixels": 1198080
+      }
+    }
+  },
+  "edge": {
+    "width": 130,
+    "height": 520,
+    "files": {
+      "2": {
+        "file": "edge@2x.webp",
+        "bytes": 19852,
+        "pixels": 270400
+      },
+      "1.5": {
+        "file": "edge@1.5x.webp",
+        "bytes": 12562,
+        "pixels": 152100
+      }
+    }
+  },
+  "turf-end": {
+    "width": 130,
+    "height": 96,
+    "files": {
+      "2": {
+        "file": "turf-end@2x.webp",
+        "bytes": 10186,
+        "pixels": 49920
+      },
+      "1.5": {
+        "file": "turf-end@1.5x.webp",
+        "bytes": 7328,
+        "pixels": 28080
+      }
+    }
+  },
+  "turf": {
+    "width": 416,
+    "height": 96,
+    "files": {
+      "2": {
+        "file": "turf@2x.webp",
+        "bytes": 31846,
+        "pixels": 159744
+      },
+      "1.5": {
+        "file": "turf@1.5x.webp",
+        "bytes": 22402,
+        "pixels": 89856
+      }
+    }
+  },
+  "lighthouse": {
+    "width": 200,
+    "height": 236,
+    "files": {
+      "2": {
+        "file": "lighthouse@2x.webp",
+        "bytes": 15016,
+        "pixels": 188800
+      },
+      "1.5": {
+        "file": "lighthouse@1.5x.webp",
+        "bytes": 10516,
+        "pixels": 106200
+      }
+    }
+  },
+  "ledge": {
+    "width": 188,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "ledge@2x.webp",
+        "bytes": 8838,
+        "pixels": 69184
+      },
+      "1.5": {
+        "file": "ledge@1.5x.webp",
+        "bytes": 6230,
+        "pixels": 38916
+      }
+    }
+  },
+  "ledge-thrift": {
+    "width": 188,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "ledge-thrift@2x.webp",
+        "bytes": 10628,
+        "pixels": 69184
+      },
+      "1.5": {
+        "file": "ledge-thrift@1.5x.webp",
+        "bytes": 7538,
+        "pixels": 38916
+      }
+    }
+  },
+  "ledge-top": {
+    "width": 262,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "ledge-top@2x.webp",
+        "bytes": 10164,
+        "pixels": 96416
+      },
+      "1.5": {
+        "file": "ledge-top@1.5x.webp",
+        "bytes": 7016,
+        "pixels": 54234
+      }
+    }
+  },
+  "ledge-pale": {
+    "width": 188,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "ledge-pale@2x.webp",
+        "bytes": 8558,
+        "pixels": 69184
+      },
+      "1.5": {
+        "file": "ledge-pale@1.5x.webp",
+        "bytes": 6048,
+        "pixels": 38916
+      }
+    }
+  },
+  "ledge-thrift-pale": {
+    "width": 188,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "ledge-thrift-pale@2x.webp",
+        "bytes": 10352,
+        "pixels": 69184
+      },
+      "1.5": {
+        "file": "ledge-thrift-pale@1.5x.webp",
+        "bytes": 7268,
+        "pixels": 38916
+      }
+    }
+  },
+  "ledge-top-pale": {
+    "width": 262,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "ledge-top-pale@2x.webp",
+        "bytes": 9774,
+        "pixels": 96416
+      },
+      "1.5": {
+        "file": "ledge-top-pale@1.5x.webp",
+        "bytes": 6860,
+        "pixels": 54234
+      }
+    }
+  },
+  "waves-1": {
+    "width": 640,
+    "height": 128,
+    "files": {
+      "2": {
+        "file": "waves-1@1x.webp",
+        "bytes": 3454,
+        "pixels": 81920
+      },
+      "1.5": {
+        "file": "waves-1@1x.webp",
+        "bytes": 3454,
+        "pixels": 81920
+      }
+    }
+  },
+  "waves-2": {
+    "width": 624,
+    "height": 110,
+    "files": {
+      "2": {
+        "file": "waves-2@1x.webp",
+        "bytes": 5540,
+        "pixels": 68640
+      },
+      "1.5": {
+        "file": "waves-2@1x.webp",
+        "bytes": 5540,
+        "pixels": 68640
+      }
+    }
+  },
+  "splash": {
+    "width": 212,
+    "height": 126,
+    "files": {
+      "2": {
+        "file": "splash@2x.webp",
+        "bytes": 15802,
+        "pixels": 106848
+      },
+      "1.5": {
+        "file": "splash@1.5x.webp",
+        "bytes": 10780,
+        "pixels": 60102
+      }
+    }
+  },
+  "rock": {
+    "width": 184,
+    "height": 90,
+    "files": {
+      "2": {
+        "file": "rock@2x.webp",
+        "bytes": 6400,
+        "pixels": 66240
+      },
+      "1.5": {
+        "file": "rock@1.5x.webp",
+        "bytes": 4486,
+        "pixels": 37260
+      }
+    }
+  },
+  "puffin": {
+    "width": 104,
+    "height": 104,
+    "files": {
+      "2": {
+        "file": "puffin@2x.webp",
+        "bytes": 7394,
+        "pixels": 43264
+      },
+      "1.5": {
+        "file": "puffin@1.5x.webp",
+        "bytes": 5152,
+        "pixels": 24336
+      }
+    }
+  },
+  "mate": {
+    "width": 80,
+    "height": 82,
+    "files": {
+      "2": {
+        "file": "mate@2x.webp",
+        "bytes": 5652,
+        "pixels": 26240
+      },
+      "1.5": {
+        "file": "mate@1.5x.webp",
+        "bytes": 4008,
+        "pixels": 14760
+      }
+    }
+  },
+  "chick": {
+    "width": 48,
+    "height": 44,
+    "files": {
+      "2": {
+        "file": "chick@2x.webp",
+        "bytes": 2718,
+        "pixels": 8448
+      },
+      "1.5": {
+        "file": "chick@1.5x.webp",
+        "bytes": 1774,
+        "pixels": 4752
+      }
+    }
+  },
+  "nest": {
+    "width": 112,
+    "height": 46,
+    "files": {
+      "2": {
+        "file": "nest@2x.webp",
+        "bytes": 4530,
+        "pixels": 20608
+      },
+      "1.5": {
+        "file": "nest@1.5x.webp",
+        "bytes": 3272,
+        "pixels": 11592
+      }
+    }
+  },
+  "hearts": {
+    "width": 40,
+    "height": 44,
+    "files": {
+      "2": {
+        "file": "hearts@2x.webp",
+        "bytes": 1852,
+        "pixels": 7040
+      },
+      "1.5": {
+        "file": "hearts@1.5x.webp",
+        "bytes": 1236,
+        "pixels": 3960
+      }
+    }
+  },
+  "gull": {
+    "width": 78,
+    "height": 62,
+    "files": {
+      "2": {
+        "file": "gull@2x.webp",
+        "bytes": 4208,
+        "pixels": 19344
+      },
+      "1.5": {
+        "file": "gull@1.5x.webp",
+        "bytes": 2984,
+        "pixels": 10881
+      }
+    }
+  },
+  "gannet": {
+    "width": 78,
+    "height": 62,
+    "files": {
+      "2": {
+        "file": "gannet@2x.webp",
+        "bytes": 4268,
+        "pixels": 19344
+      },
+      "1.5": {
+        "file": "gannet@1.5x.webp",
+        "bytes": 3026,
+        "pixels": 10881
+      }
+    }
+  },
+  "booby-flying": {
+    "width": 78,
+    "height": 62,
+    "files": {
+      "2": {
+        "file": "booby-flying@2x.webp",
+        "bytes": 4452,
+        "pixels": 19344
+      },
+      "1.5": {
+        "file": "booby-flying@1.5x.webp",
+        "bytes": 3082,
+        "pixels": 10881
+      }
+    }
+  },
+  "dive": {
+    "width": 40,
+    "height": 152,
+    "files": {
+      "2": {
+        "file": "dive@2x.webp",
+        "bytes": 4400,
+        "pixels": 24320
+      },
+      "1.5": {
+        "file": "dive@1.5x.webp",
+        "bytes": 3098,
+        "pixels": 13680
+      }
+    }
+  },
+  "booby": {
+    "width": 62,
+    "height": 78,
+    "files": {
+      "2": {
+        "file": "booby@2x.webp",
+        "bytes": 4682,
+        "pixels": 19344
+      },
+      "1.5": {
+        "file": "booby@1.5x.webp",
+        "bytes": 3162,
+        "pixels": 10881
+      }
+    }
+  },
+  "close-spray": {
+    "width": 300,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "close-spray@0.5x.webp",
+        "bytes": 3340,
+        "pixels": 19500
+      },
+      "1.5": {
+        "file": "close-spray@0.5x.webp",
+        "bytes": 3340,
+        "pixels": 19500
+      }
+    }
+  },
+  "close-grass": {
+    "width": 260,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "close-grass@0.5x.webp",
+        "bytes": 3822,
+        "pixels": 16900
+      },
+      "1.5": {
+        "file": "close-grass@0.5x.webp",
+        "bytes": 3822,
+        "pixels": 16900
+      }
+    }
+  }
+}

@@ -88,7 +88,7 @@ describe('built-in journeys resolve exactly as before', () => {
     expect(pinned).toEqual([
       { id: 'ocean_deep', title: 'Ocean Deep', emoji: '🐋', steps: 5, direction: 'down', colorVar: '--journey-ocean-deep', stages: '1:Open water|4:Into the trench|5:Sea floor' },
       { id: 'redwood_tree', title: 'Redwood Tree', emoji: '🌲', steps: 8, direction: 'up', colorVar: '--journey-redwood-tree', stages: '2:Mossy roots|4:First branches|6:Squirrel nest|8:The treetop' },
-      { id: 'ocean_cliff', title: 'Ocean Cliff', emoji: '🪨', steps: 10, direction: 'up', colorVar: '--journey-ocean-cliff', stages: '2:Rock pools|5:Seabird ledges|8:Windy path|10:The lighthouse' },
+      { id: 'ocean_cliff', title: 'Ocean Cliff', emoji: '🪨', steps: 10, direction: 'up', colorVar: '--journey-ocean-cliff', stages: '2:Crashing waves|5:Seabird ledges|8:Windy heights|10:The puffin nest' },
       { id: 'skyscraper', title: 'Skyscraper', emoji: '🏙️', steps: 12, direction: 'up', colorVar: '--journey-skyscraper', stages: '3:The lobby|6:Sky lobby|9:Observation deck|12:The roof' },
       { id: 'rapunzel_tower', title: 'Rapunzel’s Tower', emoji: '🏰', steps: 15, direction: 'up', colorVar: '--journey-rapunzel-tower', stages: expect.stringMatching(/^3:.*\|7:.*\|11:.*\|15:/) },
       { id: 'hot_air_balloon', title: 'Hot-Air Balloon', emoji: '🎈', steps: 20, direction: 'up', colorVar: '--journey-hot-air-balloon', stages: expect.stringMatching(/^4:.*\|8:.*\|12:.*\|16:.*\|20:/) },

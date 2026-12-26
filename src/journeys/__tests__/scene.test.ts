@@ -20,7 +20,6 @@ const OCEAN = { travel: 200, factors: { far: 0.2, mid: 0.5, near: 1 } };
 describe('scenes: which journeys have one', () => {
   it('every journey has art: a drawn scene, or cut paper, never both', () => {
     expect(Object.keys(SCENES).sort()).toEqual([
-      'ocean_cliff',
       'rapunzel_tower',
       'skyscraper',
     ]);

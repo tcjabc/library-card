@@ -124,24 +124,6 @@
   --journey-scene-cloud: #ffffff;
   --journey-scene-cloud-shade: #e3eef7;
   /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
-  --journey-scene-cliff-sky-high: #e6f4fb;
-  --journey-scene-cliff-sky-mid: #c4e3f5;
-  --journey-scene-cliff-sky-low: #a6d3ee;
-  --journey-scene-cliff-sea-far: #5aa6d4;
-  --journey-scene-cliff-horizon: #eaf6fd;
-  --journey-scene-cliff-sail: #ffffff;
-  --journey-scene-cliff-boat: #8b5a2b;
-  --journey-scene-cliff-rock: #8c7f72;
-  --journey-scene-cliff-ledge: #a89a8b;
-  --journey-scene-cliff-grass: #6aa84f;
-  --journey-scene-cliff-lighthouse: #f8f9fa;
-  --journey-scene-cliff-lighthouse-band: #e03131;
-  --journey-scene-cliff-lighthouse-room: #495057;
-  --journey-scene-cliff-lamp: #ffd43b;
-  --journey-scene-cliff-gull: #495057;
-  --journey-scene-cliff-rock-near: #6e6358;
-  --journey-scene-cliff-foam: #ffffff;
-  --journey-scene-cliff-sea: #2f86c6;
   /* Skyscraper: a city dawn, the glass tower and its windows, the antenna, the street below. */
   --journey-scene-tower-sky-high: #9fd0f2;
   --journey-scene-tower-sky-mid: #f6c9c9;
@@ -231,6 +213,11 @@
   --paper-ladder-night-1: #333985;
   --paper-ladder-night-2: #4d63b0;
   --paper-ladder-night-3: #a9c8e2;
+  /* Ocean Cliff: the sky, its colour at the top, the sea and the rock. */
+  --paper-cliff-sky: #bfe3e2;
+  --paper-cliff-top: #58a7d2;
+  --paper-cliff-sea: #2f86a6;
+  --paper-cliff-rock: #bba68e;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -241,7 +228,6 @@
   --duration-paper-twinkle: 1100ms;
   /* Dark mode dims the whole picture a little, with one sheet: the art itself has one version. */
   --paper-dim: transparent;
-  --journey-scene-cliff-beam: rgba(255, 236, 153, 0.55);
   --journey-scene-tower-firework-a: #e64980;
   --journey-scene-tower-firework-b: #f59f00;
   --journey-scene-tower-firework-c: #7048e8;
@@ -876,24 +862,6 @@
     --journey-ocean-cliff: #127e91;
     --journey-skyscraper: #56606b;
     /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
-    --journey-scene-cliff-sky-high: #2f3a6a;
-    --journey-scene-cliff-sky-mid: #3c4677;
-    --journey-scene-cliff-sky-low: #55507a;
-    --journey-scene-cliff-sea-far: #22476e;
-    --journey-scene-cliff-horizon: #6b88a8;
-    --journey-scene-cliff-sail: #c9cfe0;
-    --journey-scene-cliff-boat: #6e4a2a;
-    --journey-scene-cliff-rock: #4e4740;
-    --journey-scene-cliff-ledge: #6b625a;
-    --journey-scene-cliff-grass: #3f6e34;
-    --journey-scene-cliff-lighthouse: #d9dde6;
-    --journey-scene-cliff-lighthouse-band: #b8323a;
-    --journey-scene-cliff-lighthouse-room: #343a40;
-    --journey-scene-cliff-lamp: #ffd43b;
-    --journey-scene-cliff-gull: #ced4da;
-    --journey-scene-cliff-rock-near: #3c3631;
-    --journey-scene-cliff-foam: #b7c9dd;
-    --journey-scene-cliff-sea: #173f6b;
     /* Skyscraper: a city dawn, the glass tower and its windows, the antenna, the street below. */
     --journey-scene-tower-sky-high: #222a55;
     --journey-scene-tower-sky-mid: #4a3f6e;
@@ -949,7 +917,6 @@
     /* Finale flourishes (1.29.0). */
     --paper-dim: rgba(14, 20, 42, 0.32);
     --paper-dim-deep: rgba(14, 20, 42, 0.16);
-    --journey-scene-cliff-beam: rgba(255, 228, 130, 0.35);
     --journey-scene-tower-firework-a: #f06595;
     --journey-scene-tower-firework-b: #fcc419;
     --journey-scene-tower-firework-c: #9775fa;

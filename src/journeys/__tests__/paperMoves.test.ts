@@ -168,7 +168,7 @@ describe.each(ARTS)('$name: its finish', ({ art }) => {
     const all = new Set(finishPictures(art, 'full'));
     expect(noFinish(art, { arrived: false, loaded: new Set() })).toBe(false);
     expect(noFinish(art, { arrived: true, loaded: all })).toBe(false);
-    for (const name of [...scene.needed, scene.wide[0].pic, 'well-done']) expect(noFinish(art, { arrived: true, loaded: new Set([...all].filter((n) => n !== name)) }), name).toBe(true);
+    for (const name of [...scene.needed, ...scene.wide.slice(0, 1).map((piece) => piece.pic), 'well-done']) expect(noFinish(art, { arrived: true, loaded: new Set([...all].filter((n) => n !== name)) }), name).toBe(true);
   });
 });
 

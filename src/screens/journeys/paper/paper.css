@@ -44,6 +44,11 @@
   width: 100%;
 }
 
+/* On to the right edge from where it starts. */
+.paper-piece--onward {
+  right: 0;
+}
+
 /* Behind ------------------------------------------------------------------- */
 
 .paper-back {
@@ -134,6 +139,10 @@
 .paper-world--wide .paper-plain-ground {
   left: calc(var(--paper-centre, 50%) - 50% / var(--paper-scale));
   width: calc(100% / var(--paper-scale));
+}
+
+.paper-world--wide .paper-piece--onward {
+  right: calc(100% - var(--paper-centre, 50%) - 50% / var(--paper-scale));
 }
 
 /* Fine detail would only shimmer at the small size. */

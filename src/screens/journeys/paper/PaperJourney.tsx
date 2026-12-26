@@ -199,7 +199,7 @@ export function PaperTrack({ art, journey, progress, readerId, recordId, avatar,
             {up ? finishRow : startRow}
             {stepOrder(scene, steps).map((i) => {
               const { label: name, stage, cover, filled, current } = row(i);
-              const coverAt = scene.cover(i);
+              const coverAt = scene.cover(i, layout);
               return (
                 <li
                   key={i}
