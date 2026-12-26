@@ -26,6 +26,32 @@ The scene, scene art, backdrop colour and poster art are looked up by `theme`, n
 journey's scene travel is `customTravel(N)` (about 34 px a book, 100–640 px) with the theme's
 layer factors; built-ins keep their own.
 
+**Built-in journeys are 15 books by default (since 1.52.0).** The step counts in `journeys.ts` never
+change: readers on a built-in, and their history, depend on them. A new start picks a length instead
+(15, or 3–30; `STANDARD_LENGTH`, `STANDARD_PRESETS` in `src/journeys/resolve.ts`):
+- **At the built-in's own length** (Rapunzel's Tower at 15, Rocket at 30) it starts under the
+  built-in's id, as before.
+- **At any other length** the reader's `journey_id` is `custom:std-<theme>-<steps>`, for example
+  `custom:std-rocket_through_space-15`. `startStandardJourney` saves that row in `custom_journeys` with
+  the start, in one transaction: fixed id, fixed times, no name, archived from the start (docs/sync.md).
+- **On screen it is the built-in**: its title, emoji, colour, scene and finale, with stages and scene
+  travel scaled to the length. `resolve.ts` reads theme and length from the id alone, so it is right
+  even before the row has synced. It is never listed under "Our journeys", in Grown-ups → Readers →
+  Journeys, or in the sync counts.
+- **In the gallery** a built-in's card shows 15 books, or the reader's own length while they're on it;
+  its ✓ count adds every length together.
+
+**Starting one** (`StartJourneySheet.tsx`): a child picks it, then "A grown-up is here" opens the check
+used for reads (`GrownUpCheck`: the household PIN, or the multiplication gate without one; it always
+asks, and doesn't open grown-up mode). The grown-up then sees the length, can change it, and starts it.
+"Later", ✕ and Back save nothing, so there is no waiting state. A grown-up reader goes straight to the
+length. The length can't be changed after the start.
+
+The household's own journeys ("Our journeys") need the same check for a child, but have no length to
+pick: passing it starts the journey at the length it was made with. A grown-up reader starts one with a
+tap, confirming first only if another journey is going. Who needs what is `startSteps`
+(`src/journeys/startFlow.ts`).
+
 **Custom journeys on screen (since 1.26.0).**
 - **Making them:** grown-ups make them in Grown-ups → Readers → Journeys (or "Create custom journey"
   under Cards → Journey posters):

@@ -191,6 +191,9 @@ describe('local counts', () => {
     await store.archiveCustomJourney(journey.id); // archived ones count too: a replace would drop them
     expect(await sync.localCounts()).toEqual({ readers: 1, homeBooks: 1, libraries: 1, collections: 1, notes: 1, customJourneys: 1, loans: 1, libraryCards: 1, reads: 2 });
     expect(await sync.localItemCount()).toBe(10);
+    // A built-in at another length keeps a hidden row there: not one of the household's own.
+    await store.startStandardJourney(reader.id, 'ocean_deep', 15);
+    expect((await sync.localCounts()).customJourneys).toBe(1);
     void generateKey;
   });
 });

@@ -3,11 +3,16 @@ import { createSyncStore } from '../sync/adapter';
 import {
   DEFAULT_LOAN_DAYS,
   HOUSEHOLD_ID,
+  JOURNEY_THEMES,
   MAX_COVER_BYTES,
+  STANDARD_JOURNEY_AT,
   customJourneyIdOf,
   customJourneyRef,
   noteViewId,
+  parseStandardJourneyId,
+  standardJourneyId,
   READ_TAP_GUARD_MS,
+  type CustomJourney,
   type DataChange,
   type ReadEvent,
 } from '../DataStore';
@@ -721,6 +726,58 @@ export const storageChecks: StorageCheck[] = [
     await store.importBackup(JSON.parse(JSON.stringify(backup)));
     equal((await store.listCustomJourneys(h.id, { includeArchived: true })).map((x) => [x.name, x.steps, x.archived_at !== null]), [['Up and away', 4, false], [null, 9, true]], 'restored');
     equal((await store.getActiveJourney(a.id))?.id, started.id, 'and the reader is still on it');
+  }),
+
+  check('custom journeys', 'a standard journey: started with its hidden row in one go, one row however often, archived from the start, never edited', async (ctx) => {
+    const { store, h, a, b } = await withReaders(ctx);
+    for (const theme of JOURNEY_THEMES) {
+      const id = standardJourneyId(theme, 30);
+      ok(id.length <= 40 && `custom_journeys:${id}`.length <= 64 && customJourneyRef(id).length <= 64, 'ids that fit sync', id);
+      equal(parseStandardJourneyId(id), { theme, steps: 30 }, 'the id round-trips');
+    }
+    const notStandard = ['std-ocean_deep-2', 'std-ocean_deep-31', 'std-ocean_deep-05', 'std-nowhere-15', 'std-ocean_deep-15x', '0b9c4d6e-1111-4a2b-9c3d-123456789abc'];
+    equal(notStandard.map(parseStandardJourneyId), notStandard.map(() => null), 'anything else is not one');
+
+    const first = await store.startStandardJourney(a.id, 'rocket_through_space', 15);
+    equal(first.journey_id, 'custom:std-rocket_through_space-15', 'the reader is on the fixed id');
+    equal((await store.getActiveJourney(a.id))?.id, first.id, 'and it is active');
+    const row: CustomJourney = { id: 'std-rocket_through_space-15', household_id: h.id, theme: 'rocket_through_space', steps: 15, name: null, created_at: STANDARD_JOURNEY_AT, archived_at: STANDARD_JOURNEY_AT };
+    equal(await store.getCustomJourney(row.id), row, 'every field fixed');
+    await store.startStandardJourney(b.id, 'rocket_through_space', 15);
+    const again = await store.startStandardJourney(a.id, 'rocket_through_space', 15);
+    equal(await store.listCustomJourneys(h.id, { includeArchived: true }), [row], 'one row for every start');
+    equal(await store.listCustomJourneys(h.id), [], 'never among the household’s own');
+    equal((await store.listJourneyHistory(a.id)).map((j) => [j.id, j.abandoned_at !== null]).sort(), [[first.id, true], [again.id, false]].sort(), 'starting again stops the first');
+
+    await rejectsWithCode(store.startStandardJourney(a.id, 'ocean_deep', 2), 'invalid', 'too short');
+    await rejectsWithCode(store.startStandardJourney(a.id, 'ocean_deep', 31), 'invalid', 'too long');
+    await rejectsWithCode(store.startStandardJourney(a.id, 'moon_base' as 'ocean_deep', 15), 'invalid', 'unknown theme');
+    await rejectsWithCode(store.startStandardJourney('nobody', 'ocean_deep', 15), 'not_found', 'unknown reader');
+    equal(await store.getCustomJourney('std-ocean_deep-15'), null, 'a failed start leaves no row');
+    await rejectsWithCode(store.updateCustomJourney(row.id, { steps: 20 }), 'invalid', 'no longer length');
+    await rejectsWithCode(store.updateCustomJourney(row.id, { name: 'Mine' }), 'invalid', 'no name');
+    equal((await store.archiveCustomJourney(row.id)).archived_at, STANDARD_JOURNEY_AT, 'archived since the start');
+  }),
+  check('custom journeys', 'a backup keeps standard journeys, active and finished; restored where the same one exists, there is still one', async (ctx) => {
+    const { store, h, a, b } = await withReaders(ctx);
+    const going = await store.startStandardJourney(a.id, 'ocean_deep', 15);
+    const done = await store.startStandardJourney(b.id, 'skyscraper', 7);
+    await store.completeJourney(done.id);
+    const rows = await store.listCustomJourneys(h.id, { includeArchived: true });
+    const backup = JSON.parse(JSON.stringify(await store.exportBackup()));
+    equal(backup.tables.custom_journeys.map((j: { id: string }) => j.id).sort(), ['std-ocean_deep-15', 'std-skyscraper-7'], 'exported');
+    const restored = async (what: string) => {
+      equal(await store.listCustomJourneys(h.id, { includeArchived: true }), rows, `${what}: the rows`);
+      equal((await store.getActiveJourney(a.id))?.id, going.id, `${what}: still on it`);
+      equal(await store.countCompletedJourneys(b.id), { 'custom:std-skyscraper-7': 1 }, `${what}: still finished`);
+    };
+    await store.importBackup(backup);
+    await restored('over the same data');
+    await store.resetDevice();
+    await store.importBackup(backup);
+    await restored('on an empty device');
+    await store.startStandardJourney(b.id, 'ocean_deep', 15);
+    equal((await store.listCustomJourneys(h.id, { includeArchived: true })).length, 2, 'started again after a restore: the same row');
   }),
 
   // Home items --------------------------------------------------------------------

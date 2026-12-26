@@ -25,8 +25,12 @@ import {
   NOTE_EVERYONE,
   NOTE_TRIGGERS,
   collectionIdForIsbn,
+  STANDARD_JOURNEY_AT,
+  customJourneyRef,
   isJourneyTheme,
   noteViewId,
+  parseStandardJourneyId,
+  standardJourneyId,
   type CustomJourney,
   type CustomJourneyPatch,
   type NoteView,
@@ -887,6 +891,27 @@ export async function createStoreWith<Extra extends object>(
   const isLocalCoverRef = (ref: string | null | undefined): ref is string =>
     !!ref && (ref.startsWith(COVER_PREFIX) || ref.startsWith(LEGACY_COVER_PREFIX));
 
+  type StartTx = IDBPTransaction<LibraryCardDB, ('readers' | 'reader_journeys')[], 'readwrite'>;
+
+  /**
+   * Starting a journey. Stopping the old one, creating the new one and moving the pointer share the
+   * caller's one readwrite transaction, which IndexedDB serialises, so the reader always ends up
+   * with exactly one active journey.
+   */
+  const startIn = async (tx: StartTx, readerId: Id, journeyId: string, startedAt?: string) => {
+    const reader = await tx.objectStore('readers').get(readerId);
+    if (!reader) throw notFound('Reader', readerId);
+    const at = startedAt ? toIso(startedAt) : nowIso();
+    const current = reader.active_journey_id ? await tx.objectStore('reader_journeys').get(reader.active_journey_id) : undefined;
+    if (isActiveJourney(current)) {
+      await tx.objectStore('reader_journeys').put({ ...normaliseJourney(current), abandoned_at: at });
+    }
+    const journey: ReaderJourney = { id: newId(), reader_id: readerId, journey_id: journeyId, started_at: at, completed_at: null, abandoned_at: null };
+    await tx.objectStore('reader_journeys').add(journey);
+    await tx.objectStore('readers').put({ ...reader, active_journey_id: journey.id });
+    return { journey, reader };
+  };
+
   type CoverStores = ('books' | 'cover_images' | 'covers' | 'collections')[];
   type CoverTx = IDBPTransaction<LibraryCardDB, CoverStores, IDBTransactionMode>;
   type CoverWriteTx = IDBPTransaction<LibraryCardDB, CoverStores, 'readwrite'>;
@@ -1353,6 +1378,7 @@ export async function createStoreWith<Extra extends object>(
       const tx = (await getDb()).transaction('custom_journeys', 'readwrite');
       const existing = await tx.store.get(id);
       if (!existing) throw notFound('Custom journey', id);
+      if (parseStandardJourneyId(id)) throw new DataStoreError('invalid', "A built-in journey's length is fixed once it's started.");
       const theme = (patch as { theme?: unknown }).theme;
       if (theme !== undefined && theme !== existing.theme) throw new DataStoreError('invalid', 'A custom journey keeps the theme it was made with.');
       const steps = patch.steps === undefined ? existing.steps : checkedCustomSteps(patch.steps);
@@ -2124,29 +2150,32 @@ export async function createStoreWith<Extra extends object>(
 
     // Reading journeys ------------------------------------------------------
     async startJourney(readerId, journeyId, startedAt) {
-      // Stopping the old journey, creating the new one and moving the pointer
-      // share one readwrite transaction, which IndexedDB serialises, so the
-      // reader always ends up with exactly one active journey.
       const tx = (await getDb()).transaction(['readers', 'reader_journeys'], 'readwrite');
-      const reader = await tx.objectStore('readers').get(readerId);
-      if (!reader) throw notFound('Reader', readerId);
-      const at = startedAt ? toIso(startedAt) : nowIso();
-      const current = reader.active_journey_id ? await tx.objectStore('reader_journeys').get(reader.active_journey_id) : undefined;
-      if (isActiveJourney(current)) {
-        await tx.objectStore('reader_journeys').put({ ...normaliseJourney(current), abandoned_at: at });
-      }
-      const journey: ReaderJourney = {
-        id: newId(),
-        reader_id: readerId,
-        journey_id: journeyId,
-        started_at: at,
-        completed_at: null,
-        abandoned_at: null,
-      };
-      await tx.objectStore('reader_journeys').add(journey);
-      await tx.objectStore('readers').put({ ...reader, active_journey_id: journey.id });
+      const { journey } = await startIn(tx as unknown as StartTx, readerId, journeyId, startedAt);
       await tx.done;
       changed('reader_journeys', 'readers');
+      return journey;
+    },
+
+    async startStandardJourney(readerId, theme, steps, startedAt) {
+      const id = standardJourneyId(checkedTheme(theme), checkedCustomSteps(steps));
+      const tx = (await getDb()).transaction(['custom_journeys', 'readers', 'reader_journeys'], 'readwrite');
+      const { journey, reader } = await startIn(tx as unknown as StartTx, readerId, customJourneyRef(id), startedAt);
+      const isNew = !(await tx.objectStore('custom_journeys').get(id));
+      if (isNew) {
+        await tx.objectStore('custom_journeys').add({
+          id,
+          household_id: reader.household_id,
+          theme,
+          steps,
+          name: null,
+          created_at: STANDARD_JOURNEY_AT,
+          archived_at: STANDARD_JOURNEY_AT,
+        });
+      }
+      await tx.done;
+      if (isNew) changed('custom_journeys', 'reader_journeys', 'readers');
+      else changed('reader_journeys', 'readers');
       return journey;
     },
 

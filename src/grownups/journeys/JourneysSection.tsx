@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
-import { customJourneyRef, useDataQuery, type CustomJourney, type DataStore, type Household } from '../../data';
+import { customJourneyRef, parseStandardJourneyId, useDataQuery, type CustomJourney, type DataStore, type Household } from '../../data';
 import { getJourney } from '../../journeys/journeys';
 import { customJourneyDefinition } from '../../journeys/resolve';
 import { fmt, strings } from '../../strings';
@@ -17,7 +17,8 @@ async function loadJourneys(store: DataStore, householdId: string) {
   const active = await Promise.all(readers.map((r) => store.getActiveJourney(r.id)));
   const on = new Map<string, number>();
   for (const record of active) if (record) on.set(record.journey_id, (on.get(record.journey_id) ?? 0) + 1);
-  return { journeys, on };
+  // A built-in at another length is stored here too (1.52.0), but it isn't one of the household's own.
+  return { journeys: journeys.filter((j) => !parseStandardJourneyId(j.id)), on };
 }
 
 /**

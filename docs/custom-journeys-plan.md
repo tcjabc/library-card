@@ -1,5 +1,7 @@
 # Custom journeys plan
 
+(Since 1.52.0 the same table also holds built-in journeys at another length, hidden: docs/journeys.md.)
+
 A trace (2026-11-28) of custom reading journeys, with the decisions taken from it. Nothing is built
 yet; the releases are at the end.
 

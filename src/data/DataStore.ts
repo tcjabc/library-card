@@ -309,6 +309,22 @@ export const customJourneyRef = (id: Id): string => `${CUSTOM_JOURNEY_PREFIX}${i
 export const customJourneyIdOf = (journeyId: string): Id | null =>
   journeyId.startsWith(CUSTOM_JOURNEY_PREFIX) && journeyId.length > CUSTOM_JOURNEY_PREFIX.length ? journeyId.slice(CUSTOM_JOURNEY_PREFIX.length) : null;
 
+/**
+ * A built-in journey at another length (1.52.0): a hidden row in custom_journeys with a fixed id,
+ * "std-<theme>-<steps>", archived from the start. Every field is the same whichever device makes it
+ * (these fixed times too), so two devices making the same one end with one identical row. The screens
+ * show it as the built-in; versions before 1.52.0 as an archived custom journey ("<Theme> · N books").
+ */
+export const STANDARD_JOURNEY_AT: Timestamp = '2026-01-01T00:00:00.000Z';
+export const standardJourneyId = (theme: JourneyTheme, steps: number): Id => `std-${theme}-${steps}`;
+/** The theme and length in a standard journey's id, or null for any other custom journey's id. */
+export function parseStandardJourneyId(id: Id): { theme: JourneyTheme; steps: number } | null {
+  const match = /^std-([a-z_]+)-([1-9]\d?)$/.exec(id);
+  if (!match || !isJourneyTheme(match[1])) return null;
+  const steps = Number(match[2]);
+  return steps >= MIN_CUSTOM_JOURNEY_STEPS && steps <= MAX_CUSTOM_JOURNEY_STEPS ? { theme: match[1], steps } : null;
+}
+
 // ---------------------------------------------------------------------------
 // Inputs
 // ---------------------------------------------------------------------------
@@ -782,11 +798,12 @@ export interface DataStore {
    */
   createCustomJourney(input: NewCustomJourney): Promise<CustomJourney>;
   getCustomJourney(id: Id): Promise<CustomJourney | null>;
-  /** Oldest first. Archived ones only with includeArchived. */
+  /** Oldest first. Archived ones only with includeArchived (the hidden standard ones, parseStandardJourneyId, among them). */
   listCustomJourneys(householdId: Id, options?: { includeArchived?: boolean }): Promise<CustomJourney[]>;
   /**
    * Renames (null or blank: the default name) and/or raises the length. "invalid" for a lower or
-   * out-of-range length, a bad name, or any attempt to change the theme; "not_found" for an unknown id.
+   * out-of-range length, a bad name, any attempt to change the theme, or a standard journey (its id
+   * is its length); "not_found" for an unknown id.
    */
   updateCustomJourney(id: Id, patch: CustomJourneyPatch): Promise<CustomJourney>;
   /** Sets archived_at (an archived one keeps its first time). Never deletes. */
@@ -799,6 +816,12 @@ export interface DataStore {
    * transaction.
    */
   startJourney(readerId: Id, journeyId: string, startedAt?: Timestamp): Promise<ReaderJourney>;
+  /**
+   * startJourney for a built-in journey at another length (1.52.0): also saves its hidden row
+   * (standardJourneyId) unless it's there already, in the same transaction. "invalid" for an unknown
+   * theme or a length outside 3–30.
+   */
+  startStandardJourney(readerId: Id, theme: JourneyTheme, steps: number, startedAt?: Timestamp): Promise<ReaderJourney>;
   /**
    * The journey readers.active_journey_id points to, or null if it is unset,
    * missing, completed or abandoned.

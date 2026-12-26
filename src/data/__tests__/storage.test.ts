@@ -79,7 +79,7 @@ describe('coverage', () => {
       'markRead', 'undoLatestRead', 'clearReads', 'restoreReadEvent', 'confirmRead', 'rejectRead', 'listPendingReads', 'getReadSummary', 'listReadSummaries', 'listReadEvents',
       'listReadEventsSince', 'countReadsSince', 'countHouseholdReads', 'listHouseholdReadSummaries', 'listHouseholdReadEvents',
       // journeys
-      'startJourney', 'getActiveJourney', 'listJourneyHistory', 'countCompletedJourneys', 'completeJourney', 'deleteReaderJourney',
+      'startJourney', 'startStandardJourney', 'getActiveJourney', 'listJourneyHistory', 'countCompletedJourneys', 'completeJourney', 'deleteReaderJourney',
       // backup and reset
       'exportBackup', 'importBackup', 'resetDevice',
       // change notifications, and local-only helpers used by the checks

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { JOURNEY_THEMES, type CustomJourney } from '../../data';
 import { strings } from '../../strings';
 import { getJourney, JOURNEYS } from '../journeys';
-import { customJourneyDefinition, loadJourney, resolveJourney, resolveWhenLoaded, scaleStages } from '../resolve';
+import { STANDARD_LENGTH, STANDARD_PRESETS, builtInThemeOf, completedByTheme, customJourneyDefinition, listedCustomJourneys, loadJourney, resolveJourney, resolveWhenLoaded, scaleStages, standardJourneyDefinition, startBuiltIn } from '../resolve';
 
 // 1.25.0: one resolver for built-in and custom journeys (src/journeys/resolve.ts).
 
@@ -18,6 +18,56 @@ const custom = (over: Partial<CustomJourney> = {}): CustomJourney => ({
 });
 const ref = (c: CustomJourney) => `custom:${c.id}`;
 const noStore = { getCustomJourney: () => Promise.reject(new Error('a built-in must not read storage')) };
+
+describe('built-in journeys at another length (1.52.0)', () => {
+  const STD = 'custom:std-rocket_through_space-15';
+
+  it('are 15 books by default, with the built-in’s title, emoji, colour, theme, direction and scaled stages', () => {
+    expect([STANDARD_LENGTH, STANDARD_PRESETS.includes(STANDARD_LENGTH)]).toEqual([15, true]);
+    for (const journey of JOURNEYS) {
+      const standard = standardJourneyDefinition(journey.id);
+      expect(standard.steps).toBe(15);
+      for (const key of ['title', 'emoji', 'colorVar', 'theme', 'direction'] as const) expect(standard[key]).toBe(journey[key]);
+      expect(standard.shortTitle).toBeUndefined();
+      expect(standard.stages.at(-1)).toEqual({ step: 15, label: journey.stages.at(-1)!.label });
+      expect(builtInThemeOf(standard.id)).toBe(journey.id);
+    }
+    expect(standardJourneyDefinition('rapunzel_tower')).toBe(getJourney('rapunzel_tower')); // already 15: the built-in itself
+  });
+
+  it('resolve from the id alone: no storage, no waiting, and whatever their row says', async () => {
+    const expected = { id: STD, title: 'Rocket Through Space', steps: 15, isCustom: true, isStandard: true };
+    expect(resolveJourney(STD, [])).toMatchObject(expected);
+    expect(await loadJourney(noStore, STD)).toMatchObject(expected);
+    expect(resolveWhenLoaded(STD, undefined)).toMatchObject({ ready: true, journey: expected });
+    const changed = custom({ id: 'std-rocket_through_space-15', steps: 20, name: 'Renamed', archived_at: '2026-01-01T00:00:00.000Z' });
+    expect(resolveJourney(STD, [changed])).toMatchObject(expected);
+    // An id at the built-in's own length keeps the reader's journey_id too.
+    expect(resolveJourney('custom:std-rocket_through_space-30', [])).toMatchObject({ id: 'custom:std-rocket_through_space-30', title: 'Rocket Through Space', steps: 30 });
+  });
+
+  it('are never listed as the household’s own, not even the one a reader is on', () => {
+    const row = custom({ id: 'std-rocket_through_space-15', steps: 15, archived_at: '2026-01-01T00:00:00.000Z' });
+    const own = custom({ name: 'Ours' });
+    expect(listedCustomJourneys([row, own], STD).map((j) => j.title)).toEqual(['Ours']);
+  });
+
+  it('count as their built-in, every length together; a household’s own journey doesn’t', () => {
+    expect(completedByTheme({ rocket_through_space: 2, [STD]: 1, 'custom:std-ocean_deep-5': 3, [ref(custom())]: 4, gone: 1 })).toEqual({ rocket_through_space: 3, ocean_deep: 3 });
+    expect([builtInThemeOf(ref(custom())), builtInThemeOf('gone')]).toEqual([null, null]);
+  });
+
+  it('start under the built-in’s own id at its own length, else as the hidden one', async () => {
+    const calls: unknown[][] = [];
+    const store = {
+      startJourney: (...args: unknown[]) => (calls.push(['built-in', ...args]), Promise.resolve({} as never)),
+      startStandardJourney: (...args: unknown[]) => (calls.push(['standard', ...args]), Promise.resolve({} as never)),
+    };
+    await startBuiltIn(store, 'r', 'rocket_through_space', 30);
+    await startBuiltIn(store, 'r', 'rocket_through_space', 15);
+    expect(calls).toEqual([['built-in', 'r', 'rocket_through_space'], ['standard', 'r', 'rocket_through_space', 15]]);
+  });
+});
 
 describe('built-in journeys resolve exactly as before', () => {
   it('the data layer’s themes are the eight built-in journeys, in order', () => {

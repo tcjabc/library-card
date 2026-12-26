@@ -26,7 +26,7 @@
  *
  * The app loads it lazily (src/sync/app.ts), so the sync code stays out of the main bundle.
  */
-import { HOUSEHOLD_ID, withSyncLock, type SyncDataStore, type SyncFlags } from '../data';
+import { HOUSEHOLD_ID, parseStandardJourneyId, withSyncLock, type SyncDataStore, type SyncFlags } from '../data';
 import { markAllCompletionsCelebrated, pauseCelebrations } from '../journeys/celebration';
 import { deviceTimeZone, isTimeZone } from '../lib/timezone';
 import { createPhotoSync, type PhotoKeys } from './photoSync';
@@ -653,7 +653,8 @@ export async function createSyncService(options: SyncServiceOptions): Promise<Sy
       libraries: libraries.length,
       collections: collections.length,
       notes: notes.length,
-      customJourneys: customJourneys.length,
+      // Not the hidden ones behind a built-in at another length: nobody made those by hand.
+      customJourneys: customJourneys.filter((j) => !parseStandardJourneyId(j.id)).length,
       loans: loans.length,
       libraryCards: libraryCards.length,
       reads,

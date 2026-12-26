@@ -1,20 +1,24 @@
 import { useCallback, useState } from 'react';
 import { useDataQuery, type DataStore, type Reader } from '../../data';
-import { JOURNEYS } from '../../journeys/journeys';
-import { listedCustomJourneys, type ResolvedJourney } from '../../journeys/resolve';
+import { JOURNEYS, type Journey } from '../../journeys/journeys';
+import { builtInThemeOf, completedByTheme, listedCustomJourneys, standardJourneyDefinition, startBuiltIn, type ResolvedJourney } from '../../journeys/resolve';
 import { useCustomJourneys } from '../../journeys/useCustomJourneys';
+import { startSteps } from '../../journeys/startFlow';
 import { navigate } from '../../router';
 import { fmt, strings } from '../../strings';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { BackToHub } from '../BackToHub';
 import { journeyStyle } from './journeyStyle';
+import { StartJourneySheet } from './StartJourneySheet';
 import { useCompletionCheck, useJourneyStatus } from './useJourneyStatus';
 import './journeys.css';
 
 /**
- * #/journeys — pick a journey. Tapping one starts it; if another is going,
- * confirm first (the old one stops and stays in the history as abandoned).
+ * #/journeys — pick a journey. A built-in one is 15 books unless a grown-up picks another length as
+ * it starts; the household's own keep their length. Either way a child needs a grown-up there and then
+ * (1.52.0, StartJourneySheet). A grown-up reader starts one of the household's own with a tap; if
+ * another is going, confirm first. The old one stops and stays in the history as abandoned.
  * The household's own journeys (1.26.0) come first, under "Our journeys": the
  * archived ones are left out, except the one this reader is on.
  */
@@ -27,13 +31,17 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
   const { data: completed } = useDataQuery(countsQuery, ['reader_journeys']);
   const [confirming, setConfirming] = useState<ResolvedJourney | null>(null);
   const customs = listedCustomJourneys(useCustomJourneys(), status?.journey.id);
+  const finished = completedByTheme(completed ?? {});
+  /** The built-in the reader is on, at whatever length. */
+  const activeTheme = status && builtInThemeOf(status.journey.id);
+  const [starting, setStarting] = useState<ResolvedJourney | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const start = async (journey: ResolvedJourney) => {
+  const run = async (begin: (s: DataStore) => Promise<unknown>) => {
     if (!store || busy) return;
     setBusy(true);
     try {
-      await store.startJourney(reader.id, journey.id);
+      await begin(store);
       navigate('/journey');
     } catch (error) {
       console.error('[journey] start failed', error);
@@ -42,15 +50,26 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
     }
   };
 
+  const start = (journey: ResolvedJourney) => run((s) => s.startJourney(reader.id, journey.id));
+
   const pick = (journey: ResolvedJourney) => {
     if (status?.journey.id === journey.id) navigate('/journey');
+    else if (startSteps(reader, 'own').length > 0) setStarting(journey);
     else if (status) setConfirming(journey);
     else void start(journey);
   };
 
-  const card = (journey: ResolvedJourney) => {
-    const active = status?.journey.id === journey.id;
-    const times = completed?.[journey.id] ?? 0;
+  const customCard = (journey: ResolvedJourney) => card(journey, status?.journey.id === journey.id, completed?.[journey.id] ?? 0, () => pick(journey));
+
+  /** A built-in's card: the reader's own length while they're on it, else the usual 15. */
+  const builtInCard = (journey: Journey) => {
+    const active = activeTheme === journey.id;
+    return card(active && status ? status.journey : standardJourneyDefinition(journey.id), active, finished[journey.id] ?? 0, () =>
+      active ? navigate('/journey') : setStarting(journey),
+    );
+  };
+
+  const card = (journey: ResolvedJourney, active: boolean, times: number, onPick: () => void) => {
     const label = [
       fmt(t.startLabel, { journey: journey.title, count: journey.steps }),
       active && status ? fmt(t.activeLabel, { progress: status.progress, steps: journey.steps }) : null,
@@ -59,15 +78,15 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
       .filter(Boolean)
       .join('. ');
     return (
-      <li key={journey.id}>
+      <li key={builtInThemeOf(journey.id) ?? journey.id}>
         <button
           type="button"
-          className={`journey-card${journey.isCustom ? ' journey-card--custom' : ''}${active ? ' journey-card--active' : ''}`}
+          className={`journey-card${journey.isCustom && !journey.isStandard ? ' journey-card--custom' : ''}${active ? ' journey-card--active' : ''}`}
           style={journeyStyle(journey)}
           aria-label={label}
           aria-current={active ? 'true' : undefined}
           disabled={busy}
-          onClick={() => pick(journey)}
+          onClick={onPick}
         >
           {times > 0 && (
             <span className="journey-card__done" aria-hidden="true">
@@ -103,11 +122,22 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
           <h2 id="our-journeys" className="kid-heading">
             {t.ourJourneys}
           </h2>
-          <ul className="journey-grid">{customs.map(card)}</ul>
+          <ul className="journey-grid">{customs.map(customCard)}</ul>
           <h2 className="kid-heading">{t.moreJourneys}</h2>
         </section>
       )}
-      <ul className="journey-grid">{JOURNEYS.map(card)}</ul>
+      <ul className="journey-grid">{JOURNEYS.map(builtInCard)}</ul>
+
+      {starting && (
+        <StartJourneySheet
+          reader={reader}
+          journey={starting}
+          stops={status?.journey.title ?? null}
+          busy={busy}
+          onStart={(steps) => void (starting.isCustom ? start(starting) : run((s) => startBuiltIn(s, reader.id, starting.theme, steps)))}
+          onClose={() => setStarting(null)}
+        />
+      )}
 
       {confirming && status && (
         <Sheet

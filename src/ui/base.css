@@ -944,6 +944,20 @@ img {
   color: var(--color-on-chip-active);
 }
 
+/* A small number with − and + (a loan's renewals, a journey's length). */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stepper__value {
+  min-width: var(--space-6);
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
 /* A cover's box with things on it (a grown-up tile's). */
 .shelf-book__cover {
   position: relative;

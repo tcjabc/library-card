@@ -98,7 +98,7 @@ a newer one sends. Known fields must have the right type and size or the op is s
 | `collections` | `box-<ISBN-13>` or id | **title** (≤ 200), cover_url (≤ 4096 or null), isbn (13 digits or null), expected_count (1–500 or null) |
 | `parent_notes` | id | author_id (a grown-up reader's id or null), **target** (`everyone` or a reader id), **trigger** (`after_book` or `journey_done`), **text** (≤ 500), sticker (≤ 32 or null), **position** (whole number), **created_at** |
 | `note_views` | `<note>:<reader>` | **note_id**, **reader_id**, **seen_at** |
-| `custom_journeys` | id (a UUID) | **theme** (one of the 8 built-in journey ids), **steps** (3–30), name (≤ 100 or null; missing or null = "<Theme> · N books"), **created_at**, archived_at (or null) |
+| `custom_journeys` | id (a UUID, or `std-<theme>-<steps>`) | **theme** (one of the 8 built-in journey ids), **steps** (3–30), name (≤ 100 or null; missing or null = "<Theme> · N books"), **created_at**, archived_at (or null) |
 | `loans` | id | **reader_id**, **isbn**, library_id, library_name (≤ 300), sticker_barcode (≤ 200), **borrowed_at**, due_date (YYYY-MM-DD or null), returned_at, **renew_count** (0–100,000) |
 | `read_events` | id | **reader_id**, **isbn**, **read_at**, how (`self` or `help`), status (`pending` or `confirmed`; missing = confirmed), confirmed_at, confirmed_by (a grown-up reader's id or `pin`) |
 | `reader_journeys` | id | **reader_id**, **journey_id** (≤ 64: a built-in id or `custom:<id>`), **started_at**, completed_at, abandoned_at |
@@ -175,6 +175,17 @@ skip `custom_journeys` ops as an unknown table. Their readers' `reader_journeys`
 arrive, and show as no journey until the definition does. Adding the table grows `SYNCED_TABLES`,
 so each device that updates to 1.25.0 re-reads the household's log once (above) and catches up
 on journeys made before it updated.
+
+**Built-in journeys at another length** (1.52.0) use the same table, with no schema change. Their id
+is fixed, `std-<theme>-<steps>` (at most 27 characters), and so is every field: no name, `created_at`
+and `archived_at` both `STANDARD_JOURNEY_AT`. Nothing comes from the clock or the device, so two
+devices making the same one at once end with one identical row whichever stamps win. The store refuses
+to rename or lengthen one. This version reads the theme and length from the id, never the row; the row
+is there for older versions:
+- **1.25.0–1.51.0** show an archived custom journey, "<Theme> · N books". It works in full (progress,
+  completion, celebration). While a reader is on it, it shows under "Our journeys" there, and
+  Grown-ups lists it with the archived ones.
+- **Before 1.25.0** it shows as no journey until the device updates, like any custom journey.
 
 ## Visibility
 

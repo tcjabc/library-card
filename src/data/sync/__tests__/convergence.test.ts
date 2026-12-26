@@ -4,6 +4,7 @@ import { rawAll, rawPut } from '../../testing/fixtures';
 import { SYNCED_TABLES } from '../schema';
 import { stackItems } from '../../../staircase/stackItems';
 import { checkJourneyCompletion } from '../../../journeys/completion';
+import { customJourneyDefinition } from '../../../journeys/resolve';
 import { loadJourneyStatus } from '../../../screens/journeys/useJourneyStatus';
 import { createSyncStore } from '../adapter';
 import type { SyncDataStore } from '../types';
@@ -771,6 +772,89 @@ describe('sync adapter: two devices converge', () => {
       expect(await b.store.getCursor()).toBe(50);
       expect(await b.store.getCustomJourney(j.id)).toMatchObject({ theme: 'hot_air_balloon', steps: 6, name: 'Up' });
       expect(await views(b)).toBe(await views(a));
+    });
+  });
+
+  describe('built-in journeys at another length (1.52.0)', () => {
+    const STD = 'std-rocket_through_space-15';
+
+    it('two devices start the same one at once: one identical row, in any order, both readers on it', async () => {
+      const { a, b, reader } = await household();
+      const other = await a.store.createReader({ household_id: HOUSEHOLD_ID, display_name: 'Ben', avatar: '🐻' });
+      await send(a, b);
+      await a.store.removeSentOps(await ops(a));
+      a.at = T0 + 10_000;
+      b.at = T0 + 90_000; // well apart: nothing in the row may come from the clock
+      await a.store.startStandardJourney(reader.id, 'rocket_through_space', 15);
+      await b.store.startStandardJourney(other.id, 'rocket_through_space', 15);
+      expect(await rawAll(a.dbName, 'custom_journeys')).toEqual(await rawAll(b.dbName, 'custom_journeys'));
+      const fromA = await ops(a);
+      const fromB = await ops(b);
+      await send(a, b, fromA);
+      await send(b, a, [...fromB, ...fromB]);
+      expect(await views(a)).toBe(await views(b));
+      for (const d of [a, b]) {
+        expect((await d.store.listCustomJourneys(HOUSEHOLD_ID, { includeArchived: true })).map((j) => j.id)).toEqual([STD]);
+        for (const id of [reader.id, other.id]) expect((await loadJourneyStatus(d.store, id))?.journey).toMatchObject({ title: 'Rocket Through Space', steps: 15, isStandard: true });
+      }
+      const rowOps = [...fromA, ...fromB].filter((op) => op.rec === `custom_journeys:${STD}`);
+      for (const list of [rowOps, [...rowOps].reverse()]) {
+        const c = await device(T0 + 100_000);
+        await c.store.enableSync(generateKey());
+        await c.store.applyRemote(list, 1);
+        expect(await rawAll(c.dbName, 'custom_journeys')).toEqual(await rawAll(a.dbName, 'custom_journeys'));
+      }
+    });
+
+    it('a device on 1.25–1.51 (same tables and rules) gets an ordinary archived custom journey, and its own changes converge', async () => {
+      const { a, b: older, reader } = await household();
+      const started = await a.store.startStandardJourney(reader.id, 'rocket_through_space', 15);
+      await send(a, older);
+      // What those versions read: the definition by its row. Archived, so not offered; no name, so "<Theme> · N books".
+      const row = await older.store.getCustomJourney(STD);
+      expect(row).toMatchObject({ theme: 'rocket_through_space', steps: 15, name: null });
+      expect(await older.store.listCustomJourneys(HOUSEHOLD_ID)).toEqual([]);
+      expect(customJourneyDefinition(row!)).toMatchObject({ title: 'Rocket Through Space · 15 books', steps: 15, archived: true });
+      // A read there counts, and it can move the reader to a built-in at its own length, as it always did.
+      older.at = T0 + 20_000;
+      await older.store.markRead(reader.id, ISBN_A, new Date(older.at).toISOString());
+      await send(older, a);
+      expect((await loadJourneyStatus(a.store, reader.id))?.progress).toBe(1);
+      older.at = T0 + 30_000;
+      await older.store.startJourney(reader.id, 'rocket_through_space');
+      await send(older, a);
+      expect(await views(a)).toBe(await views(older));
+      expect((await loadJourneyStatus(a.store, reader.id))?.journey).toMatchObject({ id: 'rocket_through_space', steps: 30 });
+      expect((await a.store.listJourneyHistory(reader.id)).find((j) => j.id === started.id)?.abandoned_at).not.toBeNull();
+    });
+
+    it('a device from before custom journeys skips the row, still resolves the journey once updated, and ends identical', async () => {
+      const { a, b, reader } = await household();
+      await a.store.startStandardJourney(reader.id, 'ocean_deep', 15);
+      const log = await ops(a);
+      await b.store.applyRemote(log.filter((op) => !op.rec.startsWith('custom_journeys:')), 50);
+      await rawPut(b.dbName, 'meta', { key: 'sync_tables', value: SYNCED_TABLES.filter((t) => t !== 'custom_journeys').sort().join(',') });
+      expect(await b.store.getCustomJourney('std-ocean_deep-15')).toBeNull();
+      // This version needs only the id: right even before the row arrives.
+      expect((await loadJourneyStatus(b.store, reader.id))?.journey).toMatchObject({ title: 'Ocean Deep', steps: 15 });
+      expect(await b.store.getCursor()).toBe(0);
+      await b.store.applyRemote(log, 50);
+      expect(await views(b)).toBe(await views(a));
+    });
+
+    it('finished on one device while the other makes the same row: stays finished on both', async () => {
+      const { a, b, reader } = await household();
+      const started = await a.store.startStandardJourney(reader.id, 'ocean_cliff', 3);
+      await send(a, b);
+      for (const [i, isbn] of [ISBN_A, ISBN_B, ISBN_A].entries()) await a.store.markRead(reader.id, isbn, new Date(T0 + (i + 1) * 3_600_000).toISOString());
+      expect((await checkJourneyCompletion(a.store, reader.id))?.id).toBe(started.id);
+      const other = await b.store.createReader({ household_id: HOUSEHOLD_ID, display_name: 'Ben', avatar: '🐻' });
+      await b.store.startStandardJourney(other.id, 'ocean_cliff', 3);
+      const fromB = await ops(b);
+      await send(a, b);
+      await send(b, a, fromB);
+      expect(await views(a)).toBe(await views(b));
+      for (const d of [a, b]) expect(await d.store.countCompletedJourneys(reader.id)).toEqual({ 'custom:std-ocean_cliff-3': 1 });
     });
   });
 

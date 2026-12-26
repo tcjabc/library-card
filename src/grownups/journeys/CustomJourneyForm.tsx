@@ -12,6 +12,7 @@ import { customJourneyDefaultName, customJourneyDefinition } from '../../journey
 import { POSTER_ART } from '../../posters/art';
 import { POSTER_FRAME } from '../../posters/posterLayout';
 import { fmt, strings } from '../../strings';
+import { LengthPicker } from '../../ui/LengthPicker';
 import { ScaledPage } from '../../ui/print/ScaledPage';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
@@ -60,7 +61,7 @@ export default function CustomJourneyForm({ store, householdId, journey, onClose
   const [name, setName] = useState(journey?.name ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const ids = { theme: useId(), length: useId(), lengthHelp: useId(), name: useId(), nameHelp: useId() };
+  const ids = { theme: useId(), name: useId(), nameHelp: useId() };
   const formId = useId();
 
   const themeTitle = theme ? (getJourney(theme)?.title ?? theme) : '';
@@ -136,32 +137,16 @@ export default function CustomJourneyForm({ store, householdId, journey, onClose
         </div>
         <p className="small muted">{editing ? t.themeLocked : t.themeHelp}</p>
 
-        <div className="stack">
-          <p className="field-label" id={ids.length}>
-            {t.length}
-          </p>
-          <div className="stepper" role="group" aria-labelledby={ids.length} aria-describedby={ids.lengthHelp}>
-            <button type="button" className="btn btn--round" aria-label={t.lengthLess} disabled={steps <= minSteps} onClick={() => setLength(steps - 1)}>
-              −
-            </button>
-            <output className="stepper__value" aria-live="polite">
-              {steps}
-            </output>
-            <button type="button" className="btn btn--round" aria-label={t.lengthMore} disabled={steps >= maxSteps} onClick={() => setLength(steps + 1)}>
-              +
-            </button>
-          </div>
-          <div className="chip-row chip-row--dense" role="group" aria-labelledby={ids.length}>
-            {LENGTH_PRESETS.map((count) => (
-              <button key={count} type="button" className="chip" aria-pressed={steps === count} disabled={count < minSteps} onClick={() => setLength(count)}>
-                {fmt(t.lengthPreset, { count })}
-              </button>
-            ))}
-          </div>
-          <p className="small muted" id={ids.lengthHelp}>
-            {editing ? fmt(t.lengthNow, { count: minSteps }) : t.lengthHelp}
-          </p>
-        </div>
+        <LengthPicker
+          label={t.length}
+          value={steps}
+          min={minSteps}
+          max={maxSteps}
+          presets={LENGTH_PRESETS}
+          onChange={setLength}
+          help={editing ? fmt(t.lengthNow, { count: minSteps }) : t.lengthHelp}
+          dense
+        />
 
         <div className="stack">
           <label className="field-label" htmlFor={ids.name}>

@@ -114,3 +114,21 @@ describe('a custom journey, from making it to its celebration', () => {
     expect((await checkJourneyCompletion(store, readerId))?.completed_at).toBeTruthy();
   });
 });
+
+describe('a built-in journey at 15 books (1.52.0), from its start to its celebration', () => {
+  it('start → read 15 → complete → celebration data, as the built-in; an unfinished one at the old length goes on as it was', async () => {
+    const old = await store.startJourney(readerId, 'rocket_through_space', '2026-04-01T00:00:00.000Z');
+    await read(16);
+    expect(await checkJourneyCompletion(store, readerId)).toBeNull(); // still 30 books
+    expect((await loadJourneyStatus(store, readerId))?.journey.steps).toBe(30);
+
+    const record = await store.startStandardJourney(readerId, 'rocket_through_space', 15, '2026-04-02T00:00:00.000Z');
+    expect((await store.listJourneyHistory(readerId)).find((j) => j.id === old.id)?.abandoned_at).not.toBeNull();
+    const status = await loadJourneyStatus(store, readerId);
+    expect(status?.journey).toMatchObject({ title: 'Rocket Through Space', steps: 15 });
+    const done = await checkJourneyCompletion(store, readerId);
+    expect(done?.id).toBe(record.id);
+    const due = nextCelebration(await store.listJourneyHistory(readerId), new Set());
+    expect(resolveJourney(due!.journey_id, [])).toMatchObject({ title: 'Rocket Through Space', emoji: '🚀', steps: 15 });
+  });
+});

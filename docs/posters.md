@@ -102,6 +102,13 @@ and arcs rather than using their control points.
   makes a crescent.
 - Rapunzel's last brick course stops at the tower's foot instead of running 10 units below it.
 
+## Length (since 1.52.0)
+
+The built-in posters print with 15 books by default, like a new journey, or any length from 3 to 30
+("Books on each poster", one length for all of them). The length isn't saved. The household's own
+journeys keep their own length. The Books column above is each built-in's own length, which readers who
+started before 1.52.0 may still be on: pick it to print their poster.
+
 ## Custom journeys' posters (since 1.26.0)
 
 A household's custom journey prints like a built-in: its theme's art with `layoutSlots(N)` for its
