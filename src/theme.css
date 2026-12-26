@@ -123,20 +123,6 @@
   --journey-scene-faint: 0.55;
   --journey-scene-cloud: #ffffff;
   --journey-scene-cloud-shade: #e3eef7;
-  /* Hot-Air Balloon: a sky pale at the bottom to deeper blue at the top, the balloons, the hills. */
-  --journey-scene-balloon-sky-low: #d9eefb;
-  --journey-scene-balloon-sky-mid: #b5dcf6;
-  --journey-scene-balloon-sky-high: #8ec9f0;
-  --journey-scene-balloon-red: #e5484d;
-  --journey-scene-balloon-stripe: #b8323a;
-  --journey-scene-balloon-yellow: #f5c542;
-  --journey-scene-balloon-basket: #8b5a2b;
-  --journey-scene-balloon-rope: #6b4a2b;
-  --journey-scene-balloon-far: #f08c4a;
-  --journey-scene-balloon-hill-back: #6ab36a;
-  --journey-scene-balloon-hill-front: #4e9a58;
-  --journey-scene-balloon-trunk: #7a5230;
-  --journey-scene-balloon-tree: #3f8a4a;
   /* Ocean Deep: water light at the top to deep navy at the bottom, its creatures and the sea floor. */
   --journey-scene-ocean-water-top: #4fb3e8;
   --journey-scene-ocean-water-mid: #1f6db0;
@@ -258,8 +244,6 @@
   --journey-scene-rocket-satellite: #ced4da;
   --journey-scene-rocket-streak: rgba(255, 255, 255, 0.6);
   /* Finale flourishes (1.29.0, journeyFinale.css): drawn only for the finale. */
-  --journey-scene-balloon-banner: #fff4d6;
-  --journey-scene-balloon-banner-shade: #f5c542;
   --journey-scene-ocean-glow: rgba(255, 224, 102, 0.45);
   /* Redwood Tree in cut paper (src/screens/journeys/paper): what's behind and under the baked pictures, and the numbers on them. */
   --paper-redwood-sky: #a8d8d2;
@@ -267,6 +251,13 @@
   --paper-redwood-top: #6fb7c4;
   --paper-redwood-hill: #67a160;
   --paper-redwood-track: #a9502f;
+  /* Hot-Air Balloon: the sky's middle, its top at the start and at the finish, the meadow, the fields beyond it and the chain. */
+  --paper-balloon-sky: #8cc6dc;
+  --paper-balloon-start: #8cc6dc;
+  --paper-balloon-top: #2f5f9e;
+  --paper-balloon-ground: #438243;
+  --paper-balloon-field: #699f53;
+  --paper-balloon-track: #c98f35;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -914,19 +905,6 @@
     --journey-scene-faint: 0.5;
     --journey-scene-cloud: #8c7c9f;
     --journey-scene-cloud-shade: #5d5578;
-    --journey-scene-balloon-sky-low: #5b4f7a;
-    --journey-scene-balloon-sky-mid: #39406f;
-    --journey-scene-balloon-sky-high: #222a55;
-    --journey-scene-balloon-red: #c9443f;
-    --journey-scene-balloon-stripe: #9c2f33;
-    --journey-scene-balloon-yellow: #d9ad3a;
-    --journey-scene-balloon-basket: #6e4a2a;
-    --journey-scene-balloon-rope: #5a3f25;
-    --journey-scene-balloon-far: #b8683a;
-    --journey-scene-balloon-hill-back: #2f5a33;
-    --journey-scene-balloon-hill-front: #244a2a;
-    --journey-scene-balloon-trunk: #5a3f25;
-    --journey-scene-balloon-tree: #1f4a28;
     --journey-scene-ocean-water-top: #1f5f8f;
     --journey-scene-ocean-water-mid: #163f73;
     --journey-scene-ocean-water-deep: #0a1a3f;
@@ -1055,8 +1033,6 @@
     --journey-scene-rocket-satellite: #9aa3b5;
     --journey-scene-rocket-streak: rgba(255, 255, 255, 0.4);
     /* Finale flourishes (1.29.0). */
-    --journey-scene-balloon-banner: #e9dfc2;
-    --journey-scene-balloon-banner-shade: #b8952e;
     --journey-scene-ocean-glow: rgba(255, 214, 92, 0.3);
     --paper-dim: rgba(14, 20, 42, 0.32);
     --journey-scene-cliff-beam: rgba(255, 228, 130, 0.35);

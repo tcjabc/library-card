@@ -1,6 +1,6 @@
 /*
- * Redwood Tree's finish in cut paper (PaperFinale.tsx; docs/journeys.md, "The finish"): the pan, the leap
- * to the crown, the zoom-out and "Well Done" in stars, filling the celebration's dialog. As paper.css:
+ * A finish in cut paper (PaperFinale.tsx; docs/journeys.md, "The finish"): the pan, the traveller's
+ * payoff, the zoom-out and "Well Done" in stars, filling the celebration's dialog. As paper.css:
  * tokens only, no gradients, filters or blends, and only transforms and opacity move.
  */
 
@@ -8,8 +8,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* The status bar takes this too (useBarColour.ts). */
-  background: var(--paper-redwood-top);
+  /* Its colour is the top of the picture's, set by the scene: the status bar takes it too (useBarColour.ts). */
 }
 
 /* The move fades these itself. */
@@ -28,12 +27,12 @@
   will-change: transform;
 }
 
-/* Zooming out: the floor is as wide as the view at the small size, on its own, so the tall tree's layer isn't. */
+/* Zooming out: the ground is as wide as the view at the small size, on its own, so the tall world's layer isn't. */
 .paper-finish--wide .paper-finish__camera {
   overflow: visible;
 }
 
-.paper-finish--wide .paper-floor,
+.paper-finish--wide .paper-finish__camera .paper-piece--across,
 .paper-finish--wide .paper-plain-ground {
   left: calc(50% - 50% / var(--paper-scale));
   width: calc(100% / var(--paper-scale));
@@ -42,7 +41,7 @@
 
 /* Drawn again at the small size, sharp. */
 .paper-finish--landed .paper-finish__camera,
-.paper-finish--landed .paper-floor,
+.paper-finish--landed .paper-finish__camera .paper-piece--across,
 .paper-finish--landed .paper-plain-ground {
   will-change: auto;
 }
@@ -88,7 +87,7 @@
   }
 }
 
-/* Its feet are here; it shrinks about them. */
+/* The traveller rests here, and grows or shrinks about it. */
 .paper-finish__rider {
   position: absolute;
   top: 0;
@@ -125,7 +124,14 @@
   opacity: 1;
 }
 
-/* The butterflies fly out from here: the squirrel's feet on the crown. */
+/* What the payoff brings into the world. */
+.paper-finish__steps,
+.paper-finish__stay {
+  position: absolute;
+  inset: 0;
+}
+
+/* What the payoff bursts out comes from here: where the traveller is. */
 .paper-finish__burst {
   position: absolute;
   left: 50%;

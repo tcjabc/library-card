@@ -14,7 +14,7 @@ import { journeyStyle } from './journeyStyle';
 import { useCompletionCheck, useJourneyStatus } from './useJourneyStatus';
 import './journeys.css';
 
-/** Redwood Tree in cut paper: a chunk of its own, so the other journeys never load it (its pictures come later still, when it's on screen). */
+/** The journeys in cut paper: a chunk of its own, and each one's art another (its pictures come later still, when it's on screen). */
 const PaperJourney = lazy(() => import('./paper/PaperJourney'));
 
 const IF_SLOW_MS = 500;
@@ -25,8 +25,8 @@ const IF_SLOW_MS = 500;
  * covers of the books that filled each step and the reader's avatar on the
  * step they've reached. No active journey: go to the gallery. Journeys with a
  * scene (journeys/scene.ts) show it behind the track, in depth layers that slide
- * as the reader moves along it. Redwood Tree is drawn in cut paper instead (paper/PaperJourney.tsx),
- * and falls back to the plain tinted track when its art can't be had.
+ * as the reader moves along it. The ones in cut paper are drawn by paper/PaperJourney.tsx instead,
+ * and fall back to the plain tinted track when their art can't be had.
  */
 export function JourneyScreen({ reader }: { reader: Reader }) {
   const t = strings.journey;

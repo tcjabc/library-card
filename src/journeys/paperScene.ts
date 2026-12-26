@@ -1,56 +1,241 @@
 import { budgetDue, budgetFrameMs, type Decor } from '../staircase/drawBudget';
+import type { JourneyDirection, JourneyId } from './journeys';
 import type { SceneMotionWhy } from './sceneBudget';
 
 /**
- * The paper Redwood's arithmetic (the journey screen, the finish and #/dev/redwood; pure,
- * unit-tested; docs/journeys.md, "Paper art"). The tree is as many identical segments as the journey has books, STEP px each, from
- * the forest floor up; everything else moves past it at its own speed. Sizes are CSS px and match
- * the pictures in scripts/bake-journeys/redwood.mjs.
+ * The paper journeys' arithmetic (the journey screen, the finish and the developer pages; pure,
+ * unit-tested; docs/journeys.md, "Paper art"). A journey is a tall world the page scrolls, one stretch
+ * a book, with everything else moving past it at its own speed. What's in each world is its own scene
+ * (src/screens/journeys/paper/<name>/scene.ts); what they all do with it is here. Sizes are CSS px and match
+ * the pictures in scripts/bake-journeys.
  */
 
-/** One book's stretch of trunk, with one branch. */
+/** One book's stretch of the track. */
 export const STEP = 104;
-/** From the top of the page to the crown (room for the bar), the crown's height, and the ground's. */
-const TOP_ROOM = 90;
-export const CROWN_HEIGHT = 380;
-export const GROUND = 196;
-/** Where the first branch's perch is above the ground line, less half a step. */
-const PERCH_LIFT = 14;
-/** From the top branch's perch up to the crown picture's top. */
-const CROWN_RISE = 426;
+/** Below this many books the stretches widen, so a short journey still passes through every zone. */
+const FULL_LENGTH = 8;
+export const gapFor = (steps: number): number => (Math.max(steps, FULL_LENGTH) * STEP) / steps;
 
-/** The lengths the developer page offers. */
+/** The lengths the developer pages offer. */
 export const LENGTHS = [3, 5, 8, 15, 30] as const;
 export type PaperLength = (typeof LENGTHS)[number];
 
-/** The whole tree's height, floor to crown. */
-export const worldHeight = (steps: number): number => TOP_ROOM + CROWN_RISE + PERCH_LIFT + (steps - 0.5) * STEP + GROUND;
+export interface Place {
+  x: number;
+  y: number;
+}
 
-/** Where the ground line is, down from the top. */
-export const groundY = (steps: number): number => worldHeight(steps) - GROUND;
+/** A picture in its place. Its size is the baked picture's own unless `w` and `h` say otherwise. */
+export interface Piece {
+  pic: string;
+  /** Its middle, right of the track's middle (of the view's, for a layer's). */
+  x?: number;
+  /** Its top. */
+  y: number;
+  w?: number;
+  h?: number;
+  /** Repeated across the whole view, or down its height `h` (from the bottom up). */
+  tile?: 'x' | 'y';
+  /** Stretched across the whole view. */
+  stretch?: boolean;
+  flip?: boolean;
+  /** A colour (a token) going on below it, this many px. */
+  fill?: { token: string; h: number };
+}
 
-/** Where step `step`'s perch is, down from the top (step 1 is the lowest). */
-export const perchY = (step: number, steps: number): number => groundY(steps) - (step - 0.5) * STEP - PERCH_LIFT;
+/** A piece of a layer behind the track: placed by the view, not the world. */
+export interface LayerPiece extends Omit<Piece, 'y'> {
+  /** Its top, down from the view's top at the start of the journey; negative: up from its bottom. */
+  top?: number;
+  /** Or: at this share of the way (0 the start, 1 the finish end) its middle is `v` of the way down the view. */
+  at?: number;
+  v?: number;
+}
 
-/** The top of a step's own stretch of trunk (its row), down from the top of the tree. */
-export const stepTop = (step: number, steps: number): number => perchY(step, steps) + 4 - STEP / 2;
+export interface Layer {
+  /** How fast it moves past, against the track's 1. */
+  factor: number;
+  /** One picture repeated both ways: the layer is one repeat taller than the view and never more. */
+  repeat?: { pic: string; width: number; period: number };
+  pieces?: (steps: number) => LayerPiece[];
+  /** Still there zoomed out (the open sky's own things). */
+  air?: boolean;
+}
+
+/** Only in the zoomed-out view, fixed to it: `h` px high and at most `most` of the view, `up` of the view above its bottom edge (all shares). */
+export interface WidePiece {
+  pic: string;
+  h: number;
+  most: number;
+  up?: number;
+  /** Its middle, as a share of the view across; without it, repeated across. */
+  x?: number;
+}
+
+/** Something that passes in front of the track. */
+export interface Passer {
+  pic: string;
+  w: number;
+  h: number;
+  /** The scroll position at which it's half way down the view. */
+  at: number;
+  factor: number;
+  /** Which way it crosses or drifts, or the edge it hangs from. */
+  side: 1 | -1;
+  /** Its middle: `edge` px in from its side's edge, or `x` px from the track's middle (never past the view's edges); else it crosses the view. */
+  edge?: number;
+  x?: number;
+  /** How far it drifts sideways while it goes by, px either way. */
+  drift?: number;
+  /** A small movement of its own at the levels with ambient motion. */
+  idle?: 'flutter' | 'bob';
+  flip?: boolean;
+}
+
+/** What's fastest: large, close and blurred, over everything and first to go. */
+export const CLOSE = 1.7;
+export const isClose = (p: Pick<Passer, 'factor'>): boolean => p.factor === CLOSE;
+
+/** Where the track's own things are at one length. */
+export interface Layout {
+  steps: number;
+  /** The whole world's height. */
+  height: number;
+  /** A step's number: its middle. */
+  disc: (step: number) => Place;
+  /** Where the traveller rests at a step (0: the start), and which way it faces there. */
+  rest: (step: number) => Place & { side: 1 | -1 };
+  /** The "Start" label and the finish's: top middle. */
+  start: Place;
+  end: Place | null;
+  /** The scenery, back to front: under the steps' own pictures and over them. */
+  under: Piece[];
+  over: Piece[];
+  /** A step's own pictures, before and after it's read. */
+  step: (step: number, read: boolean) => Piece[];
+  /** Plain shapes, each there only `without` a picture: what's left if it's missing. */
+  plain?: { track: { y: number; h: number; without: string }; ground: { y: number; without: string } };
+  /** Where the payoff leaves the traveller. */
+  finish: Place;
+  /** The world's own top that stays in view zoomed out, and how much of the traveller stands above it. */
+  zoom: { top: number; above: number };
+}
+
+/** Beside a step's number: from its middle, `x` px to the near edge on that side, and down to the top. */
+export interface Beside {
+  x: number;
+  y: number;
+  side: 1 | -1;
+}
+
+export interface TravellerArt {
+  pic: string;
+  /** Its middle and its top, from where the traveller rests. */
+  x: number;
+  y: number;
+  /** Over the avatar. */
+  front?: boolean;
+  /** Only at the start, on the way, or once the payoff is over. */
+  when?: readonly TravellerPlace[];
+  idle?: 'flicker';
+}
+export type TravellerPlace = 'start' | 'way' | 'finish';
+
+export interface Traveller {
+  art: readonly TravellerArt[];
+  /** The reader's avatar: its middle, how big its disc is, and its letter size (else two thirds of that). */
+  badge: { x: number; y: number; size: number; font?: number };
+  /** The box that turns and breathes round its feet (px). */
+  box: { x: number; y: number; w: number; h: number };
+  /** From one place to the next, as offsets from where it ends, at even times. */
+  path: (from: Place, to: Place, points?: number) => Place[];
+  /** How much of each step's time it's on the move, in the finish's pan. */
+  moving: number;
+  /** It faces its place's side. */
+  turns?: boolean;
+  idle?: 'breathe' | 'bob';
+  /** How high it stands above its place, and the least it shrinks to zoomed out. */
+  height: number;
+  least: number;
+  /** Its size once the payoff is over. */
+  grown?: number;
+  emoji: string;
+}
+
+/** A piece the payoff brings in: from here to its place. */
+export interface FinishPiece extends Piece {
+  from: { x?: number; y?: number; scale?: number };
+  after: number;
+  ms: number;
+  easing?: string;
+  idle?: 'flutter';
+}
+
+export interface Payoff {
+  /** The traveller's way from the last step to the finish. */
+  after: number;
+  ms: number;
+  easing?: string;
+  path: (from: Place, to: Place) => Place[];
+  /** When its art changes to the finish's. */
+  change?: number;
+  /** What comes in, in the world, and stays. */
+  stay?: (layout: Layout) => FinishPiece[];
+  /** What bursts out round the traveller and is gone: `x` and `y` from its place, the piece's middle. */
+  burst?: (viewWidth: number, feet: number) => FinishPiece[];
+}
+
+export interface PaperScene {
+  theme: JourneyId;
+  direction: JourneyDirection;
+  layout: (steps: number) => Layout;
+  cover: (step: number) => Beside;
+  tag: (step: number, layout: Layout, first: boolean) => Beside;
+  /** The sky's picture, and how many views tall it is: it slides by over the whole journey. */
+  sky: { pic: string; span: number };
+  layers: readonly Layer[];
+  wide: readonly WidePiece[];
+  passers: (layout: Layout) => Passer[];
+  traveller: Traveller;
+  payoff: Payoff;
+  /** How far down the view the last step is when the pan ends; and what's kept clear past the traveller at the finish (px). */
+  view: { last: number; lastY: (layout: Layout) => number; clear: number };
+  /** Zoomed out: half the width kept free of loose stars (px at full size), and how far down they go (a share of the view; else 0.3). */
+  stars: { half: number; down?: number };
+  /** The tokens for the colour at the top of the picture: at the start, at the finish, and zoomed out. */
+  top: { start: string; finish: string; wide: string };
+  /** The tokens for what's left when a picture is missing: the sky, the ground and the track. */
+  colours: { sky: string; ground: string; track: string };
+  /** Dark mode's sheet, when it isn't the usual one. */
+  dim?: string;
+  /** A journey that goes down: the colour over the world's top, up behind the title block. */
+  above?: string;
+  /** A number's picture, when it isn't part of its step's: read and not. */
+  numbers?: { read: string; unread: string };
+  /** Pictures it can't do without; those only the zoomed-out view and the finish show; and those a finish never shows. */
+  needed: readonly string[];
+  later: readonly string[];
+  unfinished: readonly string[];
+}
+
+const layouts = new WeakMap<PaperScene, Map<number, Layout>>();
+/** A scene's layout at a length, worked out once. */
+export function layoutOf(scene: PaperScene, steps: number): Layout {
+  const known = layouts.get(scene) ?? new Map<number, Layout>();
+  layouts.set(scene, known);
+  const layout = known.get(steps) ?? scene.layout(steps);
+  known.set(steps, layout);
+  return layout;
+}
 
 /** A transform to a place (px), to a tenth of a pixel. */
 export const move = (x: number, y: number): string => `translate3d(${Math.round(x * 10) / 10}px, ${Math.round(y * 10) / 10}px, 0)`;
 
-export const crownTop = (steps: number): number => perchY(steps, steps) - CROWN_RISE;
-
-/** Which side of the trunk a step's branch is on: odd steps right, even left. */
+/** Odd steps on the right, even on the left. */
 export const sideOf = (step: number): 1 | -1 => (step % 2 ? 1 : -1);
 
-/** Where the traveller's feet are at a step (0: the forest floor): px right of the trunk's middle, px down. */
-export function restingPlace(step: number, steps: number): { x: number; y: number; side: 1 | -1 } {
-  if (step <= 0) return { x: 104, y: groundY(steps) + 128, side: 1 };
-  return { x: sideOf(step) * 106, y: perchY(step, steps) + 17, side: sideOf(step) };
-}
-
 /** A hop's path, as offsets from where it lands: up, over and down, at even times. */
-export function hopPath(from: { x: number; y: number }, to: { x: number; y: number }, points = 12): { x: number; y: number }[] {
+export function hopPath(from: Place, to: Place, points = 12): Place[] {
   const dx = from.x - to.x;
   const dy = from.y - to.y;
   // The arc's own height, over the straight line between the two.
@@ -62,90 +247,87 @@ export function hopPath(from: { x: number; y: number }, to: { x: number; y: numb
   });
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** Straight there, gathering speed and slowing down: a glide. */
+export function glidePath(from: Place, to: Place, points = 12): Place[] {
+  return Array.from({ length: points + 1 }, (_, i) => {
+    const p = i / points;
+    const rest = 1 - p * p * (3 - 2 * p);
+    return { x: (from.x - to.x) * rest + 0, y: (from.y - to.y) * rest + 0 };
+  });
+}
+
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** The scroll position that shows a step a little below the middle of the view. */
-export function scrollForStep(step: number, steps: number, viewHeight: number): number {
-  return clamp(restingPlace(step, steps).y - viewHeight * 0.6, 0, Math.max(0, worldHeight(steps) - viewHeight));
+export function scrollForStep(scene: PaperScene, step: number, steps: number, viewHeight: number): number {
+  const layout = layoutOf(scene, steps);
+  return clamp(layout.rest(step).y - viewHeight * 0.6, 0, Math.max(0, layout.height - viewHeight));
 }
 
 /* Depth ---------------------------------------------------------------------- */
 
-/** How fast each depth moves past, against the tree's 1. */
-export const FACTORS = { sky: 0.06, far: 0.3, near: 0.45, butterfly: 1.18, close: 1.7 } as const;
+/** The scroll position at a journey's start. */
+const startTop = (scene: PaperScene, steps: number, viewHeight: number): number => (scene.direction === 'up' ? layoutOf(scene, steps).height - viewHeight : 0);
 
-/** The forest behind repeats every this many px, so its layer is one repeat taller than the view and never more. */
-export const FOREST_REPEAT = 640;
+/** How far the view has gone from the start (px): up is positive. */
+export function climbedAt(scene: PaperScene, scrollTop: number, steps: number, viewHeight: number): number {
+  const climbed = startTop(scene, steps, viewHeight) - scrollTop;
+  return scene.direction === 'up' ? Math.max(0, climbed) : Math.min(0, climbed);
+}
 
 /** How far a repeating layer has moved after climbing `climbed` px, brought back into one repeat. */
-export function repeatOffset(climbed: number, factor: number): number {
-  const moved = (climbed * factor) % FOREST_REPEAT;
-  return moved < 0 ? moved + FOREST_REPEAT : moved;
+export function repeatOffset(climbed: number, factor: number, period: number): number {
+  const moved = (climbed * factor) % period;
+  return moved < 0 ? moved + period : moved + 0;
+}
+
+/** Where a layer is (px down) after climbing this far. */
+export const layerAt = (layer: Layer, climbed: number): number => (layer.repeat ? repeatOffset(climbed, layer.factor, layer.repeat.period) : climbed * layer.factor + 0);
+
+/** Where the tall sky is (px down) at this scroll position: from one of its ends to the other over the whole journey. */
+export function skyAt(scene: PaperScene, scrollTop: number, steps: number, viewHeight: number): number {
+  const range = layoutOf(scene, steps).height - viewHeight;
+  const share = range > 0 ? clamp(scrollTop / range, 0, 1) : scene.direction === 'up' ? 1 : 0;
+  return -(scene.sky.span - 1) * viewHeight * share + 0;
+}
+
+/** The top of a layer's piece `h` px high, inside its layer. */
+export function layerTop(scene: PaperScene, layer: Layer, piece: LayerPiece, h: number, steps: number, viewHeight: number): number {
+  if (piece.top !== undefined) return piece.top < 0 ? viewHeight + piece.top : piece.top;
+  const range = Math.max(0, layoutOf(scene, steps).height - viewHeight);
+  const climbed = (scene.direction === 'up' ? 1 : -1) * range * (piece.at ?? 0);
+  return viewHeight * (piece.v ?? 0.5) - h / 2 - climbed * layer.factor;
 }
 
 /**
- * Where the backdrop's pieces are (px down) when the view's top is `scrollTop` down the tree: the
- * sky, the two repeating forests, and the far ground sinking away below.
+ * Where a passer's middle is at this scroll position, in the view or out of it: a straight line as the
+ * page scrolls. `centre` is the track's middle across the view (beside its title block it isn't the view's).
  */
-export function backdropAt(scrollTop: number, steps: number, viewHeight: number): { sky: number; far: number; near: number; ground: number } {
-  const climbed = Math.max(0, worldHeight(steps) - viewHeight - scrollTop);
-  return {
-    sky: climbed * FACTORS.sky,
-    far: repeatOffset(climbed, FACTORS.far),
-    near: repeatOffset(climbed, FACTORS.near),
-    ground: Math.min(climbed * FACTORS.near, viewHeight + FOREST_REPEAT),
-  };
-}
-
-/** Something that passes in front of the tree. */
-export interface Passer {
-  kind: 'butterfly-orange' | 'butterfly-blue' | 'close-left' | 'close-right';
-  /** Its picture's side (px). */
-  size: number;
-  /** The scroll position at which it's half way up the view. */
-  at: number;
-  factor: number;
-  /** Which way it crosses (a butterfly), or the edge it hangs from (close leaves). */
-  side: 1 | -1;
-}
-
-/** Everything that passes in front of a tree this tall: a butterfly every four books or so, close leaves every seven. */
-export function passers(steps: number): Passer[] {
-  const list: Passer[] = [];
-  const every = (books: number, first: number, add: (at: number, i: number) => void) => {
-    for (let i = 0, step = first; step <= Math.max(steps, first); step += books, i++) add(perchY(Math.min(step, steps), steps) - 360, i);
-  };
-  every(3.7, 1.4, (at, i) => {
-    const blue = i % 2 === 1;
-    list.push({ kind: blue ? 'butterfly-blue' : 'butterfly-orange', size: blue ? 64 : 80, at, factor: FACTORS.butterfly, side: blue ? -1 : 1 });
-  });
-  every(6.5, 2.6, (at, i) => {
-    const right = i % 2 === 1;
-    list.push({ kind: right ? 'close-right' : 'close-left', size: 340, at, factor: FACTORS.close, side: right ? 1 : -1 });
-  });
-  return list;
-}
-
-/** Where a passer's middle is at this scroll position, in the view or out of it: a straight line as the page scrolls. */
-export function passerAt(p: Passer, scrollTop: number, width: number, height: number): { x: number; y: number } {
+export function passerAt(p: Passer, scrollTop: number, width: number, height: number, centre = width / 2): Place {
   const y = height / 2 + p.factor * (p.at - scrollTop);
-  // Close leaves hang from an edge, mostly off it: they never cover the traveller.
-  if (p.factor === FACTORS.close) return { x: p.side < 0 ? 20 : width - 20, y };
-  // A butterfly crosses while it goes by, within the tree's own width on a wide screen.
-  const across = Math.min(width, 640);
-  return { x: width / 2 + p.side * across * 0.42 * ((y / height) * 2 - 1), y };
+  const along = (y / height) * 2 - 1;
+  const drift = p.drift ? p.side * p.drift * along : 0;
+  if (p.edge !== undefined) return { x: (p.side < 0 ? p.edge : width - p.edge) + drift, y };
+  if (p.x !== undefined) {
+    return { x: clamp(centre + p.x, p.w * 0.3, width - p.w * 0.3) + drift, y };
+  }
+  // It crosses while it goes by, within the track's own width on a wide screen.
+  return { x: width / 2 + p.side * Math.min(width, 640) * 0.42 * along, y };
 }
 
 /** Where a passer's middle is in the view at this scroll position, or null when none of it shows. */
-export function passerPlace(p: Passer, scrollTop: number, width: number, height: number): { x: number; y: number } | null {
-  const at = passerAt(p, scrollTop, width, height);
-  return at.y < -p.size / 2 || at.y > height + p.size / 2 ? null : at;
+export function passerPlace(p: Passer, scrollTop: number, width: number, height: number, centre?: number): Place | null {
+  const at = passerAt(p, scrollTop, width, height, centre);
+  return at.y < -p.h / 2 || at.y > height + p.h / 2 ? null : at;
 }
 
 /* Zoomed out ----------------------------------------------------------------- */
 
-/** Zoomed out, the whole tree fits under the bar; a short one still shrinks, to show the forest round it. */
-export const zoomScale = (steps: number, viewHeight: number, bar: number): number => clamp((viewHeight - bar) / (worldHeight(steps) - TOP_ROOM), 0.05, 0.6);
+/** Zoomed out, the whole world fits under the bar; a short one still shrinks, to show what's round it. */
+export function zoomScale(scene: PaperScene, steps: number, viewHeight: number, bar: number): number {
+  const { height, zoom } = layoutOf(scene, steps);
+  return clamp((viewHeight - bar) / (height - zoom.top), 0.05, 0.6);
+}
 
 /* Motion levels --------------------------------------------------------------- */
 

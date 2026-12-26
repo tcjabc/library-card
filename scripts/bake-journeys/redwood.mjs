@@ -413,7 +413,7 @@ function clouds(size, seed) {
  * Every picture: its size in CSS px, what's drawn, the way it repeats (tile), a blur baked in (a
  * close pass is out of focus, so half the pixels are enough: `soft`), and `backdrop` for a big
  * one behind the tree, baked at one pixel per CSS px at every scale and squeezed harder. `lossless`: no stripes in a
- * smooth one. `lazy`: loaded only when it's needed.
+ * smooth one.
  */
 export const PICTURES = {
   sky: { ...SKY, draw: sky, backdrop: true, lossless: true },
@@ -439,5 +439,5 @@ export const PICTURES = {
   'butterfly-blue': { width: 64, height: 64, draw: () => butterfly(BLUE, 64) },
   'close-left': { width: 340, height: 340, draw: () => closeLeaves([60, 300], [120, 190], [236, 128]), blur: 5, soft: true },
   'close-right': { width: 340, height: 340, draw: () => closeLeaves([285, 45], [200, 70], [118, 170]), blur: 5, soft: true },
-  'wide-forest': { ...WIDE, tile: 'x', draw: wideForest, backdrop: true, lazy: true },
+  'wide-forest': { ...WIDE, tile: 'x', draw: wideForest, backdrop: true },
 };

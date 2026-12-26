@@ -5,7 +5,7 @@ import { fmt, strings } from '../strings';
 
 const t = strings.dev;
 /** The drawn scenes' levels and the paper ones' (Full is both's). */
-const LEVELS = { ...t.decorLevel, 'no-close': t.redwoodTierNoClose, 'no-ambient': t.redwoodTierNoAmbient, still: t.redwoodTierStill };
+const LEVELS = { ...t.decorLevel, 'no-close': t.paperTierNoClose, 'no-ambient': t.paperTierNoAmbient, still: t.paperTierStill };
 
 /**
  * Dev only: the journey scenes' slow-device drop-out (src/journeys/sceneBudget.ts). "Pretend slow

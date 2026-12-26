@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { GrownUpGate } from './grownups/GrownUpGate';
 import { GrownUpProvider } from './grownups/GrownUpProvider';
 import { endGrownUpSession, isGrownUpPath } from './grownups/session';
+import { paperPage } from './journeys/paperThemes';
 import { matchPath, navigate, useHashPath } from './router';
 import { CardLink } from './screens/CardLink';
 import { CheckReads } from './screens/CheckReads';
@@ -25,7 +26,7 @@ const JourneyScreen = lazy(() => import('./screens/journeys/JourneyScreen').then
 const DevPage = lazy(() => import('./dev/DevPage'));
 const StackDevPage = lazy(() => import('./dev/StackDevPage'));
 const SpineShelfPage = lazy(() => import('./books/shelf/SpineShelfPage'));
-const PaperRedwoodPage = lazy(() => import('./screens/journeys/paper/PaperRedwoodPage'));
+const PaperPage = lazy(() => import('./screens/journeys/paper/PaperPage'));
 const GrownUpsArea = lazy(() => import('./grownups/GrownUpsArea'));
 
 export function App() {
@@ -138,17 +139,18 @@ function Routes() {
           </RequireReader>
         </GrownUpGate>
       );
-    case '/dev/redwood':
-      // Redwood Tree in cut paper, with pretend books, at any motion level (developer tools link here).
+    default: {
+      // A journey in cut paper, with pretend books, at any motion level (developer tools link here).
+      const paper = paperPage(path);
+      if (!paper) return <NotFound />;
       return (
         <GrownUpGate>
           <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
-            <PaperRedwoodPage />
+            <PaperPage key={paper} theme={paper} />
           </Suspense>
         </GrownUpGate>
       );
-    default:
-      return <NotFound />;
+    }
   }
 }
 

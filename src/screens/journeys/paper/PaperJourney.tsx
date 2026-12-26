@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { ResolvedJourney } from '../../../journeys/resolve';
 import { readSeenStep, settleFrom, writeSeenStep } from '../../../journeys/journeySeen';
-import { crownTop, groundY, lowerTier, sideOf, stepTop, visitTier, worldHeight, type Tier } from '../../../journeys/paperScene';
+import { layoutOf, lowerTier, STEP, visitTier, type Beside, type Tier } from '../../../journeys/paperScene';
 import { useStackDecor } from '../../../staircase/decorSetting';
 import { strings } from '../../../strings';
 import { useReducedMotion } from '../../../ui/useReducedMotion';
 import { publishSceneMotion, useJourneySlow, type SceneStep } from '../sceneMotionDev';
-import { PaperBackdrop, PaperFront, Squirrel, StepDisc, Tree, type View } from './PaperRedwood';
-import { noTree, pictureNames, usePictures } from './pictures';
+import { loadPaper } from './loadPaper';
+import { PaperBackdrop, PaperFront, StepNumber, Track, Traveller, type View } from './PaperScenery';
+import { rowPlace, sceneStyle, stepOrder } from './paperStyle';
+import { noTrack, pictureNames, usePictures, type PaperArt } from './pictures';
 import { usePaperFrames, type Scroller } from './usePaperFrames';
 import './paper.css';
 import './paperJourney.css';
@@ -22,7 +24,7 @@ export interface StepRow {
   current: boolean;
 }
 
-interface PaperJourneyProps {
+export interface PaperJourneyProps {
   journey: ResolvedJourney;
   progress: number;
   readerId: string;
@@ -32,11 +34,11 @@ interface PaperJourneyProps {
   /** The track's name for screen readers. */
   label: string;
   row: (step: number) => StepRow;
-  /** There's no tree to show (its pictures can't be had): the screen shows its plain track instead. */
+  /** There's no track to show (its pictures can't be had): the screen shows its plain track instead. */
   onFail: () => void;
 }
 
-/** The squirrel hops to a new step this long after the pictures are up… */
+/** The traveller moves to a new step this long after the pictures are up… */
 const HOP_AFTER_MS = 300;
 /** …or is simply there, if they still aren't by now. */
 const HOP_WAIT_MS = 4000;
@@ -49,51 +51,68 @@ const storage = (): Storage | null => {
   }
 };
 
-/** The page's own scroll, measured from the top of the tree. The tree's place is read when the page's size changes, never while scrolling. */
-function usePageScroller(back: RefObject<HTMLElement | null>, tree: RefObject<HTMLElement | null>): { scroller: RefObject<Scroller>; view: View | null } {
+/** The page's own scroll, measured from the top of the world. The world's place is read when the page's size changes, never while scrolling. */
+function usePageScroller(back: RefObject<HTMLElement | null>, world: RefObject<HTMLElement | null>, track: RefObject<HTMLElement | null>): { scroller: RefObject<Scroller>; view: View | null } {
   const [view, setView] = useState<View | null>(null);
-  const treeTop = useRef(0);
+  const worldTop = useRef(0);
   const scroller = useRef<Scroller>({
     get scrollTop() {
-      return window.scrollY - treeTop.current;
+      return window.scrollY - worldTop.current;
     },
     addEventListener: (type, listener, options) => window.addEventListener(type, listener, options),
     removeEventListener: (type, listener) => window.removeEventListener(type, listener),
   });
   useLayoutEffect(() => {
     const backdrop = back.current;
-    const page = tree.current?.closest('main');
+    const page = world.current?.closest('main');
     if (!backdrop || !page) return;
     const measure = () => {
-      if (tree.current) treeTop.current = tree.current.getBoundingClientRect().top + window.scrollY;
+      if (world.current) worldTop.current = world.current.getBoundingClientRect().top + window.scrollY;
       // The backdrop is as tall as the large viewport, so a phone's browser bar sliding away changes nothing.
       const { offsetWidth: width, offsetHeight: height } = backdrop;
-      setView((v) => (v?.width === width && v.height === height ? v : { width, height }));
+      const middle = track.current?.getBoundingClientRect();
+      const centre = middle && Math.round(middle.left + middle.width / 2);
+      setView((v) => (v?.width === width && v.height === height && v.centre === centre ? v : { width, height, centre }));
     };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(backdrop);
     watch.observe(page);
     return () => watch.disconnect();
-  }, [back, tree]);
+  }, [back, world, track]);
   return { scroller, view };
 }
 
+/** A stage label longer than this starts a little nearer the track, to fit a narrow phone. */
+const LONG_LABEL = 15;
+
+/** Where something beside a step's number goes in its row. */
+const beside = ({ x, y, side }: Beside): CSSProperties => ({ top: STEP / 2 + y, [side > 0 ? 'left' : 'right']: `calc(50% + ${x}px)` });
+
+const near = (at: Beside, label: string): Beside => (label.length > LONG_LABEL ? { ...at, x: at.x - 22 } : at);
+
+/** A journey's screen in cut paper, once its own art is here. */
+export default function PaperJourney(props: PaperJourneyProps) {
+  return <PaperTrack {...props} art={use(loadPaper(props.journey.theme))} />;
+}
+
 /**
- * Redwood Tree's journey screen in cut paper (docs/journeys.md, "Paper art"): the track is the tree,
- * one branch a book, scrolled by the page itself. Back to front: the sky and forest, the tree,
- * butterflies, the track (numbers, covers, stage labels, the squirrel with the reader's avatar),
- * close leaves, and dark mode's sheet. Its motion is at most what the Sky decoration setting allows;
- * slow frames lower it for this visit only.
+ * A journey's screen in cut paper (docs/journeys.md, "Paper art"): the track runs through its world, one
+ * stretch a book, scrolled by the page itself. Back to front: what's far behind, the world, what passes
+ * by, the track (numbers, covers, stage labels, the traveller with the reader's avatar), what passes
+ * close, and dark mode's sheet. Its motion is at most what the Sky decoration setting allows; slow
+ * frames lower it for this visit only.
  */
-export default function PaperJourney({ journey, progress, readerId, recordId, avatar, label, row, onFail }: PaperJourneyProps) {
+export function PaperTrack({ art, journey, progress, readerId, recordId, avatar, label, row, onFail }: PaperJourneyProps & { art: PaperArt }) {
+  const { scene } = art;
   const { theme, steps } = journey;
   const t = strings.journey;
   const back = useRef<HTMLDivElement>(null);
-  const tree = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const here = useRef<HTMLLIElement>(null);
-  const { scroller, view } = usePageScroller(back, tree);
-  const pictures = usePictures(pictureNames(false));
+  const { scroller, view } = usePageScroller(back, world, track);
+  const pictures = usePictures(art, pictureNames(art, false));
   const setting = useStackDecor();
   const reduced = useReducedMotion();
   const pretendSlow = useJourneySlow();
@@ -119,12 +138,12 @@ export default function PaperJourney({ journey, progress, readerId, recordId, av
     publishSceneMotion({ journeyId: theme, level: tier, why, setting, cap: visit.allowed, steps: visit.lowered });
   }, [theme, tier, why, setting, visit]);
 
-  const failed = noTree(pictures);
+  const failed = noTrack(art, pictures);
   useEffect(() => {
     if (failed) onFail();
   }, [failed, onFail]);
 
-  // The settle, as a hop: once per step change since this reader last saw the screen (the seen step
+  // The settle, as a move: once per step change since this reader last saw the screen (the seen step
   // is recorded either way), from the step last seen, when the pictures are up.
   const [from] = useState(() => settleFrom(readSeenStep(storage(), readerId, recordId), progress, tier !== 'still'));
   const [opened] = useState(progress);
@@ -142,65 +161,81 @@ export default function PaperJourney({ journey, progress, readerId, recordId, av
   const measured = view !== null;
   useLayoutEffect(() => {
     const row = here.current?.getBoundingClientRect();
-    // Not scrollIntoView: it would also scroll the tree's box sideways on a narrow phone, where the track is wider than it.
+    // Not scrollIntoView: it would also scroll the world's box sideways on a narrow phone, where the track is wider than it.
     if (measured && row) window.scrollTo({ top: window.scrollY + row.top + row.height / 2 - window.innerHeight / 2, behavior: 'instant' });
   }, [measured]);
 
-  const scene = view && { steps, tier, view, pictures, scroller, zoomed: false };
-  const height = worldHeight(steps);
+  const shown = view && { scene, steps, tier, view, pictures, scroller, zoomed: false };
+  const layout = layoutOf(scene, steps);
+  const { height, start, end } = layout;
+  const up = scene.direction === 'up';
+  const firstStage = Math.min(...journey.stages.map((stage) => stage.step));
+  const finishRow = (
+    <li className={end ? 'paper-tag paper-tag--end' : 'visually-hidden'} style={end ? { top: end.y, marginLeft: end.x } : undefined}>
+      <span aria-hidden="true">{up ? '🏁' : '🐚'}</span> {up ? t.finishUp : t.finishDown}
+    </li>
+  );
+  const startRow = (
+    <li ref={progress === 0 ? here : undefined} className="paper-tag paper-tag--end" style={{ top: start.y, marginLeft: start.x }}>
+      {progress === 0 && <span className="visually-hidden">{t.youAreHere}</span>} {t.start}
+    </li>
+  );
   return (
-    <div className={`paper-journey${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}`} data-motion={tier}>
+    <div className={`paper-journey${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}`} style={sceneStyle(scene)} data-motion={tier}>
       <div ref={back} className="paper-journey__back">
-        {scene && <PaperBackdrop {...scene} step={progress} />}
+        {shown && <PaperBackdrop {...shown} step={progress} />}
       </div>
       <div className="paper-journey__world" style={{ minHeight: height }}>
-        <div ref={tree} className="paper-journey__tree" style={{ height }}>
-          <Tree steps={steps} step={at} pictures={pictures} arriving={arriving} />
+        <div ref={world} className="paper-journey__scenery" style={{ height }}>
+          <Track scene={scene} steps={steps} step={at} pictures={pictures} arriving={arriving} />
         </div>
-        {scene && (
-          <div className="paper-journey__butterflies">
-            <PaperFront {...scene} kind="butterflies" />
+        {shown && (
+          <div className="paper-journey__passers">
+            <PaperFront {...shown} kind="behind" />
           </div>
         )}
-        <div className="paper-journey__track" style={{ height }}>
-          <ol className="paper-rows" reversed aria-label={label}>
-            <li className="paper-tag paper-tag--end" style={{ top: crownTop(steps) + 200 }}>
-              <span aria-hidden="true">🏁</span> {t.finishUp}
-            </li>
-            {Array.from({ length: steps }, (_, i) => steps - i).map((i) => {
+        <div ref={track} className="paper-journey__track" style={{ height }}>
+          <ol className="paper-rows" reversed={up} aria-label={label}>
+            {up ? finishRow : startRow}
+            {stepOrder(scene, steps).map((i) => {
               const { label: name, stage, cover, filled, current } = row(i);
+              const coverAt = scene.cover(i);
               return (
                 <li
                   key={i}
                   ref={current ? here : undefined}
-                  className={`paper-row paper-row--${sideOf(i) > 0 ? 'right' : 'left'} paper-step${filled ? ' paper-step--read' : ''}`}
-                  style={{ top: stepTop(i, steps) }}
+                  className={`paper-row paper-step${filled ? ' paper-step--read' : ''}`}
+                  style={rowPlace(scene, i, steps)}
                   aria-label={name}
                   aria-current={current ? 'step' : undefined}
                 >
-                  <StepDisc step={i} read={filled} pictures={pictures} />
-                  {stage && <span className="paper-tag">{stage}</span>}
+                  <StepNumber scene={scene} step={i} read={filled} pictures={pictures} />
+                  {stage && (
+                    <span className="paper-tag" style={beside(near(scene.tag(i, layout, i === firstStage), stage))}>
+                      {stage}
+                    </span>
+                  )}
                   {cover && (
-                    <span className="journey-step__cover paper-row__cover" aria-hidden="true">
+                    <span className="journey-step__cover paper-row__cover" style={{ ...beside(coverAt), transform: `rotate(${coverAt.side * 3}deg)` }} aria-hidden="true">
                       {cover}
                     </span>
                   )}
                 </li>
               );
             })}
-            <li ref={progress === 0 ? here : undefined} className="paper-tag paper-tag--end" style={{ top: groundY(steps) + 26 }}>
-              {progress === 0 && <span className="visually-hidden">{t.youAreHere}</span>} {t.start}
-            </li>
+            {up ? startRow : finishRow}
           </ol>
-          <Squirrel steps={steps} step={at} tier={tier} picture={pictures.background('squirrel')} badge={avatar} />
+          <Traveller scene={scene} steps={steps} step={at} tier={tier} pictures={pictures} badge={avatar} />
         </div>
-        {scene && (
+        {shown && (
           <div className="paper-journey__close">
-            <PaperFront {...scene} kind="close" />
+            <PaperFront {...shown} kind="close" />
           </div>
         )}
         <div className="paper-dim paper-journey__dim" aria-hidden="true" />
       </div>
+      {/* Over the world's top: the same sky, up behind the title block. */}
+      {scene.above && <div className="paper-journey__above" aria-hidden="true" />}
     </div>
   );
 }

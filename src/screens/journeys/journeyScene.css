@@ -20,10 +20,6 @@
   pointer-events: none;
 }
 
-.journey-scene--hot_air_balloon {
-  background: var(--journey-scene-balloon-sky-mid);
-}
-
 .journey-scene--ocean_deep {
   background: var(--journey-scene-ocean-water-mid);
 }

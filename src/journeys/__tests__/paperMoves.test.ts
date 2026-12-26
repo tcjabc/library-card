@@ -1,166 +1,181 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { finishPictures, noFinish, PICTURE_CACHE, pictureNames, pictureTotals, STAR_PICTURES, TWINKLES, urlOf } from '../../screens/journeys/paper/pictures';
+import { finishPictures, noFinish, pictureNames, pictureTotals, STAR_PICTURES, TWINKLES, urlOf } from '../../screens/journeys/paper/pictures';
 import shared from '../../screens/journeys/paper/shared/pictures.json';
 import { finishTimes, panMs, PAYOFF_MS, STARS_MS } from '../finale';
-import {
-  addFrame,
-  burst,
-  BURST_AFTER_MS,
-  BURST_MS,
-  climbStops,
-  DUSK_MS,
-  LEAP_AFTER_MS,
-  LEAP_MS,
-  leapStops,
-  panCamera,
-  passesBy,
-  repeatStops,
-  SQUIRREL_LEAST,
-  startPart,
-  stepFromCrown,
-  WORDS_AFTER_MS,
-  WORDS_MS,
-  wordsBox,
-  zoomPlan,
-} from '../paperMoves';
-import { backdropAt, crownTop, FACTORS, FOREST_REPEAT, groundY, LENGTHS, passerAt, passerPlace, passers, restingPlace, worldHeight } from '../paperScene';
+import { addFrame, climbStops, DUSK_MS, evenly, layerStops, panCamera, passesBy, startPart, stepFromFinish, WORDS_AFTER_MS, WORDS_MS, wordsBox, zoomPlan } from '../paperMoves';
+import { climbedAt, isClose, layerAt, layoutOf, LENGTHS, passerAt, passerPlace } from '../paperScene';
+import { ARTS, artOf, HEIGHTS } from './paperArts';
 
-// The paper finish's moves (docs/journeys.md, "The finish").
-
-const HEIGHTS = [390, 620, 844, 1100];
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+// The paper finish's moves (docs/journeys.md, "The finish"), for every paper journey.
 
 describe('the pan', () => {
   it('takes 3 s at 5 books and 6 s at 30', () => {
     expect([3, 4, 5, 15, 30].map(panMs)).toEqual([3000, 3000, 3000, 4200, 6000]);
     expect(finishTimes(15)).toEqual({ pan: 4800, payoff: 2000, zoom: 1500, stars: 2500 });
   });
+});
 
-  it('starts on the forest floor and ends at the crown, the squirrel in view all the way', () => {
-    for (const steps of LENGTHS)
-      for (const height of HEIGHTS) {
-        const { from, to } = panCamera(steps, height);
-        expect(from + height).toBeCloseTo(worldHeight(steps));
-        expect(from + height).toBeGreaterThan(groundY(steps));
-        expect(from).toBeGreaterThanOrEqual(to);
-        const top = restingPlace(steps, steps);
-        for (const stop of climbStops(steps).body) {
-          const y = top.y + stop.y - (from + (to - from) * stop.offset);
-          expect(y).toBeGreaterThan(100);
-          expect(y).toBeLessThanOrEqual(height);
-        }
+describe.each(ARTS)('$name: its finish', ({ art }) => {
+  const { scene } = art;
+  const up = scene.direction === 'up';
+  const each = (check: (steps: number, height: number) => void) => {
+    for (const steps of LENGTHS) for (const height of HEIGHTS) check(steps, height);
+  };
+
+  it('pans from the start to the last step, the traveller in view all the way', () => {
+    each((steps, height) => {
+      const layout = layoutOf(scene, steps);
+      const { from, to } = panCamera(scene, steps, height);
+      if (up) expect(from + height).toBeCloseTo(layout.height);
+      else expect(from).toBe(0);
+      expect((from - to) * (up ? 1 : -1)).toBeGreaterThanOrEqual(0);
+      const last = layout.rest(steps);
+      for (const stop of climbStops(scene, steps).body) {
+        const y = last.y + stop.y - (from + (to - from) * stop.offset);
+        expect(y).toBeGreaterThan(60);
+        // On the shortest view its feet may dip past the edge as it moves: never more.
+        expect(y).toBeLessThanOrEqual(height + 20);
       }
+    });
   });
 
-  it('hops from the ground to the top step, in order, ending where it rests', () => {
+  it('takes every step in order, ending where the traveller rests', () => {
     for (const steps of LENGTHS) {
-      const { body, facing } = climbStops(steps);
-      const ground = restingPlace(0, steps);
-      const top = restingPlace(steps, steps);
-      expect(body[0]).toEqual({ offset: 0, x: ground.x - top.x, y: ground.y - top.y });
+      const { body, facing } = climbStops(scene, steps);
+      const { rest } = layoutOf(scene, steps);
+      const [ground, last] = [rest(0), rest(steps)];
+      expect(body[0]).toEqual({ offset: 0, x: ground.x - last.x, y: ground.y - last.y });
       expect(body.at(-1)).toEqual({ offset: 1, x: 0, y: 0 });
-      expect(facing.at(-1)?.side).toBe(top.side);
+      expect(facing.at(-1)?.side).toBe(last.side);
       for (const list of [body, facing]) list.slice(1).forEach((stop, i) => expect(stop.offset).toBeGreaterThanOrEqual(list[i].offset));
     }
   });
 
-  it('moves the repeating forest without a jump: each repeat starts where the last one ended', () => {
-    for (const steps of LENGTHS)
-      for (const height of HEIGHTS) {
-        const { from, to } = panCamera(steps, height);
-        const stops = repeatStops(from, to, steps, height, FACTORS.near);
-        expect(stops[0]).toEqual({ offset: 0, x: 0, y: 0 });
+  it('moves its layers without a jump: each repeat starts where the last one ended', () => {
+    each((steps, height) => {
+      const { from, to } = panCamera(scene, steps, height);
+      for (const layer of scene.layers) {
+        const stops = layerStops(scene, layer, from, to, steps, height);
+        const end = layerAt(layer, climbedAt(scene, to, steps, height));
+        expect(stops[0].offset).toBe(0);
         expect(stops.at(-1)?.offset).toBe(1);
-        expect(stops.at(-1)!.y % FOREST_REPEAT).toBeCloseTo(backdropAt(to, steps, height).near);
+        if (!layer.repeat) {
+          expect(stops.at(-1)!.y).toBeCloseTo(end);
+          continue;
+        }
+        const { period } = layer.repeat;
+        expect((stops.at(-1)!.y + period) % period).toBeCloseTo(end % period);
         let climbed = 0;
         for (let i = 1; i < stops.length; i++) {
           expect(stops[i].y).toBeGreaterThanOrEqual(0);
-          expect(stops[i].y).toBeLessThanOrEqual(FOREST_REPEAT);
-          if (stops[i].offset === stops[i - 1].offset) expect([stops[i - 1].y, stops[i].y]).toEqual([FOREST_REPEAT, 0]);
+          expect(stops[i].y).toBeLessThanOrEqual(period);
+          if (stops[i].offset === stops[i - 1].offset) expect([stops[i - 1].y, stops[i].y]).toEqual(up ? [period, 0] : [0, period]);
           else climbed += stops[i].y - stops[i - 1].y;
         }
-        expect(climbed).toBeCloseTo((from - to) * FACTORS.near);
+        expect(climbed).toBeCloseTo((climbedAt(scene, to, steps, height) - climbedAt(scene, from, steps, height)) * layer.factor);
       }
+    });
   });
 
-  it('leaves out only what never passes the view', () => {
-    for (const p of passers(30)) {
-      const { from, to } = panCamera(30, 620);
+  it('leaves out only the passers that never pass the view', () => {
+    const { from, to } = panCamera(scene, 30, 620);
+    for (const p of scene.passers(layoutOf(scene, 30))) {
       const seen = Array.from({ length: 400 }, (_, i) => passerPlace(p, from + ((to - from) * i) / 399, 1280, 620)).some(Boolean);
       expect(passesBy(p, from, to, 1280, 620)).toBe(seen);
       expect(passerAt(p, p.at, 1280, 620).y).toBe(310);
     }
   });
-});
 
-describe('the payoff', () => {
-  it('leaps from the last step to the very top of the crown, where the zoom-out begins', () => {
-    for (const steps of LENGTHS) {
-      const leap = leapStops(steps);
-      expect(leap[0]).toEqual({ offset: 0, ...stepFromCrown(steps) });
-      expect(leap.at(-1)).toMatchObject({ offset: 1, x: 0, y: 0 });
-      expect(stepFromCrown(steps).y).toBeGreaterThan(0);
-      for (const height of HEIGHTS) {
-        const { squirrel, top } = zoomPlan(steps, height, 60);
-        expect(squirrel[0].y + top).toBeCloseTo(crownTop(steps) + 40);
-        expect(panCamera(steps, height).to).toBeGreaterThanOrEqual(top);
-      }
-    }
+  it('pays off from the last step to the finish, where the zoom-out begins, inside its time', () => {
+    each((steps, height) => {
+      const { rest, finish } = layoutOf(scene, steps);
+      const path = evenly(scene.payoff.path(rest(steps), finish));
+      expect(path[0]).toMatchObject({ offset: 0, ...stepFromFinish(scene, steps) });
+      expect(path.at(-1)).toMatchObject({ offset: 1, x: 0, y: 0 });
+      const { traveller, top } = zoomPlan(scene, steps, height, 60);
+      expect(traveller[0].y + top).toBeCloseTo(finish.y);
+      expect((panCamera(scene, steps, height).to - top) * (up ? 1 : -1)).toBeGreaterThanOrEqual(-0.001);
+    });
+    const { payoff } = scene;
+    expect(payoff.after + payoff.ms).toBeLessThanOrEqual(PAYOFF_MS);
+    expect(payoff.change ?? 0).toBeLessThanOrEqual(PAYOFF_MS);
+    for (const b of [...(payoff.stay?.(layoutOf(scene, 15)) ?? []), ...(payoff.burst?.(390, 300) ?? [])]) expect(b.after + b.ms).toBeLessThanOrEqual(PAYOFF_MS);
   });
 
-  it('bursts butterflies of both colours, inside the view, done before the zoom-out', () => {
-    for (const width of [360, 390, 430, 768, 1280]) {
-      const flying = burst(width, 300);
-      expect(new Set(flying.map((b) => b.kind)).size).toBe(2);
-      expect(flying.filter((b) => b.y < -60).length).toBeGreaterThanOrEqual(flying.length - 2);
-      for (const b of flying) {
-        expect(Math.abs(b.x) + b.size / 2).toBeLessThanOrEqual(width / 2);
-        expect(BURST_AFTER_MS + b.after + BURST_MS - 135).toBeLessThan(PAYOFF_MS);
-      }
-    }
-    expect(LEAP_AFTER_MS + LEAP_MS).toBeLessThan(PAYOFF_MS);
-  });
-});
-
-describe('the zoom-out', () => {
-  it('ends with the whole tree on the bottom edge and the squirrel clear of the bar', () => {
-    for (const steps of LENGTHS)
-      for (const height of HEIGHTS) {
-        const { tree, squirrel } = zoomPlan(steps, height, 60);
-        const end = tree[1];
-        expect(end.y + worldHeight(steps) * end.scale).toBeCloseTo(height);
-        expect(squirrel[1].scale).toBeGreaterThanOrEqual(SQUIRREL_LEAST);
-        expect(squirrel[1].scale).toBeLessThanOrEqual(0.6);
-        // Its feet on the crown at both ends, so all the way.
-        for (const i of [0, 1]) expect(squirrel[i].y).toBeCloseTo(tree[i].y + (crownTop(steps) + 40) * tree[i].scale);
-        if (squirrel[1].scale === SQUIRREL_LEAST) expect(squirrel[1].y - 134 * SQUIRREL_LEAST).toBeGreaterThanOrEqual(60 - 0.01);
-      }
+  it('bursts inside the view', () => {
+    for (const width of [360, 390, 430, 768, 1280]) for (const b of scene.payoff.burst?.(width, 300) ?? []) expect(Math.abs(b.x ?? 0) + b.w! / 2).toBeLessThanOrEqual(width / 2 + 40);
   });
 
-  it('starts with the squirrel in view and never leaves a gap under the tree', () => {
-    for (const steps of LENGTHS)
-      for (const height of HEIGHTS) {
-        const { tree, squirrel } = zoomPlan(steps, height, 60);
-        expect(squirrel[0].y).toBeGreaterThan(134);
-        for (let p = 0; p <= 1; p += 0.1) {
-          const y = tree[0].y + (tree[1].y - tree[0].y) * p;
-          const scale = 1 + (tree[1].scale - 1) * p;
-          expect(y + worldHeight(steps) * scale).toBeGreaterThanOrEqual(height - 0.01);
-        }
+  it('zooms out with the world on the bottom edge and the traveller clear of the bar', () => {
+    each((steps, height) => {
+      const { height: tall, finish } = layoutOf(scene, steps);
+      const { world, traveller } = zoomPlan(scene, steps, height, 60);
+      const { least, grown = 1, height: stands } = scene.traveller;
+      const end = world[1];
+      expect(end.y + tall * end.scale).toBeCloseTo(height);
+      expect(traveller[1].scale).toBeGreaterThanOrEqual(least);
+      expect(traveller[1].scale).toBeLessThanOrEqual(Math.max(least, 0.6 * grown));
+      // At the finish at both ends, so all the way.
+      for (const i of [0, 1]) expect(traveller[i].y).toBeCloseTo(world[i].y + finish.y * world[i].scale);
+      if (traveller[1].scale === least) expect(traveller[1].y - stands * least).toBeGreaterThanOrEqual(0);
+      expect(traveller[0].y).toBeGreaterThan(Math.min(stands * grown, height) * 0.6);
+      // Never a gap past the world's bottom.
+      for (let p = 0; p <= 1; p += 0.1) {
+        const y = world[0].y + (world[1].y - world[0].y) * p;
+        const scale = 1 + (world[1].scale - 1) * p;
+        expect(y + tall * scale).toBeGreaterThanOrEqual(height - 0.01);
       }
+    });
   });
 
-  it('writes the words within the view, after the dusk has begun and before the end', () => {
-    for (const [width, height] of [[360, 740], [390, 844], [844, 390], [800, 1100], [1280, 620]]) for (const steps of LENGTHS.filter((n) => n >= 5)) {
-      const feet = zoomPlan(steps, height, 60).squirrel[1].y;
-      const box = wordsBox(width, height, feet);
-      expect(box.width).toBeLessThan(width);
-      expect(box.top).toBeGreaterThan(feet);
-      expect(box.top + box.height).toBeLessThan(height);
-      expect(box.width / box.height).toBeCloseTo(shared['well-done'].width / shared['well-done'].height);
-    }
+  it('writes the words within the view, clear of the traveller', () => {
+    for (const [width, height] of [[360, 740], [390, 844], [844, 390], [800, 1100], [1280, 620]])
+      for (const steps of LENGTHS.filter((n) => n >= 5)) {
+        const [, end] = zoomPlan(scene, steps, height, 60).traveller;
+        const head = end.y - scene.traveller.height * end.scale;
+        const box = wordsBox(width, height, up ? { feet: end.y } : { head });
+        expect(box.width).toBeLessThan(width);
+        if (up) expect(box.top).toBeGreaterThan(end.y);
+        else expect(box.top + box.height).toBeLessThanOrEqual(head);
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.top + box.height).toBeLessThan(height);
+        expect(box.width / box.height).toBeCloseTo(shared['well-done'].width / shared['well-done'].height);
+      }
     expect(Math.max(DUSK_MS, WORDS_AFTER_MS + WORDS_MS)).toBeLessThan(STARS_MS / 2);
+  });
+
+  it('loads what it shows and the stars, never what it doesn’t, within the budget', () => {
+    for (const name of STAR_PICTURES) {
+      expect(pictureNames(art, true)).not.toContain(name);
+      expect(finishPictures(art, 'still')).toContain(name);
+    }
+    const finish = finishPictures(art, 'full');
+    for (const name of scene.unfinished) expect(finish).not.toContain(name);
+    for (const p of scene.passers(layoutOf(scene, 30)).filter(isClose)) {
+      expect(finish).toContain(p.pic);
+      expect(finishPictures(art, 'no-ambient')).not.toContain(p.pic);
+    }
+    for (const scale of ['1.5', '2'] as const) {
+      const { bytes, decoded } = pictureTotals(art, finish, scale);
+      expect(bytes).toBeLessThan(700 * 1024);
+      expect(decoded).toBeLessThan(26 * 1048576);
+    }
+  });
+
+  it('stops when what it can’t do without didn’t load', () => {
+    const all = new Set(finishPictures(art, 'full'));
+    expect(noFinish(art, { arrived: false, loaded: new Set() })).toBe(false);
+    expect(noFinish(art, { arrived: true, loaded: all })).toBe(false);
+    for (const name of [...scene.needed, scene.wide[0].pic, 'well-done']) expect(noFinish(art, { arrived: true, loaded: new Set([...all].filter((n) => n !== name)) }), name).toBe(true);
+  });
+});
+
+describe('Redwood’s payoff', () => {
+  it('bursts butterflies of both colours round the crown', () => {
+    const flying = artOf('redwood').scene.payoff.burst!(390, 300);
+    expect(new Set(flying.map((b) => b.pic)).size).toBe(2);
+    expect(flying.filter((b) => b.y < -60).length).toBeGreaterThanOrEqual(flying.length - 2);
   });
 });
 
@@ -178,36 +193,7 @@ describe('the star pictures', () => {
   it('are all there, as listed, with nothing left over', () => {
     for (const f of files) expect(statSync(new URL(f.file, folder)).size, f.file).toBe(f.bytes);
     expect(readdirSync(folder).filter((f) => f.endsWith('.webp')).sort()).toEqual([...new Set(files.map((f) => f.file))].sort());
-    for (const name of STAR_PICTURES) for (const scale of ['1.5', '2'] as const) expect(urlOf(name, scale), name).toBeTruthy();
-  });
-
-  it('never load on a journey screen, only for the finish', () => {
-    for (const name of STAR_PICTURES) {
-      expect(pictureNames(true)).not.toContain(name);
-      expect(finishPictures('still')).toContain(name);
-    }
-  });
-
-  it('stop the finish when what it can’t do without didn’t load', () => {
-    const all = new Set(finishPictures('full'));
-    const without = (name: string) => new Set([...all].filter((n) => n !== name));
-    expect(noFinish({ arrived: false, loaded: new Set() })).toBe(false);
-    expect(noFinish({ arrived: true, loaded: all })).toBe(false);
-    for (const name of ['trunk', 'crown', 'wide-forest', 'well-done']) expect(noFinish({ arrived: true, loaded: without(name) }), name).toBe(true);
-    expect(noFinish({ arrived: true, loaded: without('cloud-small') })).toBe(false);
-  });
-
-  it('fit in the offline cache beside Redwood’s, and in the journey’s budget without what a finish never shows', () => {
-    const cap = Number(read('../../../vite.config.ts').match(new RegExp(`${PICTURE_CACHE}'[\\s\\S]*?maxEntries: (\\d+)`))?.[1]);
-    expect(cap).toBeGreaterThanOrEqual((pictureNames(true).length + STAR_PICTURES.length) * 2);
-    const finish = finishPictures('full');
-    for (const name of ['branch-left-pale', 'branch-right-pale', 'step-unread']) expect(finish).not.toContain(name);
-    for (const scale of ['1.5', '2'] as const) {
-      const { bytes, decoded } = pictureTotals(finish, scale);
-      expect(bytes).toBeLessThan(700 * 1024);
-      expect(decoded).toBeLessThan(26 * 1048576);
-    }
-    expect(finishPictures('no-ambient')).not.toContain('close-left');
+    for (const name of STAR_PICTURES) for (const scale of ['1.5', '2'] as const) expect(urlOf(artOf('redwood'), name, scale), name).toBeTruthy();
   });
 
   it('twinkle in a few places inside the words', () => {

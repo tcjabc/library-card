@@ -118,7 +118,7 @@ custom journey this device doesn't have yet (not synced) still celebrates, with 
 
 ## The finish (since 1.55.0)
 
-When a finished journey plays, and what plays for a journey in cut paper (Redwood Tree so far). The other journeys are asked
+When a finished journey plays, and what plays for a journey in cut paper (Redwood's moves; each journey's payoff is in "Paper art"). The other journeys are asked
 about in the same way, then play their "Finale", below.
 
 - **When** (`src/journeys/finishRecord.ts`, pure rules, unit-tested; `CelebrationHost.tsx`):
@@ -138,7 +138,7 @@ about in the same way, then play their "Finale", below.
   |---|---|---|
   | `pan` | 0.6 s still, then 3 s (5 books) to 6 s (30) | up the whole tree, the squirrel hopping up from the ground |
   | `payoff` | 2 s | it leaps to the top of the crown; butterflies burst out round it |
-  | `zoom` | 1.5 s | out to the whole tree; the squirrel keeps a smallest size |
+  | `zoom` | 1.5 s | out to the whole tree; the squirrel keeps a smallest size. The close-up layers are gone by half way: painting both sets cost most |
   | `stars` | 2.5 s | dusk, and "Well Done" in stars |
   | `party` | | the medal card, as every celebration's |
 
@@ -154,7 +154,7 @@ about in the same way, then play their "Finale", below.
   twinkle (`scripts/bake-journeys/stars.mjs`, `paper/shared`) are for every paper journey.
 - **The status bar** takes the colour at the top of the picture while it plays (the sky, dimmed in dark mode, then dusk) and goes back
   after (`useBarColour.ts`, `barColour.ts`). iOS 26 ignores `theme-color` and takes the background of the fixed box at the top of the
-  screen (the dialog, or `#/dev/redwood`'s page), so both that and `theme-color` are set.
+  screen (the dialog, or a `#/dev/<name>` page), so both that and `theme-color` are set.
 - **Dark mode**: the dimming sheet is under the stars and the squirrel, which stay bright.
 - **Developer tools → "Play finale"** plays it too, as the first time or again.
 
@@ -262,9 +262,9 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
 
 ## Scenes (since 1.18.0)
 
-Seven journeys show flat art behind the track (`SCENES`); Redwood Tree is drawn in cut paper instead since 1.54.0
-(`PAPER_THEMES`, "Paper art" below; its flat scene, 1.19.0, is gone). A unit test checks that every journey has one or
-the other. The plain track with the journey's emoji and colour is what Redwood Tree falls back to when its art can't be
+Some journeys show flat art behind the track (`SCENES`); the others are drawn in cut paper instead
+(`PAPER_THEMES`, "Paper art" below; their flat scenes are gone). A unit test checks that every journey has one or
+the other. The plain track with the journey's emoji and colour is what a paper journey falls back to when its art can't be
 had, and what a new journey starts with.
 The gallery, the hub tile and the celebration are unchanged.
 
@@ -277,7 +277,6 @@ the app at all: the celebration, like every sheet, is a `<dialog>` opened with `
 | Ocean Cliff | 1.19.0 | 10 | 360 | 0.2 / 0.6 / 1 | 9 | warm sky, faint clouds, the sea and a sailboat | the rock face with ledges and grass, two gulls, the lighthouse at the top (its lamp glimmers) | waves and foam, a rock outcrop, rising spray, a cloud passing |
 | Skyscraper | 1.19.0 | 12 | 420 | 0.2 / 0.6 / 1 | 7 | city dawn, a distant skyline, a plane trail | the glass tower with windows (some lit, three twinkling), the antenna's blinking light at the top, a helicopter | neighbouring buildings, a crane arm, the street and a tiny car, a cloud passing |
 | Rapunzel's Tower | 1.20.0 | 15 | 480 | 0.2 / 0.6 / 1 | 10 | storybook dawn (peach, lilac, light blue), rolling hills, a distant castle, tiny birds | the stone tower with brick courses and ivy, two arched windows glimmering, the slate roof with a swaying flag and the braid window at the top, a bird | leafy branches from both edges (sway), falling petals, a cloud passing, the meadow with flowers |
-| Hot-Air Balloon | 1.18.0 | 20 | 640 | 0.2 / 0.6 / 1 | 7 | sky bands, faint clouds, a distant balloon | the finish balloon at the top, two clouds | two big clouds, the hills and a tree |
 | Ladder to the Moon | 1.20.0 | 25 | 640 | 0.2 / 0.6 / 1 | 11 | night bands (twilight in light), small stars with four twinkling, the moon at the top, a faint planet | the long wooden ladder, two shooting stars, an owl gliding | two night clouds, two big stars glimmering, rooftops on a hill with lit windows |
 | Rocket Through Space | 1.20.0 | 30 | 640 | 0.2 / 0.6 / 1 | 11 | pale blue into navy and violet, stars with three twinkling, a faint nebula, a ringed planet at the top | the rocket at the top (bobbing, flame flickering), two satellites, a star cluster | two streaks, two asteroids drifting, the planet's curve and horizon glow |
 
@@ -381,17 +380,31 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
 5. Check it on a phone and a tablet, portrait and landscape, light and dark, at the start, middle and finish, with
    Sky decoration Full / Reduced / None and with reduced motion.
 
-## Paper art (since 1.54.0: Redwood Tree)
+## Paper art (since 1.54.0)
 
-Redwood Tree in cut paper: the journey screen, the finish and the celebration behind the card, at every length from 3
-to 30 (the built-in, the standard ones, the household's own), looked up by `theme`, never by id (`PAPER_THEMES`,
-`isPaper` in `src/journeys/paperThemes.ts`). The other seven journeys keep their drawn scenes. It was proved on
-`#/dev/redwood` first (1.51.0).
+Journeys in cut paper: the journey screen, the finish and the celebration behind the card, at every length from 3 to 30
+(the built-in, the standard ones, the household's own), looked up by `theme`, never by id (`PAPER_NAMES`, `isPaper` in
+`src/journeys/paperThemes.ts`). The rest keep their drawn scenes.
 
-- **Where**: `src/journeys/paperScene.ts` (the arithmetic, pure, unit-tested), and in `src/screens/journeys/paper`:
-  `PaperRedwood.tsx` (the pieces: backdrop, tree, squirrel, what passes in front), `PaperJourney.tsx` (the journey
-  screen), `PaperFinale.tsx`, `PaperRedwoodPage.tsx` (`#/dev/redwood`), `pictures.ts` (loading and keeping),
-  `usePaperFrames.ts`. The screen and the finish are lazy chunks of their own.
+| Journey | Name | Track | Traveller | Payoff |
+|---|---|---|---|---|
+| Redwood Tree (1.54.0) | `redwood` | trunk and branches | a squirrel, hopping | leaps to the crown; butterflies burst out |
+| Hot-Air Balloon | `balloon` | mooring chain | a balloon, gliding | the last tie slips; it floats up, other balloons round it |
+
+- **Where**: `src/journeys/paperScene.ts` and `paperMoves.ts` (the arithmetic and the shape of a scene, pure, unit-tested), and in
+  `src/screens/journeys/paper`: `PaperScenery.tsx` (the pieces: backdrop, track, traveller, what passes in front),
+  `PaperJourney.tsx` (the journey screen), `PaperFinale.tsx`, `PaperPage.tsx` (`#/dev/<name>`), `pictures.ts` (loading and
+  keeping), `usePaperFrames.ts`. Each journey is a folder: `<name>/scene.ts` (a `PaperScene`: where everything goes, no
+  components), `art.ts` (its pictures' addresses) and the baked pictures. `loadPaper.ts` fetches only the one that's wanted.
+- **Adding one**: draw `scripts/bake-journeys/<name>.mjs` (shared pieces such as the chain and clouds are in `parts.mjs`), add it to
+  `SETS` in `bake.mjs`, write its `scene.ts` and `art.ts`, then list it in `PAPER_NAMES`, `loadPaper.ts` and
+  `src/journeys/__tests__/paperArts.ts`. The tests, the dev page and the Developer tools button follow from those. Then remove its drawn
+  scene.
+- **Spacing**: `STEP`, 104 px a book. Below 8 books the gap widens (`gapFor`), so a short journey still passes through every height
+  zone; Redwood keeps 104. Zones are shares of the way.
+
+What follows is said of Redwood; the others work the same way.
+
 - **The tree is the track**: one segment per book (`STEP`, 104 px), branches on alternating sides. The page scrolls it.
   Each step is a row of one labelled list, with the plain track's own labels (`row` in `JourneyScreen.tsx`): the number
   on the trunk, the cover opposite the branch, the stage under it. A tree shorter than the screen stands on its bottom
@@ -404,8 +417,8 @@ to 30 (the built-in, the standard ones, the household's own), looked up by `them
   block. Butterflies pass behind the numbers and covers. What passes in front is hidden while off screen.
 - **The finish** (`PaperFinale.tsx`) has its own section, "The finish". It zooms out to the whole tree in the wide forest;
   the journey screen itself doesn't zoom.
-- **`#/dev/redwood`**: "Play finish" plays it from the chosen level and shows each part's average and slowest frame (the pan,
-  the leap, the zoom-out, "Well Done"), and the level each started and ended on.
+- **`#/dev/<name>`** (`#/dev/redwood`, `#/dev/balloon`): "Play finish" plays it from the chosen level and shows each part's average and slowest frame (the pan,
+  the payoff, the zoom-out, "Well Done"), and the level each started and ended on.
 - **Motion levels**: Full, No close passes, No ambient motion (parallax and hops only), Still. The Sky decoration
   setting is the ceiling: Full; Reduced = No ambient motion; None = Still. A second of slow frames lowers it one level
   for that visit only, never back up. Reduced motion is always Still.
@@ -413,15 +426,15 @@ to 30 (the built-in, the standard ones, the household's own), looked up by `them
   25.1 ms at Full and looked smooth, 17.0 ms Still (2026-12-26). The pile, the shelf and the drawn scenes keep
   `SLOW_FRAME_MS`, 22. "Pretend slow frames on journey screens" and "Last journey screen" (Developer tools) work here.
 - **The pictures** are drawn as SVG by `scripts/bake-journeys` (`paper.mjs` the paper, `shapes.mjs` the shapes,
-  `redwood.mjs` the pictures) and baked to WebP by **`npm run bake-journeys`** (`-- crown` bakes only that one,
+  `redwood.mjs` and the other journeys' files the pictures) and baked to WebP by **`npm run bake-journeys`** (`-- balloon` bakes one journey, `-- balloon/sky` one picture,
   `-- --svg` also writes the SVGs to `dev-dist/paper`). Run it after changing the art and commit
-  `src/screens/journeys/paper/redwood`, with its `pictures.json`: the normal build never bakes. Two scales: 2 pixels per
+  `src/screens/journeys/paper/<name>`, with its `pictures.json`: the normal build never bakes. Two scales: 2 pixels per
   CSS px on screens over 1.6 (iPhone, iPad and the G Pad, which reported 560 KB, 21.5 MB decoded), else 1.5
   (`pictureScale`). What's behind the tree is baked at 1, close leaves at 0.5 and already blurred.
 - **Repeating pictures** (`tile`) are drawn past their edges with their shapes coming round again, then their grain is
   blended into what the neighbour starts with, so they join without a seam. Wide sheets take no slanted gradient.
 - **No CSS gradients** behind moving layers (they crashed the Chrome 103 emulator): the sky is a baked picture.
-- **Loading and offline**: the pictures are fetched only when Redwood's screen, its finish or the finish's pop-up opens, never with the app, the
+- **Loading and offline**: the pictures are fetched only when that journey's screen, its finish or the finish's pop-up opens, never with the app, the
   gallery, the hub or another journey, and they aren't precached. After that they're kept in the `journey-pictures`
   cache (cache-first, at most 60, `vite.config.ts`). On a device's first visit they can load before the service worker is
   in charge, so `pictures.ts` puts them in the same cache itself. Their file names hold a hash of the picture, so a

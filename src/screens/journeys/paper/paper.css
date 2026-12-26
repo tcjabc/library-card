@@ -1,10 +1,11 @@
 /*
- * The paper Redwood's pieces (PaperRedwood.tsx, docs/journeys.md, "Paper art") and #/dev/redwood's
- * page; the journey screen's and the finale's own layout is in paperJourney.css. Every
- * picture is a CSS background at its own size, so a missing one leaves the plain track and the sky.
+ * The pieces of a journey in cut paper (PaperScenery.tsx, docs/journeys.md, "Paper art") and the developer
+ * pages'; the journey screen's and the finale's own layout is in paperJourney.css. Every
+ * picture is a CSS background placed by its scene, so a missing one leaves the plain track and the sky.
  * No CSS gradients either: with one behind the tree the Chrome 103 emulator's graphics driver crashed
- * (1.51.0), so the sky's is baked too.
- * Colours are tokens (theme.css: --paper-*). No filters, no blend modes, no blur: it's all baked in.
+ * (1.51.0), so the skies are baked too.
+ * Colours are tokens (theme.css: --paper-*), a scene's own set where it's drawn (sceneStyle). No filters,
+ * no blend modes, no blur: it's all baked in.
  */
 
 /* Fixed to the view's edges, so no viewport units. */
@@ -12,7 +13,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--paper-redwood-sky);
+  background: var(--paper-sky);
 }
 
 .paper-art {
@@ -21,28 +22,26 @@
 }
 
 /* The pictures come in together, over the plain track. */
-.paper-back__air,
-.paper-back__sky,
-.paper-back__close-up,
-.paper-branch,
-.paper-trunk,
-.paper-crown,
-.paper-floor,
-.paper-roots,
+.paper-piece,
 .paper-front {
   opacity: 0;
 }
 
-.paper-page--ready .paper-back__air,
-.paper-page--ready .paper-back__sky,
-.paper-page--ready .paper-back__close-up,
-.paper-page--ready .paper-branch,
-.paper-page--ready .paper-trunk,
-.paper-page--ready .paper-crown,
-.paper-page--ready .paper-floor,
-.paper-page--ready .paper-roots,
+.paper-page--ready .paper-piece,
 .paper-page--ready .paper-front {
   opacity: 1;
+}
+
+/* One picture, placed by the scene; `--across` ones reach the view's edges. */
+.paper-piece {
+  position: absolute;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.paper-piece--across {
+  left: 0;
+  width: 100%;
 }
 
 /* Behind ------------------------------------------------------------------- */
@@ -51,15 +50,33 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--paper-redwood-sky);
+  background: var(--paper-sky);
 }
 
-.paper-back__air,
-.paper-back__sky,
+.paper-back__layer,
 .paper-back__close-up,
 .paper-back__wide {
   position: absolute;
   inset: 0;
+}
+
+.paper-back__layer {
+  will-change: transform;
+}
+
+/* As tall as its scene says, about its top. */
+.paper-back__sky {
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform-origin: 0 0;
+}
+
+/* One repeat taller than the view: it slides by up to one, then starts again. */
+.paper-back__repeat {
+  inset: 0;
+  background-position: 50% 0;
+  background-repeat: repeat;
 }
 
 .paper-back__close-up,
@@ -67,74 +84,14 @@
   transition: opacity var(--duration-paper-zoom) ease;
 }
 
-.paper-back__sun {
-  position: absolute;
-  width: 350px;
-  height: 350px;
-  top: 40px;
-  left: calc(50% - 20px);
-}
-
-.paper-back__cloud {
-  position: absolute;
-  width: 230px;
-  height: 130px;
-  top: 90px;
-  left: calc(50% - 205px);
-}
-
-.paper-back__cloud--small {
-  width: 140px;
-  height: 80px;
-  top: 250px;
-  left: calc(50% + 70px);
-}
-
-/* One repeat taller than the view (paperScene.ts, FOREST_REPEAT): it slides down by up to one, then starts again. */
-.paper-back__forest {
-  position: absolute;
-  top: -640px;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background-size: 800px 640px;
-  background-position: 50% 0;
-  will-change: transform;
-}
-
-.paper-back__ground {
-  position: absolute;
-  bottom: -120px;
-  left: 0;
-  right: 0;
-  height: 460px;
-  will-change: transform;
-}
-
-/* The hills' colour below their picture. */
-.paper-back__ground::after {
-  content: '';
-  position: absolute;
-  top: 299px;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--paper-redwood-hill);
-}
-
-.paper-back__hills {
-  height: 300px;
-  background-size: 800px 300px;
-  background-position: 50% 0;
-}
-
 .paper-back__wide {
-  top: auto;
-  height: min(620px, 82%);
-  background-size: auto 100%;
+  opacity: 0;
+}
+
+.paper-back__far-off {
+  position: absolute;
   background-position: 50% 0;
   background-repeat: repeat-x;
-  opacity: 0;
 }
 
 .paper-page--ready .paper-back--wide .paper-back__close-up {
@@ -145,7 +102,7 @@
   opacity: 1;
 }
 
-/* The tree ----------------------------------------------------------------- */
+/* The world ----------------------------------------------------------------- */
 
 .paper-scroller {
   position: absolute;
@@ -156,24 +113,24 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* Zoomed out: the whole tree is in view, so there's nothing to scroll. */
+/* Zoomed out: the whole world is in view, so there's nothing to scroll. */
 .paper-scroller--held {
   overflow-y: hidden;
 }
 
 .paper-world {
   position: relative;
-  /* The branches and crown reach past a narrow screen: cut at its edges, so the scrolling layer is no wider. */
+  /* Its pictures reach past a narrow screen: cut at its edges, so the scrolling layer is no wider. */
   overflow: hidden;
   transform-origin: 50% 0;
 }
 
-/* Zoomed out, or on the way: the floor is as wide as the view at the small size. */
+/* Zoomed out, or on the way: the ground is as wide as the view at the small size. */
 .paper-world--wide {
   overflow: visible;
 }
 
-.paper-world--wide .paper-floor,
+.paper-world--wide .paper-piece--across,
 .paper-world--wide .paper-plain-ground {
   left: calc(var(--paper-centre, 50%) - 50% / var(--paper-scale));
   width: calc(100% / var(--paper-scale));
@@ -184,7 +141,7 @@
   position: absolute;
   left: calc(var(--paper-centre, 50%) - 30px);
   width: 60px;
-  background: var(--paper-redwood-track);
+  background: var(--paper-track);
 }
 
 .paper-plain-ground {
@@ -192,32 +149,16 @@
   bottom: 0;
   left: 0;
   width: 100%;
-  background: var(--paper-redwood-hill);
+  background: var(--paper-ground);
 }
 
-/* Boxes placed by the trunk's middle; their pictures' sizes are in scripts/bake-journeys/redwood.mjs. */
-.paper-branch {
-  position: absolute;
-  width: 296px;
-  height: 204px;
-  margin-top: -118px;
-}
-
-.paper-branch--right {
-  left: calc(var(--paper-centre, 50%) + 8px);
-}
-
-.paper-branch--left {
-  left: calc(var(--paper-centre, 50%) - 304px);
-}
-
-/* The colour comes to the branch as the squirrel lands on it. */
-.paper-page--ready .paper-branch--arriving {
+/* The colour comes to the step as the traveller reaches it. */
+.paper-page--ready .paper-piece--arriving {
   animation: paper-arrive 400ms ease 450ms backwards;
 }
 
 /* Still (and reduced motion): everything changes at once. */
-.paper-page--still .paper-branch--arriving {
+.paper-page--still .paper-piece--arriving {
   animation: none;
 }
 
@@ -232,43 +173,9 @@
   }
 }
 
-.paper-trunk {
-  position: absolute;
-  left: calc(var(--paper-centre, 50%) - 110px);
-  width: 220px;
-  background-size: 220px 208px;
-  background-position: 0 100%;
-  background-repeat: repeat-y;
-}
-
-.paper-crown {
-  position: absolute;
-  left: calc(var(--paper-centre, 50%) - 230px);
-  width: 460px;
-  height: 380px;
-}
-
-.paper-floor {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 286px;
-  margin-top: -90px;
-  background-size: 800px 286px;
-  background-position: 50% 0;
-  background-repeat: repeat-x;
-}
-
-.paper-roots {
-  position: absolute;
-  left: calc(var(--paper-centre, 50%) - 160px);
-  width: 320px;
-  height: 210px;
-  margin-top: -90px;
-}
-
 .paper-steps {
   position: absolute;
+  top: 0;
   left: calc(var(--paper-centre, 50%) - 34px);
   width: 68px;
   margin: 0;
@@ -277,8 +184,10 @@
 }
 
 .paper-step {
+  position: absolute;
   display: flex;
   align-items: center;
+  justify-content: center;
   height: 104px;
 }
 
@@ -316,8 +225,8 @@
   background: var(--paper-step-read);
 }
 
-/* Its feet (0.93 of the way down the squirrel, inside the picture's margin) are at the box's top left. */
-.paper-squirrel {
+/* Where it rests is at the box's top left; its pictures are placed from there. */
+.paper-traveller {
   position: absolute;
   left: var(--paper-centre, 50%);
   width: 0;
@@ -325,26 +234,50 @@
   will-change: transform;
 }
 
-.paper-squirrel__turn {
+.paper-traveller__turn,
+.paper-traveller__art {
   position: absolute;
-  left: -82px;
-  top: -134px;
-  width: 164px;
-  height: 164px;
 }
 
-.paper-squirrel__body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
+.paper-traveller__body {
+  position: absolute;
+  inset: 0;
+}
+
+/* Its emoji, when its picture is missing. */
+.paper-traveller__plain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   font-size: var(--text-3xl);
-  transform-origin: 50% 81%;
 }
 
-.paper-squirrel__body--breathing {
+.paper-traveller__art--breathing {
   animation: paper-breathe 2.4s ease-in-out infinite alternate;
+}
+
+.paper-traveller__body--bobbing {
+  animation: paper-bob 2.6s ease-in-out infinite alternate;
+}
+
+.paper-traveller__art--flicker {
+  animation: paper-flicker 260ms ease-in-out infinite alternate;
+}
+
+@keyframes paper-bob {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes paper-flicker {
+  to {
+    transform: scale(0.94, 0.86);
+  }
 }
 
 @keyframes paper-breathe {
@@ -379,6 +312,16 @@
   height: 100%;
 }
 
+.paper-passer__flip {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+}
+
+.paper-passer__art--bob {
+  animation: paper-bob 1.4s ease-in-out infinite alternate;
+}
+
 .paper-passer__art--flutter {
   animation: paper-flutter 420ms ease-in-out infinite alternate;
 }
@@ -395,7 +338,7 @@
 /* Dark mode: one see-through sheet over the picture; none at all in light mode. */
 .paper-dim {
   display: none;
-  background: var(--paper-dim);
+  background: var(--paper-sheet);
 }
 
 @media (prefers-color-scheme: dark) {

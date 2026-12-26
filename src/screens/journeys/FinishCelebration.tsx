@@ -143,6 +143,7 @@ export function FinishCelebration({ journey, canSkip, onPlayed, onLeave, onDone 
           <ArtFailed where="celebration" onFail={onMissing}>
             <Suspense fallback={null}>
               <PaperFinale
+                theme={journey.theme}
                 steps={journey.steps}
                 avatar={reader?.avatar}
                 phase={phase}

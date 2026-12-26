@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import HotAirBalloonScene from '../../screens/journeys/scenes/HotAirBalloonScene';
 import LadderToTheMoonScene from '../../screens/journeys/scenes/LadderToTheMoonScene';
 import OceanCliffScene from '../../screens/journeys/scenes/OceanCliffScene';
 import OceanDeepScene from '../../screens/journeys/scenes/OceanDeepScene';
@@ -19,7 +18,6 @@ import { MAX_LOOPS, SCENES, SCENE_LAYERS, type SceneLayer } from '../scene';
 // The scenes' art (src/screens/journeys/scenes), rendered as markup (tests run in Node).
 
 const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>> = {
-  hot_air_balloon: HotAirBalloonScene,
   ocean_deep: OceanDeepScene,
   ocean_cliff: OceanCliffScene,
   skyscraper: SkyscraperScene,
@@ -32,7 +30,6 @@ const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => rende
 
 /** Each scene's art (all three layers, without `finale`) as 1.28.0 drew it: sha-256, first 16 hex digits. */
 const ART_1_28: Record<string, string> = {
-  hot_air_balloon: '551fabe68f662173',
   ocean_deep: '306ae18f45bea9df',
   ocean_cliff: '89747ba4850c660b',
   skyscraper: 'dd9c99b8cb072964',
@@ -161,7 +158,7 @@ describe('the journey scenes', () => {
   // 1.29.0: the flourishes' stylesheet: one-shot, from a `from`-only keyframe to the finished resting style.
   it('every flourish kind has its one-shot rule while the finale plays, from a `from`-only keyframe', () => {
     const used = new Set(Object.keys(ART).flatMap((id) => pieces(markup(id, true)).map((p) => p.kind)));
-    expect([...used].sort()).toEqual([...FLOURISH_KINDS].sort());
+    for (const kind of used) expect(FLOURISH_KINDS as readonly string[]).toContain(kind);
     for (const kind of FLOURISH_KINDS) {
       const rule = finaleCss.match(new RegExp(`\\.journey-finale--flourish \\.scene-finale--${kind} \\{([^}]*)\\}`));
       expect(rule?.[1], kind).toMatch(new RegExp(`animation: finale-${kind} var\\(--duration-finale-${kind}\\) [a-z-]+ calc\\(var\\(--i, 0\\) \\* var\\(--finale-flourish-stagger\\)\\) backwards;`));

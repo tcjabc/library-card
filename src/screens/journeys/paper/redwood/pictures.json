@@ -370,7 +370,6 @@
   "wide-forest": {
     "width": 1200,
     "height": 620,
-    "lazy": true,
     "files": {
       "2": {
         "file": "wide-forest@1x.webp",

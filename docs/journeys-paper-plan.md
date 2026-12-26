@@ -1,7 +1,7 @@
 # Paper journeys: the plan
 
 Approved 2026-12-26. Built so far (for 1.55.0): the finish flow, on Redwood, and the shortest journey of 5
-books. The seven journeys aren't built yet. It covers cut-paper versions of the
+books. The seven journeys are being built on the branch `paper-journeys`, one commit each: Hot-Air Balloon so far. It covers cut-paper versions of the
 seven journeys that still have their old art, a new finish flow, and a shortest journey of 5 books.
 Redwood Tree is already in paper (1.54.0; `docs/journeys.md`, "Paper art").
 
@@ -59,20 +59,21 @@ the end.
 - **Start:** the research vessel lowers the submersible.
 - **Finish:** it settles by the anchor and its lamp lights a treasure chest in the kelp.
 - **Zoom-out:** a slice through the sea, the ship on top and the trench in the middle.
+- **End label:** none, only the stage label "Sea floor" at the last book. Screen readers still hear the end.
 - **Risks:** the first paper journey to run downwards. Dark mode needs a lighter dimming sheet.
 
 ### Rocket (about 500 KB)
 
 - **Traveller:** a rocket, the reader's avatar in its window.
 - **Steps:** chain links in a space colour.
-- **Zones:** atmosphere for about the first tenth, orbit, UFOs, asteroid belt, meteors and planets.
+- **Zones:** atmosphere for about the first third (to book 5 of 15), orbit, UFOs, asteroid belt, meteors and planets.
 - **Layers:** stars, distant planets partly off screen, asteroids.
 - **Passers-by:** a UFO, meteors and a satellite. Close: a large blurred asteroid.
 - **Start:** a launchpad with a gantry.
 - **Finish:** it passes in front of the new planet and lands upright on its top edge, where two small
   aliens greet it.
 - **Zoom-out:** Earth's curve below, planets and belt across, the new planet on top.
-- **Risks:** at 5 books the atmosphere is about half a step.
+- **Risks:** at 5 books the atmosphere is under two steps.
 
 ### Ladder to the Moon (about 500 KB)
 

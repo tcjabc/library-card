@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { configuredAdapter, useDataQuery, type DataStore } from '../data';
 import { tabPath } from '../grownups/helpers';
+import { PAPER_NAMES } from '../journeys/paperThemes';
 import { getPretendToday, setPretendToday, useToday } from '../lib/clock';
 import { href } from '../router';
 import { fmt, strings } from '../strings';
@@ -61,12 +62,14 @@ export default function DevPage() {
         </div>
       </section>
       <section className="stack card">
-        <h2>{t.redwoodHeading}</h2>
-        <p className="muted small">{t.redwoodIntro}</p>
+        <h2>{t.paperHeading}</h2>
+        <p className="muted small">{t.paperIntro}</p>
         <div className="row">
-          <a className="btn" href={href('/dev/redwood')}>
-            {t.redwoodOpen}
-          </a>
+          {Object.entries(PAPER_NAMES).map(([name, theme]) => (
+            <a key={name} className="btn" href={href(`/dev/${name}`)}>
+              {strings.journeys[theme].title}
+            </a>
+          ))}
         </div>
       </section>
       <JourneyMotionPanel />

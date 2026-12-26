@@ -13,10 +13,13 @@ import {
 } from '../journeySeen';
 import { MAX_FACTOR, MAX_TRAVEL, SCENES, SCENE_LAYERS, layerOffset, layerTransform, layerTravel, sceneFor, sceneMotion, MIN_SETTLE_PX, settleOffsets, SCROLL_BLEND, scrollShift, stepShift, customTravel, sceneForJourney, isPaper } from '../scene';
 
+/** A long journey's drawn scene, and a short one going down. */
+const BALLOON = { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } };
+const OCEAN = { travel: 200, factors: { far: 0.2, mid: 0.5, near: 1 } };
+
 describe('scenes: which journeys have one', () => {
-  it('all eight journeys have a scene (1.18.0: Hot-Air Balloon, Ocean Deep; 1.19.0: Redwood Tree, Ocean Cliff, Skyscraper; 1.20.0: Rapunzel’s Tower, Ladder to the Moon, Rocket Through Space)', () => {
+  it('every journey has art: a drawn scene, or cut paper, never both', () => {
     expect(Object.keys(SCENES).sort()).toEqual([
-      'hot_air_balloon',
       'ladder_to_the_moon',
       'ocean_cliff',
       'ocean_deep',
@@ -25,7 +28,6 @@ describe('scenes: which journeys have one', () => {
       'skyscraper',
     ]);
     for (const journey of JOURNEYS) expect(sceneFor(journey.id) !== null).toBe(journey.id in SCENES);
-    // Every journey has art: a drawn scene, or cut paper (1.54.0), never both.
     for (const journey of JOURNEYS) expect(isPaper(journey)).toBe(!(journey.id in SCENES));
     expect(isPaper({ theme: 'redwood_tree' })).toBe(true);
     expect(sceneFor('nope')).toBeNull();
@@ -146,7 +148,7 @@ describe('direction: rising journeys move the world down as you climb, Ocean Dee
   });
 
   it('the settle starts where the old step put each layer and ends at the new step', () => {
-    const balloon = SCENES.hot_air_balloon!;
+    const balloon = BALLOON;
     const near = layerTravel(balloon, 'near');
     // A big jump on a rising journey (3 to 15): the proportional glide, the layer starting higher than where it settles.
     const big = settleOffsets(3, 15, 20, 'up', balloon);
@@ -155,22 +157,22 @@ describe('direction: rising journeys move the world down as you climb, Ocean Dee
     expect(big.near).toBeCloseTo(proportional, 9);
     expect(big.near).toBeLessThan(0);
     // Diving (Ocean Deep): the layer starts lower than where it settles.
-    expect(settleOffsets(1, 2, 5, 'down', SCENES.ocean_deep!).near).toBeGreaterThan(0);
+    expect(settleOffsets(1, 2, 5, 'down', OCEAN).near).toBeGreaterThan(0);
   });
 
   it(`a one-step jump still glides the near layer at least ${MIN_SETTLE_PX} px, mid and far by their factors`, () => {
-    const balloon = SCENES.hot_air_balloon!;
+    const balloon = BALLOON;
     const one = settleOffsets(10, 11, 20, 'up', balloon);
     expect(Math.abs(layerOffset(stepShift(10, 20, 'up'), layerTravel(balloon, 'near')) - layerOffset(stepShift(11, 20, 'up'), layerTravel(balloon, 'near')))).toBeLessThan(MIN_SETTLE_PX);
     expect(one.near).toBe(-MIN_SETTLE_PX);
     expect(one.mid).toBeCloseTo((-MIN_SETTLE_PX * balloon.factors.mid) / balloon.factors.near, 9);
     expect(one.far).toBeCloseTo((-MIN_SETTLE_PX * balloon.factors.far) / balloon.factors.near, 9);
-    const ocean = settleOffsets(2, 3, 5, 'down', SCENES.ocean_deep!);
+    const ocean = settleOffsets(2, 3, 5, 'down', OCEAN);
     expect(Math.abs(ocean.near)).toBeGreaterThanOrEqual(MIN_SETTLE_PX);
   });
 
   it('no change glides nothing; the glide never exceeds the near layer’s travel', () => {
-    expect(settleOffsets(4, 4, 20, 'up', SCENES.hot_air_balloon!)).toEqual({ far: 0, mid: 0, near: 0 });
+    expect(settleOffsets(4, 4, 20, 'up', BALLOON)).toEqual({ far: 0, mid: 0, near: 0 });
     const tiny = { travel: 40, factors: { far: 0.2, mid: 0.5, near: 1 } };
     const clamped = settleOffsets(0, 20, 20, 'up', tiny);
     expect(Math.abs(clamped.near)).toBeLessThanOrEqual(40);

@@ -1,11 +1,11 @@
 /*
- * Redwood Tree's journey screen in cut paper (PaperJourney.tsx; docs/journeys.md, "Paper art"), and the
- * squirrel's badge, which its finish wears too. The pieces' own styles are in paper.css. The tree, its butterflies,
- * the track and the close leaves are layers of one page, in that order; the title block and Back are
- * over them all.
+ * A journey's screen in cut paper (PaperJourney.tsx; docs/journeys.md, "Paper art"), and the
+ * traveller's badge, which its finish wears too. The pieces' own styles are in paper.css. The world, what
+ * passes by, the track and what passes close are layers of one page, in that order; the title block and
+ * Back are over them all.
  */
 
-/* The page: the tree is as wide as the screen, and stands on its bottom edge however short it is. */
+/* The page: the world is as wide as the screen, and stands on its bottom edge however short it is. */
 .page.journey-page--paper {
   max-width: none;
   /* The large viewport, as the backdrop: a phone's browser bar sliding away moves nothing. */
@@ -37,14 +37,14 @@
 }
 
 .paper-journey {
-  /* The trunk's middle, across the tree's box. */
+  /* The track's middle, across the world's box. */
   --paper-centre: 50%;
   /* The track is only as wide as what's on it: an extra layer as wide as the screen is slow on a tablet. */
   --paper-track-width: 420px;
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  /* The sky above the crown runs up under the title block. */
+  /* The sky over the world's top runs up under the title block. */
   margin-top: calc(var(--space-7) * -1);
 }
 
@@ -56,7 +56,7 @@
   height: 100vh;
   height: 100lvh;
   z-index: 0;
-  background: var(--paper-redwood-sky);
+  background: var(--paper-sky);
 }
 
 .paper-journey__world {
@@ -67,7 +67,7 @@
   overflow: clip;
 }
 
-.paper-journey__tree {
+.paper-journey__scenery {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -76,8 +76,18 @@
   overflow: hidden;
 }
 
+.paper-journey__above {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--space-7) * 8);
+  z-index: 0;
+  background: var(--paper-above);
+}
+
 /* As tall as the backdrop, so what passes is placed by the same view. */
-.paper-journey__butterflies,
+.paper-journey__passers,
 .paper-journey__close,
 .paper-journey__dim {
   position: fixed;
@@ -90,7 +100,7 @@
   pointer-events: none;
 }
 
-.paper-journey__butterflies {
+.paper-journey__passers {
   z-index: 2;
 }
 
@@ -102,7 +112,7 @@
   z-index: 3;
 }
 
-/* Inside the track, the trunk's middle is its own. */
+/* Inside the track, the track's middle is its own. */
 .paper-journey__track > * {
   --paper-centre: 50%;
 }
@@ -125,32 +135,13 @@
   list-style: none;
 }
 
-/* One step's stretch of trunk: its number on the trunk, its cover opposite its branch, its stage under it. */
-.paper-row {
-  position: absolute;
-  left: 0;
-  right: 0;
-  justify-content: center;
-}
-
 .paper-row__cover {
   position: absolute;
-  top: 22px;
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-raised);
 }
 
-.paper-row--right .paper-row__cover {
-  right: calc(50% + 42px);
-  transform: rotate(-3deg);
-}
-
-.paper-row--left .paper-row__cover {
-  left: calc(50% + 42px);
-  transform: rotate(3deg);
-}
-
-/* A small paper label: a stage under its branch, the top and the start. */
+/* A small paper label: a stage beside its step, the finish and the start. */
 .paper-tag {
   position: absolute;
   padding: var(--space-1) var(--space-2);
@@ -164,18 +155,6 @@
   white-space: nowrap;
 }
 
-.paper-row .paper-tag {
-  top: 82px;
-}
-
-.paper-row--right .paper-tag {
-  left: calc(50% + 34px);
-}
-
-.paper-row--left .paper-tag {
-  right: calc(50% + 34px);
-}
-
 .paper-tag--end {
   left: 50%;
   transform: translateX(-50%);
@@ -183,20 +162,15 @@
   font-size: var(--text-md);
 }
 
-/* The reader's avatar on the squirrel's tail, turning with it. */
+/* The reader's avatar, worn by the traveller where and as big as its scene says. */
 .paper-badge {
   position: absolute;
-  top: 74px;
-  left: 96px;
   display: grid;
   place-items: center;
-  width: var(--tap-target-sm);
-  height: var(--tap-target-sm);
   border: var(--border-thick) solid var(--color-accent);
   border-radius: var(--radius-full);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
-  font-size: var(--text-lg);
   line-height: 1;
 }
 
@@ -211,7 +185,7 @@
   }
 }
 
-/* The landscape band: the title block in its side column (journeys.css), the tree in the middle of the rest. */
+/* The landscape band: the title block in its side column (journeys.css), the track in the middle of the rest. */
 @media (orientation: landscape) and (max-height: 50rem) {
   .page.journey-page--paper {
     max-width: none;

@@ -62,7 +62,7 @@ export function FinishQuestion({ journey, onSee, onLater }: FinishQuestionProps)
       </p>
       {journey && isPaper(journey) && (
         <Suspense fallback={null}>
-          <FinishPictures tier={finishLevel()} />
+          <FinishPictures theme={journey.theme} tier={finishLevel()} />
         </Suspense>
       )}
     </Sheet>
