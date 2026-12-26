@@ -1815,7 +1815,7 @@ export const en = {
     },
     rapunzel_tower: {
       title: 'Rapunzel’s Tower',
-      stages: ['Tower door', 'Winding stairs', 'Ivy window', 'Tower room'],
+      stages: ['Tower door', 'Mossy stones', 'Ivy window', 'Rapunzel’s window'],
     },
     hot_air_balloon: {
       title: 'Hot-Air Balloon',

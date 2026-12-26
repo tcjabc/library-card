@@ -87,9 +87,9 @@ function usePageScroller(back: RefObject<HTMLElement | null>, world: RefObject<H
 const LONG_LABEL = 15;
 
 /** Where something beside a step's number goes in its row. */
-const beside = ({ x, y, side }: Beside): CSSProperties => ({ top: STEP / 2 + y, [side > 0 ? 'left' : 'right']: `calc(50% + ${x}px)` });
+const beside = ({ x, y, side, middle }: Beside): CSSProperties => ({ top: STEP / 2 + y, [side > 0 ? 'left' : 'right']: `calc(50% + ${x}px)`, ...(middle && { transform: 'translateX(-50%)' }) });
 
-const near = (at: Beside, label: string): Beside => (label.length > LONG_LABEL ? { ...at, x: at.x - 22 } : at);
+const near = (at: Beside, label: string): Beside => (label.length > LONG_LABEL && !at.middle ? { ...at, x: at.x - 22 } : at);
 
 /** A journey's screen in cut paper, once its own art is here. */
 export default function PaperJourney(props: PaperJourneyProps) {
@@ -169,7 +169,8 @@ export function PaperTrack({ art, journey, progress, readerId, recordId, avatar,
   const layout = layoutOf(scene, steps);
   const { height, start, end } = layout;
   const up = scene.direction === 'up';
-  const firstStage = Math.min(...journey.stages.map((stage) => stage.step));
+  // Not a household's own label: only the theme's names what's drawn there.
+  const ownFirst = strings.journeys[scene.theme].stages[0];
   const finishRow = (
     <li className={end ? 'paper-tag paper-tag--end' : 'visually-hidden'} style={end ? { top: end.y, marginLeft: end.x } : undefined}>
       <span aria-hidden="true">{up ? '🏁' : '🐚'}</span> {up ? t.finishUp : t.finishDown}
@@ -181,7 +182,7 @@ export function PaperTrack({ art, journey, progress, readerId, recordId, avatar,
     </li>
   );
   return (
-    <div className={`paper-journey${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}`} style={sceneStyle(scene)} data-motion={tier}>
+    <div className={`paper-journey${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}${tier === 'full' || tier === 'no-close' ? ' paper-page--ambient' : ''}`} style={sceneStyle(scene)} data-motion={tier}>
       <div ref={back} className="paper-journey__back">
         {shown && <PaperBackdrop {...shown} step={progress} />}
       </div>
@@ -211,7 +212,7 @@ export function PaperTrack({ art, journey, progress, readerId, recordId, avatar,
                 >
                   <StepNumber scene={scene} step={i} read={filled} pictures={pictures} />
                   {stage && (
-                    <span className="paper-tag" style={beside(near(scene.tag(i, layout, i === firstStage), stage))}>
+                    <span className="paper-tag" style={beside(near(scene.tag(i, layout, stage === ownFirst), stage))}>
                       {stage}
                     </span>
                   )}

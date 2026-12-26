@@ -295,7 +295,7 @@ function Finish({ art, steps, avatar, phase, tier: first, lowers, paused, settle
   return (
     <div
       ref={root}
-      className={`paper-finish${pictures.arrived ? ' paper-page--ready' : ''}${ambient ? '' : ' paper-page--still'}${phase === 'payoff' || wide ? ' paper-finish--wide' : ''}${phase === 'payoff' ? ' paper-finish--ahead' : ''}${landed ? ' paper-finish--landed' : ''}`}
+      className={`paper-finish${pictures.arrived ? ' paper-page--ready' : ''}${ambient ? ' paper-page--ambient' : ' paper-page--still'}${phase === 'payoff' || wide ? ' paper-finish--wide' : ''}${phase === 'payoff' ? ' paper-finish--ahead' : ''}${landed ? ' paper-finish--landed' : ''}`}
       style={{ ...sceneStyle(scene), backgroundColor: `var(${top})` }}
       data-phase={phase}
       data-motion={tier}

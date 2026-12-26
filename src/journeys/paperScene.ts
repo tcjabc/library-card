@@ -43,6 +43,8 @@ export interface Piece {
   /** Stretched across the whole view. */
   stretch?: boolean;
   flip?: boolean;
+  /** It sways a little, hung from its top, at the levels with ambient motion. */
+  sway?: boolean;
   /** Fine detail: gone while the world is zoomed out, where it would only shimmer. */
   near?: boolean;
   /** A colour (a token) going on below it, this many px. */
@@ -134,6 +136,8 @@ export interface Beside {
   x: number;
   y: number;
   side: 1 | -1;
+  /** `x` is to its middle instead (a label). */
+  middle?: boolean;
 }
 
 export interface TravellerArt {
@@ -198,6 +202,7 @@ export interface PaperScene {
   direction: JourneyDirection;
   layout: (steps: number) => Layout;
   cover: (step: number, layout: Layout) => Beside;
+  /** `first`: it's the theme's own first label, which names what's at the start. */
   tag: (step: number, layout: Layout, first: boolean) => Beside;
   /** The sky's picture, and how many views tall it is: it slides by over the whole journey. */
   sky: { pic: string; span: number };

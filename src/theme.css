@@ -146,30 +146,6 @@
   --journey-scene-tower-street-line: #f8f9fa;
   --journey-scene-tower-car: #1c7ed6;
 
-  --journey-scene-rapunzel-sky-high: #a9d4f2;
-  --journey-scene-rapunzel-sky-mid: #dccff0;
-  --journey-scene-rapunzel-sky-low: #ffdcc8;
-  --journey-scene-rapunzel-hill-far: #9cc49a;
-  --journey-scene-rapunzel-hill-near: #79ab7c;
-  --journey-scene-rapunzel-castle: #8f8aa8;
-  --journey-scene-rapunzel-bird: #5a5470;
-  --journey-scene-rapunzel-stone: #b8aea2;
-  --journey-scene-rapunzel-brick: #9a8f83;
-  --journey-scene-rapunzel-ivy: #4f8f4e;
-  --journey-scene-rapunzel-roof: #5a6e8f;
-  --journey-scene-rapunzel-roof-line: #3f4f6b;
-  --journey-scene-rapunzel-flag: #e64980;
-  --journey-scene-rapunzel-window: #4a3f3a;
-  --journey-scene-rapunzel-glow: #ffc95c;
-  --journey-scene-rapunzel-braid: #f2c14e;
-  --journey-scene-rapunzel-petal: #f7a8c4;
-  --journey-scene-rapunzel-branch: #7a5230;
-  --journey-scene-rapunzel-leaves: #5fa35a;
-  --journey-scene-rapunzel-leaves-dark: #3f8a4a;
-  --journey-scene-rapunzel-meadow: #7cbf6a;
-  --journey-scene-rapunzel-flower-pink: #f06595;
-  --journey-scene-rapunzel-flower-yellow: #fcc419;
-  --journey-scene-rapunzel-flower-white: #ffffff;
 
 
   /* Finale flourishes (1.29.0, journeyFinale.css): drawn only for the finale. */
@@ -218,6 +194,13 @@
   --paper-cliff-top: #58a7d2;
   --paper-cliff-sea: #2f86a6;
   --paper-cliff-rock: #bba68e;
+  /* Rapunzel's Tower: the sky, its colour over the meadow and round the roof, the meadow, the treetops and the wall. */
+  --paper-tower-sky: #c4e6e0;
+  --paper-tower-start: #86c7df;
+  --paper-tower-top: #8a86c8;
+  --paper-tower-ground: #4f8f49;
+  --paper-tower-green: #5e9d53;
+  --paper-tower-wall: #dccdb5;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -231,7 +214,6 @@
   --journey-scene-tower-firework-a: #e64980;
   --journey-scene-tower-firework-b: #f59f00;
   --journey-scene-tower-firework-c: #7048e8;
-  --journey-scene-rapunzel-sparkle: #fff3b0;
 
   /* The launch shelf: wood, the shelf's back, and eight book colours (each 4:1 or more on the back). */
   --launch-wood: #b07a45;
@@ -888,30 +870,6 @@
     --journey-ladder-to-the-moon: #4a63d6;
     --journey-rocket-through-space: #4a4f9e;
 
-    --journey-scene-rapunzel-sky-high: #222a55;
-    --journey-scene-rapunzel-sky-mid: #3f3a6e;
-    --journey-scene-rapunzel-sky-low: #6b4f6e;
-    --journey-scene-rapunzel-hill-far: #2f4a3e;
-    --journey-scene-rapunzel-hill-near: #263e33;
-    --journey-scene-rapunzel-castle: #3a3556;
-    --journey-scene-rapunzel-bird: #c8cdd8;
-    --journey-scene-rapunzel-stone: #6b645c;
-    --journey-scene-rapunzel-brick: #57514a;
-    --journey-scene-rapunzel-ivy: #2c6638;
-    --journey-scene-rapunzel-roof: #2c3550;
-    --journey-scene-rapunzel-roof-line: #4a5a7a;
-    --journey-scene-rapunzel-flag: #c2255c;
-    --journey-scene-rapunzel-window: #2a2420;
-    --journey-scene-rapunzel-glow: #ffd86b;
-    --journey-scene-rapunzel-braid: #d9ad3a;
-    --journey-scene-rapunzel-petal: #c7709c;
-    --journey-scene-rapunzel-branch: #5a3f25;
-    --journey-scene-rapunzel-leaves: #2f6338;
-    --journey-scene-rapunzel-leaves-dark: #1f4a2a;
-    --journey-scene-rapunzel-meadow: #2f5a33;
-    --journey-scene-rapunzel-flower-pink: #c2557a;
-    --journey-scene-rapunzel-flower-yellow: #c9a22a;
-    --journey-scene-rapunzel-flower-white: #c9cfe0;
 
 
     /* Finale flourishes (1.29.0). */
@@ -920,7 +878,6 @@
     --journey-scene-tower-firework-a: #f06595;
     --journey-scene-tower-firework-b: #fcc419;
     --journey-scene-tower-firework-c: #9775fa;
-    --journey-scene-rapunzel-sparkle: #f0e1a0;
 
     --launch-wood: #7a5332;
     --launch-wood-shade: #5c3e25;

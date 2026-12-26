@@ -274,7 +274,6 @@ the app at all: the celebration, like every sheet, is a `<dialog>` opened with `
 | Journey | Since | Steps | Travel (px) | Factors far / mid / near | Loops | Far | Mid | Near |
 |---|---|---|---|---|---|---|---|---|
 | Skyscraper | 1.19.0 | 12 | 420 | 0.2 / 0.6 / 1 | 7 | city dawn, a distant skyline, a plane trail | the glass tower with windows (some lit, three twinkling), the antenna's blinking light at the top, a helicopter | neighbouring buildings, a crane arm, the street and a tiny car, a cloud passing |
-| Rapunzel's Tower | 1.20.0 | 15 | 480 | 0.2 / 0.6 / 1 | 10 | storybook dawn (peach, lilac, light blue), rolling hills, a distant castle, tiny birds | the stone tower with brick courses and ivy, two arched windows glimmering, the slate roof with a swaying flag and the braid window at the top, a bird | leafy branches from both edges (sway), falling petals, a cloud passing, the meadow with flowers |
 
 Travel grows with the steps, about 30–40 px a step (a unit test keeps it there, and within `MAX_TRAVEL`), so a
 short journey still shows its finish-end art (the canopy, the lighthouse, the antenna) near the finish. Journeys
@@ -390,6 +389,7 @@ Journeys in cut paper: the journey screen, the finish and the celebration behind
 | Rocket Through Space | `rocket` | chain in a space colour | a rocket, gliding | it lands on the new planet's top edge, where two aliens come up to greet it |
 | Ladder to the Moon | `ladder` | a ladder, a coloured rung a book | an astronaut, climbing | it stands on the moon and plants a flag with an open book |
 | Ocean Cliff | `cliff` | ledges left and right on a sea cliff | a puffin, hopping | it hops to the nest, where its mate and chick pop up |
+| Rapunzel's Tower | `tower` | loose mossy stones up a tower | a frog, hopping | Rapunzel leans out of her window and gives it a tiny crown |
 
 - **Where**: `src/journeys/paperScene.ts` and `paperMoves.ts` (the arithmetic and the shape of a scene, pure, unit-tested), and in
   `src/screens/journeys/paper`: `PaperScenery.tsx` (the pieces: backdrop, track, traveller, what passes in front),

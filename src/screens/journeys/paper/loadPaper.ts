@@ -9,6 +9,7 @@ const LOADERS: Partial<Record<JourneyId, () => Promise<{ art: PaperArt }>>> = {
   rocket_through_space: () => import('./rocket/art'),
   ladder_to_the_moon: () => import('./ladder/art'),
   ocean_cliff: () => import('./cliff/art'),
+  rapunzel_tower: () => import('./tower/art'),
 };
 /** The journeys it can load (paperThemes.ts lists the same). */
 export const LOADED_THEMES = Object.keys(LOADERS) as JourneyId[];

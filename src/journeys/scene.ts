@@ -39,7 +39,6 @@ export const MAX_FACTOR = 1.5;
 /** The journeys with a drawn scene, all but the paper ones (PAPER_THEMES). */
 export const SCENES: Partial<Record<JourneyId, SceneConfig>> = {
   skyscraper: { travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } },
-  rapunzel_tower: { travel: 480, factors: { far: 0.2, mid: 0.6, near: 1 } },
 };
 
 /** The journeys drawn in cut paper instead have none (paperThemes.ts). */

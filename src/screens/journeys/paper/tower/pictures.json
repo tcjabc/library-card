@@ -1,0 +1,594 @@
+{
+  "sky": {
+    "width": 16,
+    "height": 1000,
+    "files": {
+      "2": {
+        "file": "sky@1x.webp",
+        "bytes": 422,
+        "pixels": 16000
+      },
+      "1.5": {
+        "file": "sky@1x.webp",
+        "bytes": 422,
+        "pixels": 16000
+      }
+    }
+  },
+  "sun": {
+    "width": 136,
+    "height": 136,
+    "files": {
+      "2": {
+        "file": "sun@1x.webp",
+        "bytes": 2654,
+        "pixels": 18496
+      },
+      "1.5": {
+        "file": "sun@1x.webp",
+        "bytes": 2654,
+        "pixels": 18496
+      }
+    }
+  },
+  "cloud": {
+    "width": 92,
+    "height": 52,
+    "files": {
+      "2": {
+        "file": "cloud@2x.webp",
+        "bytes": 2766,
+        "pixels": 19136
+      },
+      "1.5": {
+        "file": "cloud@1.5x.webp",
+        "bytes": 2082,
+        "pixels": 10764
+      }
+    }
+  },
+  "cloud-pink": {
+    "width": 104,
+    "height": 58,
+    "files": {
+      "2": {
+        "file": "cloud-pink@2x.webp",
+        "bytes": 3046,
+        "pixels": 24128
+      },
+      "1.5": {
+        "file": "cloud-pink@1.5x.webp",
+        "bytes": 2340,
+        "pixels": 13572
+      }
+    }
+  },
+  "far-hills": {
+    "width": 768,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "far-hills@1x.webp",
+        "bytes": 4758,
+        "pixels": 199680
+      },
+      "1.5": {
+        "file": "far-hills@1x.webp",
+        "bytes": 4758,
+        "pixels": 199680
+      }
+    }
+  },
+  "castle": {
+    "width": 78,
+    "height": 88,
+    "files": {
+      "2": {
+        "file": "castle@2x.webp",
+        "bytes": 3588,
+        "pixels": 27456
+      },
+      "1.5": {
+        "file": "castle@1.5x.webp",
+        "bytes": 2978,
+        "pixels": 15444
+      }
+    }
+  },
+  "trees": {
+    "width": 800,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "trees@1x.webp",
+        "bytes": 12670,
+        "pixels": 208000
+      },
+      "1.5": {
+        "file": "trees@1x.webp",
+        "bytes": 12670,
+        "pixels": 208000
+      }
+    }
+  },
+  "wall": {
+    "width": 290,
+    "height": 256,
+    "files": {
+      "2": {
+        "file": "wall@2x.webp",
+        "bytes": 9006,
+        "pixels": 296960
+      },
+      "1.5": {
+        "file": "wall@1.5x.webp",
+        "bytes": 5296,
+        "pixels": 167040
+      }
+    }
+  },
+  "wall-left-1": {
+    "width": 246,
+    "height": 106,
+    "files": {
+      "2": {
+        "file": "wall-left-1@2x.webp",
+        "bytes": 3992,
+        "pixels": 104304
+      },
+      "1.5": {
+        "file": "wall-left-1@1.5x.webp",
+        "bytes": 2718,
+        "pixels": 58671
+      }
+    }
+  },
+  "wall-left-2": {
+    "width": 246,
+    "height": 106,
+    "files": {
+      "2": {
+        "file": "wall-left-2@2x.webp",
+        "bytes": 2462,
+        "pixels": 104304
+      },
+      "1.5": {
+        "file": "wall-left-2@1.5x.webp",
+        "bytes": 1764,
+        "pixels": 58671
+      }
+    }
+  },
+  "wall-left-3": {
+    "width": 246,
+    "height": 106,
+    "files": {
+      "2": {
+        "file": "wall-left-3@2x.webp",
+        "bytes": 5280,
+        "pixels": 104304
+      },
+      "1.5": {
+        "file": "wall-left-3@1.5x.webp",
+        "bytes": 3446,
+        "pixels": 58671
+      }
+    }
+  },
+  "wall-right-1": {
+    "width": 246,
+    "height": 106,
+    "files": {
+      "2": {
+        "file": "wall-right-1@2x.webp",
+        "bytes": 1496,
+        "pixels": 104304
+      },
+      "1.5": {
+        "file": "wall-right-1@1.5x.webp",
+        "bytes": 1020,
+        "pixels": 58671
+      }
+    }
+  },
+  "wall-right-2": {
+    "width": 246,
+    "height": 106,
+    "files": {
+      "2": {
+        "file": "wall-right-2@2x.webp",
+        "bytes": 4470,
+        "pixels": 104304
+      },
+      "1.5": {
+        "file": "wall-right-2@1.5x.webp",
+        "bytes": 3050,
+        "pixels": 58671
+      }
+    }
+  },
+  "wall-right-3": {
+    "width": 246,
+    "height": 106,
+    "files": {
+      "2": {
+        "file": "wall-right-3@2x.webp",
+        "bytes": 4100,
+        "pixels": 104304
+      },
+      "1.5": {
+        "file": "wall-right-3@1.5x.webp",
+        "bytes": 2724,
+        "pixels": 58671
+      }
+    }
+  },
+  "stone-1": {
+    "width": 116,
+    "height": 74,
+    "files": {
+      "2": {
+        "file": "stone-1@2x.webp",
+        "bytes": 4318,
+        "pixels": 34336
+      },
+      "1.5": {
+        "file": "stone-1@1.5x.webp",
+        "bytes": 2960,
+        "pixels": 19314
+      }
+    }
+  },
+  "stone-2": {
+    "width": 116,
+    "height": 74,
+    "files": {
+      "2": {
+        "file": "stone-2@2x.webp",
+        "bytes": 4312,
+        "pixels": 34336
+      },
+      "1.5": {
+        "file": "stone-2@1.5x.webp",
+        "bytes": 2972,
+        "pixels": 19314
+      }
+    }
+  },
+  "stone-1-pale": {
+    "width": 116,
+    "height": 74,
+    "files": {
+      "2": {
+        "file": "stone-1-pale@2x.webp",
+        "bytes": 3994,
+        "pixels": 34336
+      },
+      "1.5": {
+        "file": "stone-1-pale@1.5x.webp",
+        "bytes": 2786,
+        "pixels": 19314
+      }
+    }
+  },
+  "stone-2-pale": {
+    "width": 116,
+    "height": 74,
+    "files": {
+      "2": {
+        "file": "stone-2-pale@2x.webp",
+        "bytes": 4024,
+        "pixels": 34336
+      },
+      "1.5": {
+        "file": "stone-2-pale@1.5x.webp",
+        "bytes": 2806,
+        "pixels": 19314
+      }
+    }
+  },
+  "start-stone": {
+    "width": 116,
+    "height": 74,
+    "files": {
+      "2": {
+        "file": "start-stone@2x.webp",
+        "bytes": 3460,
+        "pixels": 34336
+      },
+      "1.5": {
+        "file": "start-stone@1.5x.webp",
+        "bytes": 2404,
+        "pixels": 19314
+      }
+    }
+  },
+  "door": {
+    "width": 136,
+    "height": 166,
+    "files": {
+      "2": {
+        "file": "door@2x.webp",
+        "bytes": 16586,
+        "pixels": 90304
+      },
+      "1.5": {
+        "file": "door@1.5x.webp",
+        "bytes": 11438,
+        "pixels": 50796
+      }
+    }
+  },
+  "ivy-window": {
+    "width": 96,
+    "height": 114,
+    "files": {
+      "2": {
+        "file": "ivy-window@2x.webp",
+        "bytes": 7694,
+        "pixels": 43776
+      },
+      "1.5": {
+        "file": "ivy-window@1.5x.webp",
+        "bytes": 5220,
+        "pixels": 24624
+      }
+    }
+  },
+  "ivy": {
+    "width": 62,
+    "height": 120,
+    "files": {
+      "2": {
+        "file": "ivy@2x.webp",
+        "bytes": 7444,
+        "pixels": 29760
+      },
+      "1.5": {
+        "file": "ivy@1.5x.webp",
+        "bytes": 5118,
+        "pixels": 16740
+      }
+    }
+  },
+  "ivy-tip": {
+    "width": 62,
+    "height": 150,
+    "files": {
+      "2": {
+        "file": "ivy-tip@2x.webp",
+        "bytes": 10634,
+        "pixels": 37200
+      },
+      "1.5": {
+        "file": "ivy-tip@1.5x.webp",
+        "bytes": 7110,
+        "pixels": 20925
+      }
+    }
+  },
+  "ivy-tail": {
+    "width": 62,
+    "height": 130,
+    "files": {
+      "2": {
+        "file": "ivy-tail@2x.webp",
+        "bytes": 9892,
+        "pixels": 32240
+      },
+      "1.5": {
+        "file": "ivy-tail@1.5x.webp",
+        "bytes": 6950,
+        "pixels": 18135
+      }
+    }
+  },
+  "roof": {
+    "width": 320,
+    "height": 194,
+    "files": {
+      "2": {
+        "file": "roof@2x.webp",
+        "bytes": 14146,
+        "pixels": 248320
+      },
+      "1.5": {
+        "file": "roof@1.5x.webp",
+        "bytes": 9656,
+        "pixels": 139680
+      }
+    }
+  },
+  "rapunzel": {
+    "width": 164,
+    "height": 166,
+    "files": {
+      "2": {
+        "file": "rapunzel@2x.webp",
+        "bytes": 10238,
+        "pixels": 108896
+      },
+      "1.5": {
+        "file": "rapunzel@1.5x.webp",
+        "bytes": 6956,
+        "pixels": 61254
+      }
+    }
+  },
+  "sill-read": {
+    "width": 250,
+    "height": 62,
+    "files": {
+      "2": {
+        "file": "sill-read@2x.webp",
+        "bytes": 5886,
+        "pixels": 62000
+      },
+      "1.5": {
+        "file": "sill-read@1.5x.webp",
+        "bytes": 4136,
+        "pixels": 34875
+      }
+    }
+  },
+  "sill": {
+    "width": 250,
+    "height": 62,
+    "files": {
+      "2": {
+        "file": "sill@2x.webp",
+        "bytes": 5706,
+        "pixels": 62000
+      },
+      "1.5": {
+        "file": "sill@1.5x.webp",
+        "bytes": 4008,
+        "pixels": 34875
+      }
+    }
+  },
+  "braid": {
+    "width": 84,
+    "height": 352,
+    "files": {
+      "2": {
+        "file": "braid@2x.webp",
+        "bytes": 18226,
+        "pixels": 118272
+      },
+      "1.5": {
+        "file": "braid@1.5x.webp",
+        "bytes": 12696,
+        "pixels": 66528
+      }
+    }
+  },
+  "arm": {
+    "width": 46,
+    "height": 28,
+    "files": {
+      "2": {
+        "file": "arm@2x.webp",
+        "bytes": 1372,
+        "pixels": 5152
+      },
+      "1.5": {
+        "file": "arm@1.5x.webp",
+        "bytes": 1068,
+        "pixels": 2898
+      }
+    }
+  },
+  "frog": {
+    "width": 108,
+    "height": 104,
+    "files": {
+      "2": {
+        "file": "frog@2x.webp",
+        "bytes": 7456,
+        "pixels": 44928
+      },
+      "1.5": {
+        "file": "frog@1.5x.webp",
+        "bytes": 5158,
+        "pixels": 25272
+      }
+    }
+  },
+  "frog-crowned": {
+    "width": 108,
+    "height": 104,
+    "files": {
+      "2": {
+        "file": "frog-crowned@2x.webp",
+        "bytes": 8394,
+        "pixels": 44928
+      },
+      "1.5": {
+        "file": "frog-crowned@1.5x.webp",
+        "bytes": 5728,
+        "pixels": 25272
+      }
+    }
+  },
+  "sparks": {
+    "width": 90,
+    "height": 52,
+    "files": {
+      "2": {
+        "file": "sparks@2x.webp",
+        "bytes": 2248,
+        "pixels": 18720
+      },
+      "1.5": {
+        "file": "sparks@1.5x.webp",
+        "bytes": 1516,
+        "pixels": 10530
+      }
+    }
+  },
+  "ground": {
+    "width": 800,
+    "height": 124,
+    "files": {
+      "2": {
+        "file": "ground@1x.webp",
+        "bytes": 7604,
+        "pixels": 99200
+      },
+      "1.5": {
+        "file": "ground@1x.webp",
+        "bytes": 7604,
+        "pixels": 99200
+      }
+    }
+  },
+  "bluebird": {
+    "width": 74,
+    "height": 50,
+    "files": {
+      "2": {
+        "file": "bluebird@2x.webp",
+        "bytes": 3730,
+        "pixels": 14800
+      },
+      "1.5": {
+        "file": "bluebird@1.5x.webp",
+        "bytes": 2664,
+        "pixels": 8325
+      }
+    }
+  },
+  "petals": {
+    "width": 80,
+    "height": 130,
+    "files": {
+      "2": {
+        "file": "petals@2x.webp",
+        "bytes": 3762,
+        "pixels": 41600
+      },
+      "1.5": {
+        "file": "petals@1.5x.webp",
+        "bytes": 2598,
+        "pixels": 23400
+      }
+    }
+  },
+  "close-branch": {
+    "width": 300,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "close-branch@0.5x.webp",
+        "bytes": 3608,
+        "pixels": 19500
+      },
+      "1.5": {
+        "file": "close-branch@0.5x.webp",
+        "bytes": 3608,
+        "pixels": 19500
+      }
+    }
+  }
+}

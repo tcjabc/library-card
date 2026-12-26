@@ -247,7 +247,7 @@ export default function PaperPage({ theme }: { theme: JourneyId }) {
   const scene = view && !playing && { scene: art.scene, steps: length, tier, view, pictures, scroller };
 
   return (
-    <main className={`paper-page${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}${playing && !playing.over ? ' paper-page--playing' : ''}`} style={sceneStyle(art.scene)}>
+    <main className={`paper-page${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}${tier === 'full' || tier === 'no-close' ? ' paper-page--ambient' : ''}${playing && !playing.over ? ' paper-page--playing' : ''}`} style={sceneStyle(art.scene)}>
       <h1 className="visually-hidden">{title}</h1>
       {scene && <PaperBackdrop {...scene} step={step} zoomed={zoomed} />}
       <div ref={scroller} className={`paper-scroller${zoomed ? ' paper-scroller--held' : ''}`} role="region" aria-label={title} tabIndex={0}>

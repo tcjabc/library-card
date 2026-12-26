@@ -24,10 +24,6 @@
   background: var(--journey-scene-tower-sky-mid);
 }
 
-.journey-scene--rapunzel_tower {
-  background: var(--journey-scene-rapunzel-sky-mid);
-}
-
 .journey-scene__layer {
   position: absolute;
   top: 0;

@@ -44,6 +44,21 @@
   width: 100%;
 }
 
+/* It hangs from its top left. */
+.paper-page--ambient .paper-piece--sway {
+  transform-origin: 18% 4%;
+  animation: paper-sway 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes paper-sway {
+  from {
+    transform: rotate(-0.8deg);
+  }
+  to {
+    transform: rotate(1deg);
+  }
+}
+
 /* On to the right edge from where it starts. */
 .paper-piece--onward {
   right: 0;

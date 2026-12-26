@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import RapunzelTowerScene from '../../screens/journeys/scenes/RapunzelTowerScene';
 import SkyscraperScene from '../../screens/journeys/scenes/SkyscraperScene';
 import { SCENE_ART } from '../../screens/journeys/sceneArt';
 import { FLOURISH_KINDS } from '../../screens/journeys/scenes/art';
@@ -15,7 +14,6 @@ import { MAX_LOOPS, SCENES, SCENE_LAYERS, type SceneLayer } from '../scene';
 
 const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>> = {
   skyscraper: SkyscraperScene,
-  rapunzel_tower: RapunzelTowerScene,
 };
 
 const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => renderToStaticMarkup(createElement(ART[id], { layer, finale }))).join('');
@@ -23,7 +21,6 @@ const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => rende
 /** Each scene's art (all three layers, without `finale`) as 1.28.0 drew it: sha-256, first 16 hex digits. */
 const ART_1_28: Record<string, string> = {
   skyscraper: 'dd9c99b8cb072964',
-  rapunzel_tower: '2e87e8c8c38ea056',
 };
 
 const finaleCss = readFileSync(new URL('../../screens/journeys/journeyFinale.css', import.meta.url), 'utf8');
