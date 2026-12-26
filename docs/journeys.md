@@ -308,3 +308,29 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
 4. Add it to `ART` in `src/journeys/__tests__/sceneArt.test.ts` (loops, tokens only, both theme values).
 5. Check it on a phone and a tablet, portrait and landscape, light and dark, at the start, middle and finish, with
    Sky decoration Full / Reduced / None and with reduced motion.
+
+## Paper art (a proof, `#/dev/redwood`)
+
+Redwood Tree in cut paper, behind the developer tools (1.51.0): pretend books only, nothing saved, and the real
+journey screens don't use it. `src/screens/journeys/paper` is the page; `src/journeys/paperScene.ts` its arithmetic.
+
+- **The pictures** are drawn as SVG by `scripts/bake-journeys` (`paper.mjs` the paper, `shapes.mjs` the shapes,
+  `redwood.mjs` the pictures) and baked to WebP by **`npm run bake-journeys`** (`-- crown` bakes only that one,
+  `-- --svg` also writes the SVGs to `dev-dist/paper`). Run it after changing the art and commit
+  `src/screens/journeys/paper/redwood`, with its `pictures.json`: the normal build never bakes. Two scales, 1.5 and 2
+  pixels per CSS px (`pictureScale`); what's behind the tree is baked at 1, close leaves at 0.5 and already blurred.
+- **Repeating pictures** (`tile`) are drawn past their edges with their shapes coming round again, then their grain is
+  blended into what the neighbour starts with, so they join without a seam. Wide sheets take no slanted gradient.
+- **The tree** is one segment per book (`STEP`, 104 px), branches on alternating sides, inside the scrolling box, so the
+  browser moves it. Behind it the forest slides one repeat and starts again (its layer is never more than one repeat
+  taller than the view); in front, butterflies and blurred close leaves move faster and are hidden while off screen.
+- **Motion levels**: Full, No close passes, No ambient motion, Still; Auto goes down one on a second of slow frames
+  (the pile's rule, `drawBudget.ts`) and never back up. Reduced motion is always Still.
+- **Missing pictures** are CSS backgrounds that don't show: the sky colour, a plain track, plain steps and a squirrel
+  emoji are left. The pictures load with the page, aren't in the service worker's precache, and the zoomed-out forest
+  loads the first time it's wanted. Options shows the sizes loaded.
+- **Dark mode** is one see-through sheet (`--paper-dim`): the art has one version.
+
+**Before paper Redwood replaces the real one (not built yet):** each journey's art must be fetched only when it's needed
+(that journey's screen or finale opens, never with the app or for the other journeys), and then kept for offline use.
+Today the paper pictures aren't kept: they're outside the precache, and no runtime cache holds them.

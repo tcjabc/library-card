@@ -60,6 +60,15 @@ export default function DevPage() {
           </a>
         </div>
       </section>
+      <section className="stack card">
+        <h2>{t.redwoodHeading}</h2>
+        <p className="muted small">{t.redwoodIntro}</p>
+        <div className="row">
+          <a className="btn" href={href('/dev/redwood')}>
+            {t.redwoodOpen}
+          </a>
+        </div>
+      </section>
       <JourneyMotionPanel />
       <FinalePanel />
       <SelfTestPanel />

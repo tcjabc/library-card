@@ -1,0 +1,121 @@
+/**
+ * npm run bake-journeys: bakes the journeys' paper art (redwood.mjs) into the WebP files the app
+ * ships, and pictures.json (sizes, for layout and for the developer page's totals). Run it by hand
+ * after changing the art and commit what it writes; the normal build never bakes.
+ *
+ *   npm run bake-journeys              every picture
+ *   npm run bake-journeys -- crown     only these (pictures.json keeps the others)
+ *   npm run bake-journeys -- --svg     also the SVG sources, into dev-dist/paper (not committed)
+ */
+import { mkdirSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { newPicture, svgDocument } from './paper.mjs';
+import { PICTURES } from './redwood.mjs';
+
+/** The two sizes shipped: 1.5 pixels per CSS px (the G Pad) and 2 (iPhone and iPad). */
+const SCALES = [1.5, 2];
+const OUT = new URL('../../src/screens/journeys/paper/redwood/', import.meta.url);
+const SVG_OUT = new URL('../../dev-dist/paper/', import.meta.url);
+const WEBP = { quality: 66, alphaQuality: 80, effort: 6, smartSubsample: true };
+/** The backdrops, behind everything: smaller files, and softer is right there. */
+const BACKDROP_WEBP = { ...WEBP, quality: 42, alphaQuality: 60 };
+/** How far a tile is drawn past its edges, and the stretch over which its grain is blended (CSS px). */
+const MARGIN = 64;
+const BLEND = 40;
+
+const render = (svg, width, height, scale) =>
+  sharp(Buffer.from(svg), { density: 72 * scale, limitInputPixels: false, unlimited: true }).resize(Math.round(width * scale), Math.round(height * scale), { fit: 'fill' });
+
+/**
+ * Cuts a tile out of a picture drawn past its edges. The shapes come round again, but the grain
+ * doesn't, so the last stretch before each joining edge fades into what lies just before the
+ * opposite one: drawn between its neighbours, the tile has no seam.
+ */
+async function joinTile(image, picture, scale) {
+  const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const m = Math.round(MARGIN * scale);
+  const w = Math.round(picture.width * scale);
+  const h = Math.round(picture.height * scale);
+  const blend = Math.round(BLEND * scale);
+  // How much of the opposite side shows at i, over a tile n long.
+  const share = (i, n, joins) => {
+    const k = joins ? Math.max(0, (i - (n - blend)) / blend) : 0;
+    return k * k * (3 - 2 * k);
+  };
+  const out = Buffer.alloc(w * h * 4);
+  const at = (x, y) => ((y + m) * info.width + x + m) * 4;
+  for (let y = 0; y < h; y++) {
+    const v = share(y, h, picture.tile.includes('y'));
+    for (let x = 0; x < w; x++) {
+      const u = share(x, w, picture.tile.includes('x'));
+      const parts = [[at(x, y), (1 - u) * (1 - v)]];
+      if (u) parts.push([at(x - w, y), u * (1 - v)]);
+      if (v) parts.push([at(x, y - h), (1 - u) * v]);
+      if (u && v) parts.push([at(x - w, y - h), u * v]);
+      // Colours weighted by their alpha, so a clear pixel's colour never bleeds in.
+      let alpha = 0;
+      const sum = [0, 0, 0];
+      for (const [i, part] of parts) {
+        const a = data[i + 3] * part;
+        alpha += a;
+        for (let c = 0; c < 3; c++) sum[c] += data[i + c] * a;
+      }
+      const o = (y * w + x) * 4;
+      if (alpha) for (let c = 0; c < 3; c++) out[o + c] = Math.round(sum[c] / alpha);
+      out[o + 3] = Math.round(alpha);
+    }
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } });
+}
+
+async function bakeOne(name, picture, scale, svgToo) {
+  const margin = picture.tile ? MARGIN : 0;
+  newPicture(); // Drawing never waits, so pictures baked side by side don't share a count.
+  const svg = svgDocument(picture.width, picture.height, picture.draw(), margin);
+  if (svgToo) writeFileSync(new URL(`${name}.svg`, SVG_OUT), svg);
+  // Backdrops and out-of-focus pictures need fewer pixels; the page shows them at the same size.
+  const pixels = picture.soft ? 0.5 : picture.backdrop ? 1 : scale;
+  let image = render(svg, picture.width + margin * 2, picture.height + margin * 2, pixels);
+  if (picture.tile) image = await joinTile(image, picture, pixels);
+  if (picture.blur) image = image.blur(picture.blur * pixels);
+  const file = fileURLToPath(new URL(`${name}@${pixels}x.webp`, OUT));
+  const info = await image.webp(picture.lossless ? { lossless: true, effort: 6 } : picture.backdrop ? BACKDROP_WEBP : WEBP).toFile(file);
+  return { file: `${name}@${pixels}x.webp`, bytes: statSync(file).size, pixels: info.width * info.height };
+}
+
+const args = process.argv.slice(2);
+const svgToo = args.includes('--svg');
+const only = args.filter((a) => !a.startsWith('--'));
+const unknown = only.filter((name) => !(name in PICTURES));
+if (unknown.length) throw new Error(`No such picture: ${unknown.join(', ')}. There are: ${Object.keys(PICTURES).join(', ')}`);
+
+mkdirSync(OUT, { recursive: true });
+if (svgToo) mkdirSync(SVG_OUT, { recursive: true });
+const listFile = new URL('pictures.json', OUT);
+const before = only.length ? JSON.parse(readFileSync(listFile, 'utf8')) : {};
+
+/** A few at a time: quicker, without holding every big picture in memory at once. */
+const AT_ONCE = 4;
+const baked = {};
+const waiting = Object.entries(PICTURES).filter(([name]) => !only.length || only.includes(name));
+async function worker() {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    const [name, picture] = next;
+    const files = {};
+    for (const scale of SCALES) files[scale] = await bakeOne(name, picture, scale, svgToo && scale === SCALES[0]);
+    baked[name] = { width: picture.width, height: picture.height, ...(picture.lazy && { lazy: true }), files };
+  }
+}
+await Promise.all(Array.from({ length: AT_ONCE }, worker));
+const list = Object.fromEntries(Object.keys(PICTURES).map((name) => [name, baked[name] ?? before[name]]));
+writeFileSync(listFile, `${JSON.stringify(list, null, 2)}\n`);
+
+const used = new Set(Object.values(list).flatMap((p) => Object.values(p.files).map((f) => f.file)));
+for (const file of readdirSync(OUT)) if (file.endsWith('.webp') && !used.has(file)) rmSync(new URL(file, OUT));
+
+for (const scale of SCALES) {
+  const sum = (key, lazy) => Object.values(list).reduce((n, p) => n + (lazy === undefined || Boolean(p.lazy) === lazy ? p.files[scale][key] : 0), 0);
+  console.log(`At ${scale}x: ${Math.round(sum('bytes') / 1024)} KB to download, ${((sum('pixels') * 4) / 1048576).toFixed(1)} MB decoded (zoomed out: ${Math.round(sum('bytes', true) / 1024)} KB, ${((sum('pixels', true) * 4) / 1048576).toFixed(1)} MB of it).`);
+}
+for (const [name, p] of Object.entries(list)) console.log(`  ${name}: ${SCALES.map((s) => `${Math.round(p.files[s].bytes / 1024)} KB`).join(' / ')}`);

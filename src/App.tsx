@@ -25,6 +25,7 @@ const JourneyScreen = lazy(() => import('./screens/journeys/JourneyScreen').then
 const DevPage = lazy(() => import('./dev/DevPage'));
 const StackDevPage = lazy(() => import('./dev/StackDevPage'));
 const SpineShelfPage = lazy(() => import('./books/shelf/SpineShelfPage'));
+const PaperRedwoodPage = lazy(() => import('./screens/journeys/paper/PaperRedwoodPage'));
 const GrownUpsArea = lazy(() => import('./grownups/GrownUpsArea'));
 
 export function App() {
@@ -135,6 +136,15 @@ function Routes() {
               </Suspense>
             )}
           </RequireReader>
+        </GrownUpGate>
+      );
+    case '/dev/redwood':
+      // Redwood Tree in cut paper: a proof with pretend books (developer tools link here).
+      return (
+        <GrownUpGate>
+          <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
+            <PaperRedwoodPage />
+          </Suspense>
         </GrownUpGate>
       );
     default:

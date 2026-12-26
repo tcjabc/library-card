@@ -280,6 +280,17 @@
   --journey-scene-balloon-banner-shade: #f5c542;
   --journey-scene-ocean-glow: rgba(255, 224, 102, 0.45);
   --journey-scene-redwood-sparkle: #fff3b0;
+  /* The paper Redwood proof (#/dev/redwood): what's behind and under the baked pictures, and the numbers on them. */
+  --paper-redwood-sky: #a8d8d2;
+  --paper-redwood-hill: #67a160;
+  --paper-redwood-track: #a9502f;
+  --paper-step-read: #fff6df;
+  --paper-step-unread: #dfe3d2;
+  --paper-number-read: #4a2a18;
+  --paper-number-unread: #55624f;
+  --duration-paper-zoom: 800ms;
+  /* Dark mode dims the whole picture a little, with one sheet: the art itself has one version. */
+  --paper-dim: transparent;
   --journey-scene-cliff-beam: rgba(255, 236, 153, 0.55);
   --journey-scene-tower-firework-a: #e64980;
   --journey-scene-tower-firework-b: #f59f00;
@@ -1081,6 +1092,7 @@
     --journey-scene-balloon-banner-shade: #b8952e;
     --journey-scene-ocean-glow: rgba(255, 214, 92, 0.3);
     --journey-scene-redwood-sparkle: #e8d98a;
+    --paper-dim: rgba(14, 20, 42, 0.32);
     --journey-scene-cliff-beam: rgba(255, 228, 130, 0.35);
     --journey-scene-tower-firework-a: #f06595;
     --journey-scene-tower-firework-b: #fcc419;

@@ -1,0 +1,469 @@
+/*
+ * The paper Redwood proof (#/dev/redwood; PaperRedwoodPage.tsx, docs/journeys.md, "Paper art"). Every
+ * picture is a CSS background at its own size, so a missing one leaves the plain track and the sky.
+ * No CSS gradients either: with one behind the tree the Chrome 103 emulator's graphics driver crashed
+ * (1.51.0), so the sky's is baked too.
+ * Colours are tokens (theme.css: --paper-*). No filters, no blend modes, no blur: it's all baked in.
+ */
+
+/* Fixed to the view's edges, so no viewport units. */
+.paper-page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper-redwood-sky);
+}
+
+.paper-art {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* The pictures come in together, over the plain track. */
+.paper-back__air,
+.paper-back__sky,
+.paper-back__close-up,
+.paper-branch,
+.paper-trunk,
+.paper-crown,
+.paper-floor,
+.paper-roots,
+.paper-front {
+  opacity: 0;
+}
+
+.paper-page--ready .paper-back__air,
+.paper-page--ready .paper-back__sky,
+.paper-page--ready .paper-back__close-up,
+.paper-page--ready .paper-branch,
+.paper-page--ready .paper-trunk,
+.paper-page--ready .paper-crown,
+.paper-page--ready .paper-floor,
+.paper-page--ready .paper-roots,
+.paper-page--ready .paper-front {
+  opacity: 1;
+}
+
+/* Behind ------------------------------------------------------------------- */
+
+.paper-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper-redwood-sky);
+}
+
+.paper-back__air,
+.paper-back__sky,
+.paper-back__close-up,
+.paper-back__wide {
+  position: absolute;
+  inset: 0;
+}
+
+.paper-back__close-up,
+.paper-back__wide {
+  transition: opacity var(--duration-paper-zoom) ease;
+}
+
+.paper-back__sun {
+  position: absolute;
+  width: 350px;
+  height: 350px;
+  top: 40px;
+  left: calc(50% - 20px);
+}
+
+.paper-back__cloud {
+  position: absolute;
+  width: 230px;
+  height: 130px;
+  top: 90px;
+  left: calc(50% - 205px);
+}
+
+.paper-back__cloud--small {
+  width: 140px;
+  height: 80px;
+  top: 250px;
+  left: calc(50% + 70px);
+}
+
+/* One repeat taller than the view (paperScene.ts, FOREST_REPEAT): it slides down by up to one, then starts again. */
+.paper-back__forest {
+  position: absolute;
+  top: -640px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-size: 800px 640px;
+  background-position: 50% 0;
+  will-change: transform;
+}
+
+.paper-back__ground {
+  position: absolute;
+  bottom: -120px;
+  left: 0;
+  right: 0;
+  height: 460px;
+  will-change: transform;
+}
+
+/* The hills' colour below their picture. */
+.paper-back__ground::after {
+  content: '';
+  position: absolute;
+  top: 299px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--paper-redwood-hill);
+}
+
+.paper-back__hills {
+  height: 300px;
+  background-size: 800px 300px;
+  background-position: 50% 0;
+}
+
+.paper-back__wide {
+  top: auto;
+  height: min(620px, 82%);
+  background-size: auto 100%;
+  background-position: 50% 0;
+  background-repeat: repeat-x;
+  opacity: 0;
+}
+
+.paper-page--ready .paper-back--wide .paper-back__close-up {
+  opacity: 0;
+}
+
+.paper-back--wide .paper-back__wide {
+  opacity: 1;
+}
+
+/* The tree ----------------------------------------------------------------- */
+
+.paper-scroller {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Zoomed out: the whole tree is in view, so there's nothing to scroll. */
+.paper-scroller--held {
+  overflow-y: hidden;
+}
+
+.paper-world {
+  position: relative;
+  /* The branches and crown reach past a narrow screen: cut at its edges, so the scrolling layer is no wider. */
+  overflow: hidden;
+  transform-origin: 50% 0;
+}
+
+/* Zoomed out, or on the way: the floor is as wide as the view at the small size. */
+.paper-world--wide {
+  overflow: visible;
+}
+
+.paper-world--wide .paper-floor,
+.paper-world--wide .paper-plain-ground {
+  left: calc(50% - 50% / var(--paper-scale));
+  width: calc(100% / var(--paper-scale));
+}
+
+/* The plain track and ground, under the pictures: what's left if they're missing. */
+.paper-track {
+  position: absolute;
+  left: calc(50% - 30px);
+  width: 60px;
+  background: var(--paper-redwood-track);
+}
+
+.paper-plain-ground {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--paper-redwood-hill);
+}
+
+/* Boxes placed by the trunk's middle; their pictures' sizes are in scripts/bake-journeys/redwood.mjs. */
+.paper-branch {
+  position: absolute;
+  width: 296px;
+  height: 204px;
+  margin-top: -118px;
+}
+
+.paper-branch--right {
+  left: calc(50% + 8px);
+}
+
+.paper-branch--left {
+  left: calc(50% - 304px);
+}
+
+/* The colour comes to the branch as the squirrel lands on it. */
+.paper-page--ready .paper-branch--arriving {
+  animation: paper-arrive 400ms ease 450ms backwards;
+}
+
+/* Still (and reduced motion): everything changes at once. */
+.paper-page--still .paper-branch--arriving {
+  animation: none;
+}
+
+.paper-page--still .paper-back__close-up,
+.paper-page--still .paper-back__wide {
+  transition: none;
+}
+
+@keyframes paper-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.paper-trunk {
+  position: absolute;
+  left: calc(50% - 110px);
+  width: 220px;
+  background-size: 220px 208px;
+  background-position: 0 100%;
+  background-repeat: repeat-y;
+}
+
+.paper-crown {
+  position: absolute;
+  left: calc(50% - 230px);
+  width: 460px;
+  height: 380px;
+}
+
+.paper-floor {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 286px;
+  margin-top: -90px;
+  background-size: 800px 286px;
+  background-position: 50% 0;
+  background-repeat: repeat-x;
+}
+
+.paper-roots {
+  position: absolute;
+  left: calc(50% - 160px);
+  width: 320px;
+  height: 210px;
+  margin-top: -90px;
+}
+
+.paper-steps {
+  position: absolute;
+  left: calc(50% - 34px);
+  width: 68px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-step {
+  display: flex;
+  align-items: center;
+  height: 104px;
+}
+
+.paper-step__disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  color: var(--paper-number-unread);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.paper-step--read .paper-step__disc {
+  color: var(--paper-number-read);
+}
+
+.paper-step__disc--plain {
+  position: relative;
+  z-index: 0;
+}
+
+.paper-step__disc--plain::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--paper-step-unread);
+}
+
+.paper-step--read .paper-step__disc--plain::before {
+  background: var(--paper-step-read);
+}
+
+/* Its feet (0.93 of the way down the squirrel, inside the picture's margin) are at the box's top left. */
+.paper-squirrel {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.paper-squirrel__turn {
+  position: absolute;
+  left: -82px;
+  top: -134px;
+  width: 164px;
+  height: 164px;
+}
+
+.paper-squirrel__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--text-3xl);
+  transform-origin: 50% 81%;
+}
+
+.paper-squirrel__body--breathing {
+  animation: paper-breathe 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes paper-breathe {
+  to {
+    transform: scale(0.99, 1.025);
+  }
+}
+
+/* In front ----------------------------------------------------------------- */
+
+.paper-front,
+.paper-dim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paper-passer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.paper-passer[hidden] {
+  display: none;
+}
+
+.paper-passer__art {
+  width: 100%;
+  height: 100%;
+}
+
+.paper-passer__art--flutter {
+  animation: paper-flutter 420ms ease-in-out infinite alternate;
+}
+
+@keyframes paper-flutter {
+  from {
+    transform: rotate(-14deg) scaleX(1);
+  }
+  to {
+    transform: rotate(-10deg) translateY(-6px) scaleX(0.55);
+  }
+}
+
+/* Dark mode: one see-through sheet over the picture; none at all in light mode. */
+.paper-dim {
+  display: none;
+  background: var(--paper-dim);
+}
+
+@media (prefers-color-scheme: dark) {
+  .paper-dim {
+    display: block;
+  }
+}
+
+/* Today's Redwood, in this page's box ---------------------------------------- */
+
+.paper-today {
+  position: relative;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: calc(var(--tap-target) + var(--space-7)) var(--space-4) var(--space-6);
+}
+
+/* The bar ------------------------------------------------------------------- */
+
+.paper-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-2), env(safe-area-inset-right)) var(--space-2)
+    max(var(--space-2), env(safe-area-inset-left));
+  /* The bar's gaps let a drag through to the page. */
+  pointer-events: none;
+}
+
+.paper-bar > * {
+  pointer-events: auto;
+}
+
+.paper-bar .btn {
+  white-space: nowrap;
+}
+
+.paper-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  z-index: var(--z-menu);
+}
+
+.paper-options[hidden] {
+  display: none;
+}
+
+.paper-options p {
+  margin: 0;
+}
+
+.paper-options__tier[aria-pressed="true"] {
+  background: var(--color-chip-active);
+  color: var(--color-on-chip-active);
+}
