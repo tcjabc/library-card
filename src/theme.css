@@ -263,6 +263,8 @@
   --journey-scene-ocean-glow: rgba(255, 224, 102, 0.45);
   /* Redwood Tree in cut paper (src/screens/journeys/paper): what's behind and under the baked pictures, and the numbers on them. */
   --paper-redwood-sky: #a8d8d2;
+  /* The top of its sky picture: the status bar's colour while the finish plays. */
+  --paper-redwood-top: #6fb7c4;
   --paper-redwood-hill: #67a160;
   --paper-redwood-track: #a9502f;
   --paper-step-read: #fff6df;

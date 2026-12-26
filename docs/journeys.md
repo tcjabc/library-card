@@ -152,6 +152,9 @@ about in the same way, then play their "Finale", below.
 - **Pictures**: it waits up to `FINISH_ART_WAIT_MS` (5 s), then shows the plain celebration; also without the trunk, the crown, the
   zoomed-out forest or the words. `finishPictures` leaves out what it never shows (pale branches, unread steps). The words, stars and
   twinkle (`scripts/bake-journeys/stars.mjs`, `paper/shared`) are for every paper journey.
+- **The status bar** takes the colour at the top of the picture while it plays (the sky, dimmed in dark mode, then dusk) and goes back
+  after (`useBarColour.ts`, `barColour.ts`). iOS 26 ignores `theme-color` and takes the background of the fixed box at the top of the
+  screen (the dialog, or `#/dev/redwood`'s page), so both that and `theme-color` are set.
 - **Dark mode**: the dimming sheet is under the stars and the squirrel, which stay bright.
 - **Developer tools → "Play finale"** plays it too, as the first time or again.
 

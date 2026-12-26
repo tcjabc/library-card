@@ -8,7 +8,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--paper-redwood-sky);
+  /* The status bar takes this too (useBarColour.ts). */
+  background: var(--paper-redwood-top);
 }
 
 /* The move fades these itself. */

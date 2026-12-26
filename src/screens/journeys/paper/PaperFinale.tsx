@@ -40,6 +40,7 @@ import { browserFrameHost, frameSampler } from '../sceneFrames';
 import { readJourneySlow } from '../sceneMotionDev';
 import { PaperBackdrop, Squirrel, StepDisc, Tree, type View } from './PaperRedwood';
 import { finishPictures, noFinish, TWINKLES, usePictures } from './pictures';
+import { useBarColour } from './useBarColour';
 import type { Scroller } from './usePaperFrames';
 import './paper.css';
 import './paperJourney.css';
@@ -261,6 +262,7 @@ export default function PaperFinale({ steps, avatar, phase, tier: first, lowers,
   const { background } = pictures;
   const wide = phase === 'zoom' || phase === 'stars' || phase === 'still-stars' || phase === 'party';
   const landed = wide && phase !== 'zoom';
+  useBarColour(root, landed);
   const tier: Tier = moving || phase === 'waiting' ? level : 'still';
   const ambient = tier === 'full' || tier === 'no-close';
   const fixed = useMemo(() => ({ current: { scrollTop: zoom.top, addEventListener: () => {}, removeEventListener: () => {} } satisfies Scroller }), [zoom]);
