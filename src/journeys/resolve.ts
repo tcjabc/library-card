@@ -53,7 +53,12 @@ export function scaleStages(theme: Pick<Journey, 'steps' | 'stages'>, steps: num
 
 /** Books in a built-in journey unless a grown-up picks another length (1.52.0). */
 export const STANDARD_LENGTH = 15;
-/** The lengths offered in one tap (any from 3 to 30 with − and +). */
+/**
+ * The shortest length offered when a length is chosen: a new journey, one of the household's own, a poster.
+ * Not the data's rule: MIN_CUSTOM_JOURNEY_STEPS stays 3, so journeys of 3 and 4 books that exist go on working.
+ */
+export const MIN_NEW_JOURNEY_STEPS = 5;
+/** The lengths offered in one tap (any from 5 to 30 with − and +). */
 export const STANDARD_PRESETS = [5, 10, 15, 20, 30] as const;
 
 /** A built-in journey at a length: its own definition at its own length, else the same with scaled stages. */

@@ -104,7 +104,7 @@ and arcs rather than using their control points.
 
 ## Length (since 1.52.0)
 
-The built-in posters print with 15 books by default, like a new journey, or any length from 3 to 30
+The built-in posters print with 15 books by default, like a new journey, or any length from 5 to 30
 ("Books on each poster", one length for all of them). The length isn't saved. The household's own
 journeys keep their own length. The Books column above is each built-in's own length, which readers who
 started before 1.52.0 may still be on: pick it to print their poster.

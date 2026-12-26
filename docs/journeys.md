@@ -28,7 +28,7 @@ layer factors; built-ins keep their own.
 
 **Built-in journeys are 15 books by default (since 1.52.0).** The step counts in `journeys.ts` never
 change: readers on a built-in, and their history, depend on them. A new start picks a length instead
-(15, or 3–30; `STANDARD_LENGTH`, `STANDARD_PRESETS` in `src/journeys/resolve.ts`):
+(15, or 5–30; `STANDARD_LENGTH`, `MIN_NEW_JOURNEY_STEPS`, `STANDARD_PRESETS` in `src/journeys/resolve.ts`):
 - **At the built-in's own length** (Rapunzel's Tower at 15, Rocket at 30) it starts under the
   built-in's id, as before.
 - **At any other length** the reader's `journey_id` is `custom:std-<theme>-<steps>`, for example
@@ -40,6 +40,10 @@ change: readers on a built-in, and their history, depend on them. A new start pi
   Journeys, or in the sync counts.
 - **In the gallery** a built-in's card shows 15 books, or the reader's own length while they're on it;
   its ✓ count adds every length together.
+
+**The shortest length offered is 5 (since 1.55.0)**, wherever one is chosen: starting a journey, the household's own,
+posters. The data's rule stays 3 (`MIN_CUSTOM_JOURNEY_STEPS`), so journeys of 3 and 4 books that already exist still
+load, sync, restore, finish and print. "Play finale" in the developer tools still takes 3 and 4.
 
 **Starting one** (`StartJourneySheet.tsx`): a child picks it, then "A grown-up is here" opens the check
 used for reads (`GrownUpCheck`: the household PIN, or the multiplication gate without one; it always
@@ -56,7 +60,7 @@ tap, confirming first only if another journey is going. Who needs what is `start
 - **Making them:** grown-ups make them in Grown-ups → Readers → Journeys (or "Create custom journey"
   under Cards → Journey posters):
   - a picture (one of the eight themes, fixed once made);
-  - a length of 3–30 books, only ever made longer;
+  - a length of 5–30 books, only ever made longer (one of 3 or 4 made before 1.55.0 keeps its length);
   - an optional name.
   Archiving hides one; nothing is deleted.
 - **The gallery:** an "Our journeys" group above the built-ins shows the ones that aren't archived.

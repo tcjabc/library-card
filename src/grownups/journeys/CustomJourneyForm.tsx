@@ -49,7 +49,7 @@ export interface CustomJourneyFormProps {
 
 /**
  * Grown-ups: make or edit a custom journey (1.26.0). A new one: a picture (one of the eight
- * themes), a length of 3–30 books and an optional name. Editing: the name, and the length only
+ * themes), a length of 5–30 books and an optional name. Editing: the name, and the length only
  * upwards; the picture stays (a new picture is a new journey). A small poster shows the result.
  */
 export default function CustomJourneyForm({ store, householdId, journey, onClose, onSaved }: CustomJourneyFormProps) {

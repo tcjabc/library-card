@@ -27,17 +27,22 @@ const custom = (over: Partial<CustomJourney> = {}): CustomJourney => ({
 });
 
 describe('the form’s rules', () => {
-  it('a new journey: 3–30 books, 10 at first, presets 5, 10, 20, 30', () => {
-    expect(lengthRange(null)).toEqual({ min: 3, max: 30 });
+  it('a new journey: 5–30 books, 10 at first, presets 5, 10, 20, 30', () => {
+    expect(lengthRange(null)).toEqual({ min: 5, max: 30 });
     expect(DEFAULT_LENGTH).toBe(10);
     expect([...LENGTH_PRESETS]).toEqual([5, 10, 20, 30]);
-    expect([clampLength(1, null), clampLength(31, null), clampLength(7, null)]).toEqual([3, 30, 7]);
+    expect([clampLength(1, null), clampLength(31, null), clampLength(7, null)]).toEqual([5, 30, 7]);
   });
 
   it('an edit: only longer, from its current length', () => {
     const j = custom({ steps: 12 });
     expect(lengthRange(j)).toEqual({ min: 12, max: 30 });
     expect([clampLength(5, j), clampLength(13, j)]).toEqual([12, 13]);
+    // Made before 5 was the shortest: it can be saved as it is, or made longer.
+    for (const steps of [3, 4]) {
+      expect(lengthRange(custom({ steps }))).toEqual({ min: steps, max: 30 });
+      expect(formProblem({ theme: 'ocean_deep', steps, name: 'New name' }, custom({ steps }))).toBeNull();
+    }
   });
 
   it('a picture is required; a name of more than 100 characters and a shorter length are refused, in plain words', () => {
@@ -45,7 +50,8 @@ describe('the form’s rules', () => {
     expect(formProblem({ theme: 'ocean_deep', steps: 10, name: 'x'.repeat(101) }, null)).toBe(t.nameTooLong);
     expect(formProblem({ theme: 'ocean_deep', steps: 10, name: ` ${'x'.repeat(100)} ` }, null)).toBeNull();
     expect(formProblem({ theme: 'ocean_deep', steps: 9, name: '' }, custom({ steps: 12 }))).toBe(t.tooShort);
-    expect(formProblem({ theme: 'ocean_deep', steps: 2, name: '' }, null)).not.toBeNull();
+    expect(formProblem({ theme: 'ocean_deep', steps: 4, name: '' }, null)).not.toBeNull();
+    expect(formProblem({ theme: 'ocean_deep', steps: 5, name: '' }, null)).toBeNull();
     expect(formProblem({ theme: 'ocean_deep', steps: 30, name: '' }, null)).toBeNull();
   });
 });

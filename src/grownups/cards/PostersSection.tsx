@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
-import { MAX_CUSTOM_JOURNEY_STEPS, MIN_CUSTOM_JOURNEY_STEPS, customJourneyRef, type DataStore } from '../../data';
-import { STANDARD_LENGTH, STANDARD_PRESETS, listedCustomJourneys, standardJourneyDefinition, type ResolvedJourney } from '../../journeys/resolve';
+import { MAX_CUSTOM_JOURNEY_STEPS, customJourneyRef, type DataStore } from '../../data';
+import { MIN_NEW_JOURNEY_STEPS, STANDARD_LENGTH, STANDARD_PRESETS, listedCustomJourneys, standardJourneyDefinition, type ResolvedJourney } from '../../journeys/resolve';
 import { useCustomJourneys } from '../../journeys/useCustomJourneys';
 import { POSTER_JOURNEYS } from '../../posters/art';
 import { fmt, strings } from '../../strings';
@@ -19,7 +19,7 @@ const CustomJourneyForm = lazy(() => import('../journeys/CustomJourneyForm'));
  * Grown-ups > Cards > Journey posters (1.23.0, its own chunk): pick journeys, see the first one,
  * print one poster per A4 page. Only journeys with poster art are listed (src/posters/art), then
  * the household's own (1.26.0: not archived ones), with "Create custom journey" here too.
- * The built-in ones print with 15 books, or any length from 3 to 30 (1.52.0); the household's own
+ * The built-in ones print with 15 books, or any length from 5 to 30 (1.52.0); the household's own
  * keep theirs. Nothing about the length is saved.
  */
 export default function PostersSection({ store, householdId }: { store: DataStore; householdId: string }) {
@@ -68,7 +68,7 @@ export default function PostersSection({ store, householdId }: { store: DataStor
         <LengthPicker
           label={t.length}
           value={length}
-          min={MIN_CUSTOM_JOURNEY_STEPS}
+          min={MIN_NEW_JOURNEY_STEPS}
           max={MAX_CUSTOM_JOURNEY_STEPS}
           presets={STANDARD_PRESETS}
           onChange={setLength}

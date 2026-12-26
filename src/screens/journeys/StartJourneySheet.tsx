@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { MAX_CUSTOM_JOURNEY_STEPS, MIN_CUSTOM_JOURNEY_STEPS, type Reader } from '../../data';
-import { STANDARD_LENGTH, STANDARD_PRESETS, type ResolvedJourney } from '../../journeys/resolve';
+import { MAX_CUSTOM_JOURNEY_STEPS, type Reader } from '../../data';
+import { MIN_NEW_JOURNEY_STEPS, STANDARD_LENGTH, STANDARD_PRESETS, type ResolvedJourney } from '../../journeys/resolve';
 import { startSteps, type StartStep } from '../../journeys/startFlow';
 import { fmt, strings } from '../../strings';
 import { LengthPicker } from '../../ui/LengthPicker';
@@ -23,7 +23,7 @@ interface StartJourneySheetProps {
 
 /**
  * Starting a journey (1.52.0, startFlow.ts). A child asks and a grown-up passes the check (the
- * household PIN, or the gate). A built-in then shows its length (15 books, 3–30) to change and start;
+ * household PIN, or the gate). A built-in then shows its length (15 books, 5–30) to change and start;
  * one of the household's own starts at once, at its own length. A grown-up reader goes straight to a
  * built-in's length. Until it starts nothing is stored, so there is no waiting state to sync.
  */
@@ -87,7 +87,7 @@ export function StartJourneySheet({ reader, journey, stops, busy, onStart, onClo
       <LengthPicker
         label={t.lengthLabel}
         value={steps}
-        min={MIN_CUSTOM_JOURNEY_STEPS}
+        min={MIN_NEW_JOURNEY_STEPS}
         max={MAX_CUSTOM_JOURNEY_STEPS}
         presets={STANDARD_PRESETS}
         onChange={setSteps}
