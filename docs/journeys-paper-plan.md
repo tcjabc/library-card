@@ -145,8 +145,8 @@ the end.
 3. **On arrival:** a pan from start to finish with the traveller riding along (3 to 6 s by length),
    the journey's payoff (2 s), the zoom-out (1.5 s), "Well Done" in twinkling stars (2.5 s), then
    today's medal pop-up. About 9 to 12 s in all. The payoff is each journey's **Finish** above.
-   Redwood's isn't agreed yet; proposed: the squirrel lands on the very top of the crown and
-   butterflies burst out round it (pictures it already has).
+   Redwood's (agreed 2026-12-26): the squirrel leaps to the very top of the crown and butterflies burst
+   out round it (pictures it already has).
 4. **Every new finish can't be skipped the first time it plays on a device.** That is per finished
    journey, not per journey type: a second Redwood finish plays in full too. It has played once the medal
    shows; if it comes up again after that (the app was closed before "Next"), it can be skipped.
