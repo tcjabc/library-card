@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { JourneyId } from '../../journeys/journeys';
+import type { Tier } from '../../journeys/paperScene';
 import type { SceneMotionWhy } from '../../journeys/sceneBudget';
 import type { Decor } from '../../staircase/drawBudget';
 import { deviceSwitch } from '../../staircase/deviceSwitch';
@@ -23,19 +24,22 @@ export const readJourneySlow = slow.read;
 export const writeJourneySlow = slow.write;
 export const useJourneySlow = slow.use;
 
+/** A level: a drawn scene's (Sky decoration's own), or a paper one's. */
+export type SceneMotionLevel = Decor | Tier;
+
 /** One step down this visit: from a level to the next, this long (ms) after the screen opened. */
 export interface SceneStep {
-  from: Decor;
-  to: Decor;
+  from: SceneMotionLevel;
+  to: SceneMotionLevel;
   atMs: number;
 }
 
 export interface SceneMotionReadout {
   journeyId: JourneyId;
-  level: Decor;
+  level: SceneMotionLevel;
   why: SceneMotionWhy;
   setting: Decor;
-  cap: Decor;
+  cap: SceneMotionLevel;
   steps: readonly SceneStep[];
 }
 

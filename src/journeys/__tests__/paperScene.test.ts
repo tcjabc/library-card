@@ -1,15 +1,28 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { finalePictures, noTree, PICTURE_CACHE, pictureNames, pictureScale, pictureTotals, urlOf } from '../../screens/journeys/paper/pictures';
+import { SLOW_FRAME_MS } from '../../staircase/drawBudget';
+import { FINALE_PARTY_AT_MS } from '../finale';
 import list from '../../screens/journeys/paper/redwood/pictures.json';
 import {
+  backdropAt,
   countFrame,
   crownTop,
   FACTORS,
+  FINALE_FIRST_HOP_MS,
+  FINALE_HOP_EVERY_MS,
+  FINALE_HOP_MS,
+  finaleCamera,
+  finaleStart,
   FOREST_REPEAT,
+  groundShows,
   groundY,
   hopPath,
   LENGTHS,
   lowerTier,
+  lowestStepIn,
+  NO_FRAMES,
+  PAPER_SLOW_FRAME_MS,
   passerPlace,
   passers,
   perchY,
@@ -18,11 +31,12 @@ import {
   scrollForStep,
   STEP,
   tierNow,
+  visitTier,
   worldHeight,
   zoomScale,
 } from '../paperScene';
 
-// The paper Redwood proof (#/dev/redwood; docs/journeys.md, "Paper art").
+// The paper Redwood (docs/journeys.md, "Paper art"), at every length a journey can have.
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const folder = new URL('../../screens/journeys/paper/redwood/', import.meta.url);
@@ -115,10 +129,10 @@ describe('motion levels', () => {
   });
 
   it('judge about a second of frames', () => {
-    const run = (dt: number) => {
-      let count = { frames: 0, ms: 0 };
+    const run = (dt: number, pretend = false) => {
+      let count = NO_FRAMES;
       for (let i = 0; i < 200; i++) {
-        const next = countFrame(count, dt);
+        const next = countFrame(count, dt, pretend);
         if (next.average !== undefined) return next;
         count = next.count;
       }
@@ -126,7 +140,98 @@ describe('motion levels', () => {
     };
     expect(run(16.7)?.slow).toBe(false);
     expect(run(40)?.slow).toBe(true);
-    expect(run(40)?.count).toEqual({ frames: 0, ms: 0 });
+    expect(run(40)?.count).toEqual(NO_FRAMES);
+    // The paper scenes' own limit: the G Pad's 25.1 ms at Full stays there.
+    expect(PAPER_SLOW_FRAME_MS).toBe(30);
+    expect(run(25.1)?.slow).toBe(false);
+    expect(run(31)?.slow).toBe(true);
+    // The pile's, the shelf's and the drawn scenes' limit hasn't moved.
+    expect(SLOW_FRAME_MS).toBe(22);
+    // "Pretend slow frames": a quick frame counts as slow, and its real average is still shown.
+    expect(run(16.7, true)?.slow).toBe(true);
+    expect(run(16.7, true)?.average).toBeCloseTo(16.7);
+  });
+
+  it('are at most what the Sky decoration setting allows, then what this visit does', () => {
+    expect(visitTier('full', 'full', false)).toEqual({ tier: 'full', why: 'setting' });
+    expect(visitTier('reduced', 'full', false)).toEqual({ tier: 'no-ambient', why: 'setting' });
+    expect(visitTier('none', 'full', false)).toEqual({ tier: 'still', why: 'setting' });
+    expect(visitTier('full', 'no-close', false)).toEqual({ tier: 'no-close', why: 'slow' });
+    expect(visitTier('reduced', 'no-close', false)).toEqual({ tier: 'no-ambient', why: 'setting' });
+    expect(visitTier('reduced', 'still', false)).toEqual({ tier: 'still', why: 'slow' });
+    expect(visitTier('full', 'full', true)).toEqual({ tier: 'still', why: 'motion' });
+  });
+});
+
+describe('the finale', () => {
+  const heights = [390, 620, 844, 1280];
+
+  it('hops the last steps to the top, landing before the card', () => {
+    for (let steps = 3; steps <= 30; steps++) {
+      const hops = steps - finaleStart(steps);
+      expect(hops).toBe(3);
+      expect(FINALE_FIRST_HOP_MS + (hops - 1) * FINALE_HOP_EVERY_MS + FINALE_HOP_MS).toBeLessThan(FINALE_PARTY_AT_MS);
+    }
+  });
+
+  it('shows the squirrel from its first hop to its last, and never past the tree’s foot', () => {
+    for (let steps = 3; steps <= 30; steps++)
+      for (const height of heights) {
+        const { from, to } = finaleCamera(steps, height);
+        expect(from).toBeGreaterThanOrEqual(to);
+        expect(from + height).toBeLessThanOrEqual(worldHeight(steps));
+        expect(restingPlace(steps, steps).y - to).toBeLessThanOrEqual(height);
+        expect(restingPlace(steps, steps).y - to).toBeGreaterThan(160);
+        expect(restingPlace(finaleStart(steps), steps).y - from).toBeLessThanOrEqual(height);
+      }
+  });
+
+  it('loads only the pictures its view shows', () => {
+    for (let steps = 3; steps <= 30; steps++)
+      for (const height of heights) {
+        const { from } = finaleCamera(steps, height);
+        const wanted = finalePictures(steps, height);
+        for (const name of ['trunk', 'crown', 'squirrel', 'step-read'] as const) expect(wanted).toContain(name);
+        for (const name of ['wide-forest', 'step-unread', 'close-left'] as const) expect(wanted).not.toContain(name);
+        expect(wanted.includes('roots')).toBe(groundShows(steps, from + height));
+        const lowest = lowestStepIn(steps, from + height);
+        if (lowest > 1) expect(perchY(lowest - 1, steps) - 130).toBeGreaterThanOrEqual(from + height);
+      }
+    expect(pictureTotals(finalePictures(15, 844), '2').bytes).toBeLessThan(400 * 1024);
+  });
+});
+
+describe('the backdrop', () => {
+  it('is at rest at the foot of the tree, and stays there when the whole tree fits', () => {
+    expect(backdropAt(worldHeight(30) - 844, 30, 844)).toEqual({ sky: 0, far: 0, near: 0, ground: 0 });
+    expect(backdropAt(0, 3, 1280).sky).toBe(0);
+  });
+});
+
+describe('loading the pictures', () => {
+  it('takes 2x on the tablets and phones, 1.5x below', () => {
+    expect([1, 1.5, 1.6].map(pictureScale)).toEqual(['1.5', '1.5', '1.5']);
+    expect([2, 3].map(pictureScale)).toEqual(['2', '2']);
+  });
+
+  it('has an address for every one, and leaves the zoomed-out forest to the developer page', () => {
+    for (const name of pictureNames(true)) for (const scale of ['1.5', '2'] as const) expect(urlOf(name, scale), name).toBeTruthy();
+    expect(pictureNames(false)).not.toContain('wide-forest');
+  });
+
+  it('gives up on the tree only once all have settled without its trunk or crown', () => {
+    expect(noTree({ settled: false, loaded: new Set() })).toBe(false);
+    expect(noTree({ settled: true, loaded: new Set(['trunk']) })).toBe(true);
+    expect(noTree({ settled: true, loaded: new Set(['trunk', 'crown']) })).toBe(false);
+  });
+
+  it('keeps them in one cache with a cap, outside the precache', () => {
+    const config = read('../../../vite.config.ts');
+    expect(config).toContain(`cacheName: '${PICTURE_CACHE}'`);
+    expect(config.match(/globPatterns: .*/)?.[0]).not.toContain('webp');
+    const cap = Number(config.match(/journey-pictures'[\s\S]*?maxEntries: (\d+)/)?.[1]);
+    expect(cap).toBeGreaterThanOrEqual(pictureNames(true).length * 2);
+    expect(cap).toBeLessThanOrEqual(100);
   });
 });
 
@@ -155,11 +260,11 @@ describe('the baked pictures', () => {
 });
 
 describe('the styles', () => {
-  const css = read('../../screens/journeys/paper/paper.css');
+  const css = read('../../screens/journeys/paper/paper.css') + read('../../screens/journeys/paper/paperJourney.css');
 
   it('use tokens that exist, and no colour of their own', () => {
     const theme = read('../../theme.css');
-    const own = ['--paper-scale'];
+    const own = ['--paper-scale', '--paper-centre', '--paper-track-width'];
     for (const [, token] of css.matchAll(/var\((--[\w-]+)/g)) if (!own.includes(token)) expect(theme, token).toContain(`${token}:`);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });

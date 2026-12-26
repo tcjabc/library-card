@@ -4,6 +4,8 @@ import { readJourneySlow, useJourneySlow, useSceneMotionReadout, writeJourneySlo
 import { fmt, strings } from '../strings';
 
 const t = strings.dev;
+/** The drawn scenes' levels and the paper ones' (Full is both's). */
+const LEVELS = { ...t.decorLevel, 'no-close': t.redwoodTierNoClose, 'no-ambient': t.redwoodTierNoAmbient, still: t.redwoodTierStill };
 
 /**
  * Dev only: the journey scenes' slow-device drop-out (src/journeys/sceneBudget.ts). "Pretend slow
@@ -30,10 +32,10 @@ export function JourneyMotionPanel() {
         {last
           ? fmt(t.journeyLastValue, {
               journey: getJourney(last.journeyId)?.title ?? last.journeyId,
-              level: t.decorLevel[last.level],
+              level: LEVELS[last.level],
               why: t.decorWhy[last.why],
               setting: t.decorLevel[last.setting],
-              cap: t.decorLevel[last.cap],
+              cap: LEVELS[last.cap],
             })
           : t.journeyLastNone}
       </p>
@@ -42,7 +44,7 @@ export function JourneyMotionPanel() {
           <strong>{t.journeySteps}</strong>{' '}
           {last.steps.length
             ? last.steps
-                .map((step) => fmt(t.journeyStep, { from: t.decorLevel[step.from], to: t.decorLevel[step.to], seconds: (step.atMs / 1000).toFixed(1) }))
+                .map((step) => fmt(t.journeyStep, { from: LEVELS[step.from], to: LEVELS[step.to], seconds: (step.atMs / 1000).toFixed(1) }))
                 .join(' · ')
             : t.journeyNoSteps}
         </p>

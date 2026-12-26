@@ -113,6 +113,9 @@ offline:
   hosts. A cover seen once shows offline. The cache holds at most 300 images,
   each for up to 60 days, and is cleared first if the browser runs short of
   space. Cross-origin `<img>` responses are opaque, so those are cached too.
+- The Redwood Tree journey's paper pictures (about 560 KB) are fetched the first time that
+  journey's screen or finale opens, then kept in the `journey-pictures` cache, cache-first
+  (at most 60). They aren't precached. See docs/journeys.md, "Paper art".
 - Cover photos taken in the app are stored in IndexedDB, not in this cache.
 - At start-up the app asks for persistent storage (`navigator.storage.persist()`),
   so the browser is less likely to clear books and photos. Grown-ups → Settings → This device

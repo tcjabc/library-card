@@ -117,10 +117,6 @@
   animation: finale-coin var(--duration-finale-coin) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
 }
 
-.journey-finale--flourish .scene-finale--fly {
-  animation: finale-fly var(--duration-finale-fly) ease-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
-}
-
 .journey-finale--flourish .scene-finale--sweep {
   animation: finale-sweep var(--duration-finale-sweep) ease-in-out calc(var(--i, 0) * var(--finale-flourish-stagger)) backwards;
 }
@@ -195,13 +191,6 @@
   from {
     opacity: 0;
     transform: translateY(var(--space-5)) scale(0.5);
-  }
-}
-
-@keyframes finale-fly {
-  from {
-    opacity: 0;
-    transform: translate(var(--space-7), calc(var(--space-6) * -1));
   }
 }
 

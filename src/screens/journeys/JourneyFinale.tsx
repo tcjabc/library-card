@@ -1,10 +1,11 @@
-import { Component, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FINALE_FLOURISH_START_MS, FINALE_GLIDE_MS, finaleAfterSlow, type FinalePhase, type FinalePlan } from '../../journeys/finale';
 import { finaleGlide } from '../../journeys/finaleGlide';
 import type { ResolvedJourney } from '../../journeys/resolve';
-import { SCENE_LAYERS, layerTravel, sceneForJourney, stepShift, type SceneLayer } from '../../journeys/scene';
+import { isPaper, SCENE_LAYERS, layerTravel, sceneForJourney, stepShift, type SceneLayer } from '../../journeys/scene';
 import { FRESH_SCENE_BUDGET, sceneFrame } from '../../journeys/sceneBudget';
 import { decorRank } from '../../staircase/drawBudget';
+import { ArtFailed } from './ArtFailed';
 import './journeyScene.css';
 import './journeyFinale.css';
 import { SCENE_ART } from './sceneArt';
@@ -15,6 +16,8 @@ import { placeLayers } from './sceneScroll';
 interface JourneyFinaleProps {
   /** The finished journey (the completed record's, resolved by theme). */
   journey: ResolvedJourney;
+  /** The reader's avatar (the paper Redwood's squirrel wears it). */
+  avatar?: string;
   plan: FinalePlan;
   phase: FinalePhase;
   /** The scene's art has rendered in all three layers. */
@@ -23,6 +26,24 @@ interface JourneyFinaleProps {
   onSlow: () => void;
   /** This journey has no scene after all: no finale. */
   onMissing: () => void;
+}
+
+/** Redwood Tree's, in cut paper: a chunk of its own, so the other journeys never load it. */
+const PaperFinale = lazy(() => import('./paper/PaperFinale'));
+
+/** A finished journey's finale: its drawn scene's, or its paper one's (by theme, at any length). */
+export default function JourneyFinale(props: JourneyFinaleProps): ReactNode {
+  if (!isPaper(props.journey)) return <SceneFinale {...props} />;
+  const { phase, onMissing } = props;
+  return (
+    <div className={`journey-finale${phase === 'waiting' ? ' journey-finale--waiting' : ' journey-finale--shown'}`} aria-hidden="true">
+      <ArtFailed where="celebration" onFail={onMissing}>
+        <Suspense fallback={null}>
+          <PaperFinale {...props} />
+        </Suspense>
+      </ArtFailed>
+    </div>
+  );
 }
 
 /**
@@ -35,7 +56,7 @@ interface JourneyFinaleProps {
  * drops the loops; reaching None ends the finale (never a freeze mid-glide). Decorative: hidden
  * from screen readers. Its own lazy chunk; the art is the journey screen's (sceneArt.ts).
  */
-export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, onMissing }: JourneyFinaleProps) {
+function SceneFinale({ journey, plan, phase, onReady, onSlow, onMissing }: JourneyFinaleProps) {
   const { theme, steps, isCustom, direction } = journey;
   const config = useMemo(() => sceneForJourney({ theme, steps, isCustom }), [theme, steps, isCustom]);
   const Art = SCENE_ART[theme];
@@ -168,7 +189,7 @@ export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, o
               }}
               className="journey-scene__inner"
             >
-              <ArtFailed onFail={onMissing}>
+              <ArtFailed where="celebration" onFail={onMissing}>
                 <Suspense fallback={null}>
                   <Art layer={layer} finale />
                   <Ready layer={layer} onReady={layerReady} />
@@ -180,24 +201,6 @@ export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, o
       </div>
     </div>
   );
-}
-
-/** The scene's art chunk failed to load: no finale (the celebration goes on without it), never a blank app. */
-class ArtFailed extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: unknown) {
-    console.error('[celebration] finale art', error);
-    this.props.onFail();
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
 }
 
 /** Rendered next to a layer's art, so it mounts once the art has loaded. */

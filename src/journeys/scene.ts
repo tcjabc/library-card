@@ -36,17 +36,23 @@ export const MAX_TRAVEL = 640;
 /** The biggest layer factor allowed. */
 export const MAX_FACTOR = 1.5;
 
-/** The journeys with a scene; the others keep their plain track. */
+/** The journeys with a drawn scene, all but the paper ones (PAPER_THEMES). */
 export const SCENES: Partial<Record<JourneyId, SceneConfig>> = {
   hot_air_balloon: { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } },
   ocean_deep: { travel: 200, factors: { far: 0.2, mid: 0.5, near: 1 } },
-  redwood_tree: { travel: 300, factors: { far: 0.2, mid: 0.6, near: 1 } },
   ocean_cliff: { travel: 360, factors: { far: 0.2, mid: 0.6, near: 1 } },
   skyscraper: { travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } },
   rapunzel_tower: { travel: 480, factors: { far: 0.2, mid: 0.6, near: 1 } },
   ladder_to_the_moon: { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } },
   rocket_through_space: { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } },
 };
+
+/**
+ * The journeys drawn in cut paper instead (1.54.0; paperScene.ts, src/screens/journeys/paper), by
+ * theme, never id, so every length gets it: the built-in, the standard ones and the household's own.
+ */
+export const PAPER_THEMES: readonly JourneyId[] = ['redwood_tree'];
+export const isPaper = (journey: { theme: JourneyId }): boolean => PAPER_THEMES.includes(journey.theme);
 
 export function sceneFor(id: string): SceneConfig | null {
   return (SCENES as Record<string, SceneConfig | undefined>)[id] ?? null;

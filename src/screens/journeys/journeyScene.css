@@ -28,10 +28,6 @@
   background: var(--journey-scene-ocean-water-mid);
 }
 
-.journey-scene--redwood_tree {
-  background: var(--journey-scene-redwood-sky-mid);
-}
-
 .journey-scene--ocean_cliff {
   background: var(--journey-scene-cliff-sky-mid);
 }

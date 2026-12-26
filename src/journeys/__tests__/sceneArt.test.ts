@@ -8,7 +8,6 @@ import LadderToTheMoonScene from '../../screens/journeys/scenes/LadderToTheMoonS
 import OceanCliffScene from '../../screens/journeys/scenes/OceanCliffScene';
 import OceanDeepScene from '../../screens/journeys/scenes/OceanDeepScene';
 import RapunzelTowerScene from '../../screens/journeys/scenes/RapunzelTowerScene';
-import RedwoodTreeScene from '../../screens/journeys/scenes/RedwoodTreeScene';
 import RocketThroughSpaceScene from '../../screens/journeys/scenes/RocketThroughSpaceScene';
 import SkyscraperScene from '../../screens/journeys/scenes/SkyscraperScene';
 import { SCENE_ART } from '../../screens/journeys/sceneArt';
@@ -22,7 +21,6 @@ import { MAX_LOOPS, SCENES, SCENE_LAYERS, type SceneLayer } from '../scene';
 const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>> = {
   hot_air_balloon: HotAirBalloonScene,
   ocean_deep: OceanDeepScene,
-  redwood_tree: RedwoodTreeScene,
   ocean_cliff: OceanCliffScene,
   skyscraper: SkyscraperScene,
   rapunzel_tower: RapunzelTowerScene,
@@ -36,7 +34,6 @@ const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => rende
 const ART_1_28: Record<string, string> = {
   hot_air_balloon: '551fabe68f662173',
   ocean_deep: '306ae18f45bea9df',
-  redwood_tree: 'adf9014893ba957e',
   ocean_cliff: '89747ba4850c660b',
   skyscraper: 'dd9c99b8cb072964',
   rapunzel_tower: '2e87e8c8c38ea056',

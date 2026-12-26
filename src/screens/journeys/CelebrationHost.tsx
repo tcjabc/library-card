@@ -9,7 +9,7 @@ import { FINALE_ART_WAIT_MS, canFinish, finalePlan, finaleStep, initialFinale, t
 import { resolveWhenLoaded, type ResolvedJourney } from '../../journeys/resolve';
 import { useCustomJourneyList } from '../../journeys/useCustomJourneys';
 import { lastHashChangeFromApp, navigate, useHashPath } from '../../router';
-import { useActiveReaderId } from '../../session/activeReader';
+import { useActiveReader, useActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
 import { readStackDecor } from '../../staircase/decorSetting';
 import { confettiBurst, prefersReducedMotion } from '../../ui/confetti';
@@ -271,6 +271,8 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
   const artReady = useRef(false);
   const partyAt = useRef<number | null>(null);
   const { phase } = state;
+  // On the squirrel's badge (the paper Redwood).
+  const { reader } = useActiveReader();
   const inFinale = phase !== 'party';
 
   // The finale starts once its art is there and the tab is visible (whichever comes last). A tab
@@ -373,7 +375,7 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
     >
       {scene && (
         <Suspense fallback={null}>
-          <JourneyFinale journey={journey} plan={plan} phase={phase} onReady={onArtReady} onSlow={onSlow} onMissing={onMissing} />
+          <JourneyFinale journey={journey} avatar={reader?.avatar} plan={plan} phase={phase} onReady={onArtReady} onSlow={onSlow} onMissing={onMissing} />
         </Suspense>
       )}
       {inFinale ? (

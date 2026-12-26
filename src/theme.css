@@ -155,24 +155,6 @@
   --journey-scene-ocean-chest: #8b5a2b;
   --journey-scene-ocean-chest-lid: #a9743f;
   --journey-scene-ocean-clasp: #f5c542;
-  /* Redwood Tree: a forest morning, the trunk and canopy, needles, ferns and the forest floor. */
-  --journey-scene-redwood-sky-high: #bfe3f2;
-  --journey-scene-redwood-sky-mid: #d3ecec;
-  --journey-scene-redwood-sky-low: #e2f1e4;
-  --journey-scene-redwood-hill-far: #8fb79a;
-  --journey-scene-redwood-hill-near: #6f9e7e;
-  --journey-scene-redwood-bird: #4a5a5a;
-  --journey-scene-redwood-trunk: #a0522d;
-  --journey-scene-redwood-bark: #c8774a;
-  --journey-scene-redwood-needles: #2f6b3a;
-  --journey-scene-redwood-needles-light: #4f8f4e;
-  --journey-scene-redwood-robin: #8a5a3a;
-  --journey-scene-redwood-beak: #f0a830;
-  --journey-scene-redwood-leaf: #d98a3a;
-  --journey-scene-redwood-canopy: #1f5a30;
-  --journey-scene-redwood-fern: #3f8f4a;
-  --journey-scene-redwood-floor: #6b4f34;
-  --journey-scene-redwood-floor-shade: #8a6a48;
   /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
   --journey-scene-cliff-sky-high: #e6f4fb;
   --journey-scene-cliff-sky-mid: #c4e3f5;
@@ -279,8 +261,7 @@
   --journey-scene-balloon-banner: #fff4d6;
   --journey-scene-balloon-banner-shade: #f5c542;
   --journey-scene-ocean-glow: rgba(255, 224, 102, 0.45);
-  --journey-scene-redwood-sparkle: #fff3b0;
-  /* The paper Redwood proof (#/dev/redwood): what's behind and under the baked pictures, and the numbers on them. */
+  /* Redwood Tree in cut paper (src/screens/journeys/paper): what's behind and under the baked pictures, and the numbers on them. */
   --paper-redwood-sky: #a8d8d2;
   --paper-redwood-hill: #67a160;
   --paper-redwood-track: #a9502f;
@@ -719,7 +700,6 @@
   --duration-finale-open: 500ms;
   --duration-finale-glow: 900ms;
   --duration-finale-coin: 700ms;
-  --duration-finale-fly: 800ms;
   --duration-finale-sweep: 1.2s;
   --duration-finale-burst: 550ms;
   --duration-finale-raise: 700ms;
@@ -963,24 +943,6 @@
     --journey-redwood-tree: #2a7a3a;
     --journey-ocean-cliff: #127e91;
     --journey-skyscraper: #56606b;
-    /* Redwood Tree: a forest morning, the trunk and canopy, needles, ferns and the forest floor. */
-    --journey-scene-redwood-sky-high: #2c3a5a;
-    --journey-scene-redwood-sky-mid: #3a4a5e;
-    --journey-scene-redwood-sky-low: #4a5a5a;
-    --journey-scene-redwood-hill-far: #2f4a3e;
-    --journey-scene-redwood-hill-near: #263e33;
-    --journey-scene-redwood-bird: #c8cdd8;
-    --journey-scene-redwood-trunk: #7a4a30;
-    --journey-scene-redwood-bark: #94603e;
-    --journey-scene-redwood-needles: #1f4a2a;
-    --journey-scene-redwood-needles-light: #2f6338;
-    --journey-scene-redwood-robin: #a3735a;
-    --journey-scene-redwood-beak: #c9902c;
-    --journey-scene-redwood-leaf: #a8702e;
-    --journey-scene-redwood-canopy: #163f24;
-    --journey-scene-redwood-fern: #2c6638;
-    --journey-scene-redwood-floor: #3e2e20;
-    --journey-scene-redwood-floor-shade: #4e3a28;
     /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
     --journey-scene-cliff-sky-high: #2f3a6a;
     --journey-scene-cliff-sky-mid: #3c4677;
@@ -1091,7 +1053,6 @@
     --journey-scene-balloon-banner: #e9dfc2;
     --journey-scene-balloon-banner-shade: #b8952e;
     --journey-scene-ocean-glow: rgba(255, 214, 92, 0.3);
-    --journey-scene-redwood-sparkle: #e8d98a;
     --paper-dim: rgba(14, 20, 42, 0.32);
     --journey-scene-cliff-beam: rgba(255, 228, 130, 0.35);
     --journey-scene-tower-firework-a: #f06595;

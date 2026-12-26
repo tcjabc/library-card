@@ -1,0 +1,264 @@
+/*
+ * Redwood Tree's journey screen and finale in cut paper (PaperJourney.tsx, PaperFinale.tsx;
+ * docs/journeys.md, "Paper art"). The pieces' own styles are in paper.css. The tree, its butterflies,
+ * the track and the close leaves are layers of one page, in that order; the title block and Back are
+ * over them all.
+ */
+
+/* The page: the tree is as wide as the screen, and stands on its bottom edge however short it is. */
+.page.journey-page--paper {
+  max-width: none;
+  /* The large viewport, as the backdrop: a phone's browser bar sliding away moves nothing. */
+  min-height: 100vh;
+  min-height: 100lvh;
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+
+.journey-page--paper .journey-page__side > * {
+  position: relative;
+  z-index: 6;
+}
+
+.journey-page--paper .journey-page__nav {
+  padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
+}
+
+.journey-page--paper .journey-page__head {
+  align-self: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--journey-scene-backing);
+}
+
+.journey-page--paper .journey-page__change {
+  border-radius: var(--radius-full);
+  background: var(--journey-scene-backing);
+}
+
+.paper-journey {
+  /* The trunk's middle, across the tree's box. */
+  --paper-centre: 50%;
+  /* The track is only as wide as what's on it: an extra layer as wide as the screen is slow on a tablet. */
+  --paper-track-width: 420px;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  /* The sky above the crown runs up under the title block. */
+  margin-top: calc(var(--space-7) * -1);
+}
+
+.paper-journey__back {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  background: var(--paper-redwood-sky);
+}
+
+.paper-journey__world {
+  position: relative;
+  flex: 1 0 auto;
+  overflow: hidden;
+  /* Can't be scrolled sideways by a screen reader or a key either (Safari 16 and later). */
+  overflow: clip;
+}
+
+.paper-journey__tree {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* As tall as the backdrop, so what passes is placed by the same view. */
+.paper-journey__butterflies,
+.paper-journey__close,
+.paper-journey__dim {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.paper-journey__butterflies {
+  z-index: 2;
+}
+
+.paper-journey__track {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--paper-centre) - var(--paper-track-width) / 2);
+  width: var(--paper-track-width);
+  z-index: 3;
+}
+
+/* Inside the track, the trunk's middle is its own. */
+.paper-journey__track > * {
+  --paper-centre: 50%;
+}
+
+.paper-journey__close {
+  z-index: 4;
+}
+
+.paper-journey__dim {
+  z-index: 5;
+}
+
+/* The track ---------------------------------------------------------------- */
+
+.paper-rows {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One step's stretch of trunk: its number on the trunk, its cover opposite its branch, its stage under it. */
+.paper-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+
+.paper-row__cover {
+  position: absolute;
+  top: 22px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-raised);
+}
+
+.paper-row--right .paper-row__cover {
+  right: calc(50% + 42px);
+  transform: rotate(-3deg);
+}
+
+.paper-row--left .paper-row__cover {
+  left: calc(50% + 42px);
+  transform: rotate(3deg);
+}
+
+/* A small paper label: a stage under its branch, the top and the start. */
+.paper-tag {
+  position: absolute;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--paper-step-read);
+  box-shadow: var(--shadow-card);
+  color: var(--paper-number-read);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.paper-row .paper-tag {
+  top: 82px;
+}
+
+.paper-row--right .paper-tag {
+  left: calc(50% + 34px);
+}
+
+.paper-row--left .paper-tag {
+  right: calc(50% + 34px);
+}
+
+.paper-tag--end {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-md);
+}
+
+/* The reader's avatar on the squirrel's tail, turning with it. */
+.paper-badge {
+  position: absolute;
+  top: 74px;
+  left: 96px;
+  display: grid;
+  place-items: center;
+  width: var(--tap-target-sm);
+  height: var(--tap-target-sm);
+  border: var(--border-thick) solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
+.paper-badge__face {
+  display: block;
+}
+
+/* A phone held upright: a little right of the middle, so stage labels keep clear of the Back button. */
+@media (max-width: 30rem) {
+  .paper-journey {
+    --paper-centre: calc(50% + 20px);
+  }
+}
+
+/* The landscape band: the title block in its side column (journeys.css), the tree in the middle of the rest. */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .page.journey-page--paper {
+    max-width: none;
+    padding-top: 0;
+    align-items: stretch;
+  }
+
+  .journey-page--paper > .journey-page__side {
+    z-index: 6;
+    align-self: start;
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    margin-top: calc(max(var(--back-fab-inset), env(safe-area-inset-top)) + var(--back-fab-size) + var(--space-3));
+  }
+
+  .journey-page--paper > .paper-journey {
+    --paper-centre: calc(50% + (var(--stack-rail-width) + var(--space-5)) / 2);
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-top: calc(var(--space-6) * -1);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .journey-page--paper > .paper-journey {
+    --paper-centre: calc(50% + (var(--stack-rail-width-compact) + var(--space-5)) / 2);
+  }
+}
+
+/* The finale ---------------------------------------------------------------- */
+
+/* Fills the celebration's dialog, not the large viewport (journeyFinale.css). */
+.paper-finale {
+  position: absolute;
+  inset: 0;
+  background: var(--paper-redwood-sky);
+}
+
+/* The forest starts a little higher and settles: long enough to never leave a gap below. */
+.paper-finale .paper-back__forest {
+  bottom: -160px;
+}
+
+.paper-finale__camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  will-change: transform;
+}

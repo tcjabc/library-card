@@ -17,7 +17,7 @@ import {
 } from '../finale';
 import { FINALE_APPROACH_STEPS, finaleFrom, finaleGlide } from '../finaleGlide';
 import { JOURNEYS } from '../journeys';
-import { MIN_SETTLE_PX, SETTLE_MS, customTravel, layerTravel, sceneFor, sceneForJourney } from '../scene';
+import { MIN_SETTLE_PX, SETTLE_MS, customTravel, layerTravel, isPaper, sceneFor, sceneForJourney } from '../scene';
 import { sceneLevel } from '../sceneBudget';
 
 // 1.27.0: the journey finale's rules (src/journeys/finale.ts, docs/journeys.md "Finale").
@@ -81,7 +81,7 @@ describe('the glide: from FINALE_APPROACH_STEPS before the finish to the finish 
   });
 
   // Every theme, at 3, 5 and 30 books (custom lengths take customTravel), both directions.
-  for (const journey of JOURNEYS) {
+  for (const journey of JOURNEYS.filter((j) => !isPaper(j))) {
     for (const steps of [3, 5, 30]) {
       it(`${journey.id} at ${steps} books (${journey.direction}): every layer moves, near the most, within its travel, the right way`, () => {
         const config = sceneForJourney({ theme: journey.theme, steps, isCustom: steps !== journey.steps })!;
@@ -102,7 +102,7 @@ describe('the glide: from FINALE_APPROACH_STEPS before the finish to the finish 
   }
 
   it('a short glide at any length: about 60–100 px on the near layer', () => {
-    for (const journey of JOURNEYS) {
+    for (const journey of JOURNEYS.filter((j) => !isPaper(j))) {
       for (const steps of [3, 5, 12, 20, 30]) {
         const config = sceneForJourney({ theme: journey.theme, steps, isCustom: steps !== journey.steps })!;
         expect(Math.abs(finaleGlide(steps, journey.direction, config).near), `${journey.id} ${steps}`).toBeLessThanOrEqual(110);
@@ -110,8 +110,8 @@ describe('the glide: from FINALE_APPROACH_STEPS before the finish to the finish 
     }
   });
 
-  it('every built-in journey has a scene, so every finale can glide', () => {
-    for (const journey of JOURNEYS) expect(sceneFor(journey.theme), journey.id).not.toBeNull();
+  it('every built-in journey has a scene that can glide, or a paper one (paperScene.test.ts)', () => {
+    for (const journey of JOURNEYS) expect(isPaper(journey) || sceneFor(journey.theme) !== null, journey.id).toBe(true);
   });
 });
 

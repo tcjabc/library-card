@@ -1,5 +1,6 @@
 /*
- * The paper Redwood proof (#/dev/redwood; PaperRedwoodPage.tsx, docs/journeys.md, "Paper art"). Every
+ * The paper Redwood's pieces (PaperRedwood.tsx, docs/journeys.md, "Paper art") and #/dev/redwood's
+ * page; the journey screen's and the finale's own layout is in paperJourney.css. Every
  * picture is a CSS background at its own size, so a missing one leaves the plain track and the sky.
  * No CSS gradients either: with one behind the tree the Chrome 103 emulator's graphics driver crashed
  * (1.51.0), so the sky's is baked too.
@@ -174,14 +175,14 @@
 
 .paper-world--wide .paper-floor,
 .paper-world--wide .paper-plain-ground {
-  left: calc(50% - 50% / var(--paper-scale));
+  left: calc(var(--paper-centre, 50%) - 50% / var(--paper-scale));
   width: calc(100% / var(--paper-scale));
 }
 
 /* The plain track and ground, under the pictures: what's left if they're missing. */
 .paper-track {
   position: absolute;
-  left: calc(50% - 30px);
+  left: calc(var(--paper-centre, 50%) - 30px);
   width: 60px;
   background: var(--paper-redwood-track);
 }
@@ -203,11 +204,11 @@
 }
 
 .paper-branch--right {
-  left: calc(50% + 8px);
+  left: calc(var(--paper-centre, 50%) + 8px);
 }
 
 .paper-branch--left {
-  left: calc(50% - 304px);
+  left: calc(var(--paper-centre, 50%) - 304px);
 }
 
 /* The colour comes to the branch as the squirrel lands on it. */
@@ -233,7 +234,7 @@
 
 .paper-trunk {
   position: absolute;
-  left: calc(50% - 110px);
+  left: calc(var(--paper-centre, 50%) - 110px);
   width: 220px;
   background-size: 220px 208px;
   background-position: 0 100%;
@@ -242,7 +243,7 @@
 
 .paper-crown {
   position: absolute;
-  left: calc(50% - 230px);
+  left: calc(var(--paper-centre, 50%) - 230px);
   width: 460px;
   height: 380px;
 }
@@ -260,7 +261,7 @@
 
 .paper-roots {
   position: absolute;
-  left: calc(50% - 160px);
+  left: calc(var(--paper-centre, 50%) - 160px);
   width: 320px;
   height: 210px;
   margin-top: -90px;
@@ -268,7 +269,7 @@
 
 .paper-steps {
   position: absolute;
-  left: calc(50% - 34px);
+  left: calc(var(--paper-centre, 50%) - 34px);
   width: 68px;
   margin: 0;
   padding: 0;
@@ -318,7 +319,7 @@
 /* Its feet (0.93 of the way down the squirrel, inside the picture's margin) are at the box's top left. */
 .paper-squirrel {
   position: absolute;
-  left: 50%;
+  left: var(--paper-centre, 50%);
   width: 0;
   height: 0;
   will-change: transform;
@@ -401,15 +402,6 @@
   .paper-dim {
     display: block;
   }
-}
-
-/* Today's Redwood, in this page's box ---------------------------------------- */
-
-.paper-today {
-  position: relative;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: calc(var(--tap-target) + var(--space-7)) var(--space-4) var(--space-6);
 }
 
 /* The bar ------------------------------------------------------------------- */

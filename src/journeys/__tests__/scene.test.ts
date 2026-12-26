@@ -11,7 +11,7 @@ import {
   writeSeenStep,
   type JourneySeenStorage,
 } from '../journeySeen';
-import { MAX_FACTOR, MAX_TRAVEL, SCENES, SCENE_LAYERS, layerOffset, layerTransform, layerTravel, sceneFor, sceneMotion, MIN_SETTLE_PX, settleOffsets, SCROLL_BLEND, scrollShift, stepShift, customTravel, sceneForJourney } from '../scene';
+import { MAX_FACTOR, MAX_TRAVEL, SCENES, SCENE_LAYERS, layerOffset, layerTransform, layerTravel, sceneFor, sceneMotion, MIN_SETTLE_PX, settleOffsets, SCROLL_BLEND, scrollShift, stepShift, customTravel, sceneForJourney, isPaper } from '../scene';
 
 describe('scenes: which journeys have one', () => {
   it('all eight journeys have a scene (1.18.0: Hot-Air Balloon, Ocean Deep; 1.19.0: Redwood Tree, Ocean Cliff, Skyscraper; 1.20.0: Rapunzel’s Tower, Ladder to the Moon, Rocket Through Space)', () => {
@@ -21,16 +21,14 @@ describe('scenes: which journeys have one', () => {
       'ocean_cliff',
       'ocean_deep',
       'rapunzel_tower',
-      'redwood_tree',
       'rocket_through_space',
       'skyscraper',
     ]);
     for (const journey of JOURNEYS) expect(sceneFor(journey.id) !== null).toBe(journey.id in SCENES);
+    // Every journey has art: a drawn scene, or cut paper (1.54.0), never both.
+    for (const journey of JOURNEYS) expect(isPaper(journey)).toBe(!(journey.id in SCENES));
+    expect(isPaper({ theme: 'redwood_tree' })).toBe(true);
     expect(sceneFor('nope')).toBeNull();
-  });
-
-  it('every journey id has a scene (the emoji fallback stays in the code, unused)', () => {
-    for (const journey of JOURNEYS) expect(sceneFor(journey.id), journey.id).not.toBeNull();
   });
 
   it('each scene’s travel grows with its steps (about 30–40 px a step) and stays within MAX_TRAVEL (long journeys take the whole of it)', () => {

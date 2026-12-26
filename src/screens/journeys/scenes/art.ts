@@ -25,5 +25,5 @@ export interface SceneArtProps {
 }
 
 /** The finale flourishes' kinds (1.29.0): each has its one-shot animation in journeyFinale.css. */
-export const FLOURISH_KINDS = ['lift', 'unfurl', 'pop', 'open', 'glow', 'coin', 'fly', 'sweep', 'burst', 'raise', 'trail'] as const;
+export const FLOURISH_KINDS = ['lift', 'unfurl', 'pop', 'open', 'glow', 'coin', 'sweep', 'burst', 'raise', 'trail'] as const;
 export type FlourishKind = (typeof FLOURISH_KINDS)[number];

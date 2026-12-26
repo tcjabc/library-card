@@ -1,29 +1,28 @@
-import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import {
-  countFrame,
+  backdropAt,
   crownTop,
   FACTORS,
-  FOREST_REPEAT,
   groundY,
   hopPath,
+  move,
   passerPlace,
   passers,
   perchY,
-  repeatOffset,
   restingPlace,
   scrollForStep,
   sideOf,
-  STEP,
+  stepTop,
   worldHeight,
   zoomScale,
   type Tier,
 } from '../../../journeys/paperScene';
-import { FRAME_BREAK_MS } from '../../../journeys/sceneBudget';
-import { browserFrameHost, frameSampler } from '../sceneFrames';
 import type { PictureName, Pictures } from './pictures';
+import type { Scroller } from './usePaperFrames';
 
 /**
- * Redwood Tree in cut paper (a proof, #/dev/redwood; docs/journeys.md, "Paper art"). Back to front:
+ * The pieces of Redwood Tree in cut paper (docs/journeys.md, "Paper art"), put together by the
+ * journey screen (PaperJourney.tsx), the finale (PaperFinale.tsx) and #/dev/redwood. Back to front:
  * the sky and forest (fixed, moved slower than the page), the tree and its floor (in the page, so the
  * browser scrolls them), and what passes in front (fixed, moved faster). Only transforms and opacity
  * change; the pictures' blur and shadows are baked in.
@@ -33,11 +32,6 @@ import type { PictureName, Pictures } from './pictures';
 export const HOP_MS = 700;
 const ZOOM_MS = 800;
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
-/** How long frames are measured after a scroll event, and after the scene opens (ms). */
-const SCROLL_SAMPLE_MS = 250;
-const OPEN_SAMPLE_MS = 3000;
-/** Not counted: the pictures' first drawing, just after they arrive (ms). */
-const OPEN_SETTLE_MS = 600;
 
 export interface View {
   width: number;
@@ -53,36 +47,40 @@ interface SceneProps {
   bar: number;
   view: View;
   pictures: Pictures;
-  scroller: RefObject<HTMLDivElement | null>;
-  /** About a second of frames, averaged (ms). */
-  onFrames: (average: number, slow: boolean) => void;
+  scroller: RefObject<Scroller | null>;
 }
 
-const move = (x: number, y: number) => `translate3d(${Math.round(x * 10) / 10}px, ${Math.round(y * 10) / 10}px, 0)`;
-
-/** What's behind the tree. Fixed to the view. */
-export function PaperBackdrop({ steps, step, tier, zoomed, view, pictures, scroller }: Omit<SceneProps, 'bar' | 'onFrames'>) {
+/**
+ * What's behind the tree. Fixed to the view. Still, it shows the reader's step's place (or `restTop`),
+ * or stays exactly where it was if it had been following the page (a slow device: no jump).
+ */
+export function PaperBackdrop({ steps, step, tier, zoomed, view, pictures, scroller, restTop }: Omit<SceneProps, 'bar'> & { restTop?: number }) {
   const sky = useRef<HTMLDivElement>(null);
   const far = useRef<HTMLDivElement>(null);
   const near = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const still = tier === 'still';
-  /** Still: where the page rests at this step, whatever it's scrolled to; null when it follows the scroll. */
-  const fixedTop = still ? scrollForStep(step, steps, view.height) : null;
+  const followed = useRef(false);
+  const rest = restTop ?? scrollForStep(step, steps, view.height);
 
   useLayoutEffect(() => {
     const box = scroller.current;
     if (!box) return;
     const place = (scrollTop: number) => {
-      const climbed = Math.max(0, worldHeight(steps) - view.height - scrollTop);
-      if (sky.current) sky.current.style.transform = move(0, climbed * FACTORS.sky);
-      if (far.current) far.current.style.transform = move(0, repeatOffset(climbed, FACTORS.far));
-      if (near.current) near.current.style.transform = move(0, repeatOffset(climbed, FACTORS.near));
-      if (ground.current) ground.current.style.transform = move(0, Math.min(climbed * FACTORS.near, view.height + FOREST_REPEAT));
+      const at = backdropAt(scrollTop, steps, view.height);
+      if (sky.current) sky.current.style.transform = move(0, at.sky);
+      if (far.current) far.current.style.transform = move(0, at.far);
+      if (near.current) near.current.style.transform = move(0, at.near);
+      if (ground.current) ground.current.style.transform = move(0, at.ground);
     };
-    place(fixedTop ?? box.scrollTop);
-    return fixedTop === null ? onScroll(box, place) : undefined;
-  }, [scroller, steps, fixedTop, view.height]);
+    if (still) {
+      if (!followed.current) place(rest);
+      return;
+    }
+    followed.current = true;
+    place(box.scrollTop);
+    return onScroll(box, place);
+  }, [scroller, steps, still, rest, view.height]);
 
   return (
     <div className={`paper-back${zoomed ? ' paper-back--wide' : ''}`} aria-hidden="true">
@@ -105,7 +103,7 @@ export function PaperBackdrop({ steps, step, tier, zoomed, view, pictures, scrol
 }
 
 /** Calls `place` before the next frame after the box scrolls; the position is read in the event, written in the frame. */
-function onScroll(box: HTMLElement, place: (scrollTop: number) => void): () => void {
+function onScroll(box: Scroller, place: (scrollTop: number) => void): () => void {
   let frame = 0;
   let top = 0;
   const run = () => {
@@ -124,7 +122,7 @@ function onScroll(box: HTMLElement, place: (scrollTop: number) => void): () => v
 }
 
 /** The tree, its floor, the steps and the squirrel: in the page, inside the scrolling box. */
-export function PaperWorld({ steps, step, tier, zoomed, bar, view, pictures, scroller }: Omit<SceneProps, 'onFrames'>) {
+export function PaperWorld({ steps, step, tier, zoomed, bar, view, pictures, scroller }: SceneProps) {
   const world = useRef<HTMLDivElement>(null);
   const still = tier === 'still';
   const height = worldHeight(steps);
@@ -153,68 +151,94 @@ export function PaperWorld({ steps, step, tier, zoomed, bar, view, pictures, scr
 
   return (
     <div ref={world} className="paper-world" style={{ height, '--paper-scale': scale } as CSSProperties}>
-      <Tree steps={steps} step={step} pictures={pictures} />
+      <Tree steps={steps} step={step} pictures={pictures} arriving />
+      <Steps steps={steps} step={step} pictures={pictures} />
       <Squirrel steps={steps} step={step} tier={tier} picture={pictures.background('squirrel')} />
     </div>
   );
 }
 
-const Tree = memo(
-  function Tree({ steps, step, pictures }: { steps: number; step: number; pictures: Pictures }) {
+interface TreeProps {
+  steps: number;
+  step: number;
+  pictures: Pictures;
+  /** The step's branch takes its colour as the squirrel lands on it. */
+  arriving?: boolean;
+  /** Only the branches from this step up (the finale's view of the treetop). */
+  lowest?: number;
+}
+
+/** The trunk, branches, crown and floor. */
+export const Tree = memo(
+  function Tree({ steps, step, pictures, arriving = false, lowest = 1 }: TreeProps) {
     const { background } = pictures;
     const ground = groundY(steps);
-    const all = Array.from({ length: steps }, (_, i) => steps - i);
-    const branch = (i: number, read: boolean, arriving = false) => {
+    const all = Array.from({ length: steps - lowest + 1 }, (_, i) => steps - i);
+    const branch = (i: number, read: boolean, colouring = false) => {
       const side = sideOf(i) > 0 ? 'right' : 'left';
       const name: PictureName = `branch-${side}${read ? '' : '-pale'}`;
       return (
         <div
           key={`${i}${read ? 'read' : ''}`}
-          className={`paper-art paper-branch paper-branch--${side}${arriving ? ' paper-branch--arriving' : ''}`}
+          className={`paper-art paper-branch paper-branch--${side}${colouring ? ' paper-branch--arriving' : ''}`}
           style={{ top: perchY(i, steps), backgroundImage: background(name) }}
         />
       );
     };
     return (
-      <>
-        <div aria-hidden="true">
-          <div className="paper-track" style={{ top: perchY(steps, steps), height: ground - perchY(steps, steps) }} />
-          {!background('floor-front') && <div className="paper-plain-ground" style={{ top: ground }} />}
-          {all.map((i) => (i === step ? [branch(i, false), branch(i, true, true)] : branch(i, i < step)))}
-          <div className="paper-trunk" style={{ top: crownTop(steps) + 320, height: ground + 40 - crownTop(steps) - 320, backgroundImage: background('trunk') }} />
-          <div className="paper-art paper-crown" style={{ top: crownTop(steps), backgroundImage: background('crown') }} />
-          <div className="paper-floor" style={{ top: ground, backgroundImage: background('floor-back') }} />
-          <div className="paper-art paper-roots" style={{ top: ground, backgroundImage: background('roots') }} />
-          <div className="paper-floor" style={{ top: ground, backgroundImage: background('floor-front') }} />
-        </div>
-        <Steps steps={steps} step={step} top={perchY(steps, steps) + 4 - STEP / 2} read={background('step-read')} unread={background('step-unread')} />
-      </>
+      <div aria-hidden="true">
+        <div className="paper-track" style={{ top: perchY(steps, steps), height: ground - perchY(steps, steps) }} />
+        {!background('floor-front') && <div className="paper-plain-ground" style={{ top: ground }} />}
+        {all.map((i) => (i === step && arriving ? [branch(i, false), branch(i, true, true)] : branch(i, i <= step)))}
+        <div className="paper-trunk" style={{ top: crownTop(steps) + 320, height: ground + 40 - crownTop(steps) - 320, backgroundImage: background('trunk') }} />
+        <div className="paper-art paper-crown" style={{ top: crownTop(steps), backgroundImage: background('crown') }} />
+        <div className="paper-floor" style={{ top: ground, backgroundImage: background('floor-back') }} />
+        <div className="paper-art paper-roots" style={{ top: ground, backgroundImage: background('roots') }} />
+        <div className="paper-floor" style={{ top: ground, backgroundImage: background('floor-front') }} />
+      </div>
     );
   },
-  (a, b) => a.steps === b.steps && a.step === b.step && a.pictures.loaded.size === b.pictures.loaded.size,
+  (a, b) => a.steps === b.steps && a.step === b.step && a.arriving === b.arriving && a.lowest === b.lowest && a.pictures.loaded.size === b.pictures.loaded.size,
 );
 
-function Steps({ steps, step, top, read, unread }: { steps: number; step: number; top: number; read?: string; unread?: string }) {
+/** A step's numbered paper disc. */
+export function StepDisc({ step, read, pictures }: { step: number; read: boolean; pictures: Pictures }) {
+  const picture = pictures.background(read ? 'step-read' : 'step-unread');
   return (
-    <ol className="paper-steps" reversed style={{ top }}>
-      {Array.from({ length: steps }, (_, i) => steps - i).map((i) => {
-        const picture = i <= step ? read : unread;
-        return (
-          <li key={i} className={`paper-step${i <= step ? ' paper-step--read' : ''}`} aria-current={i === step ? 'step' : undefined}>
-            <span className={`paper-art paper-step__disc${picture ? '' : ' paper-step__disc--plain'}`} style={{ backgroundImage: picture }}>
-              {i}
-            </span>
-          </li>
-        );
-      })}
+    <span className={`paper-art paper-step__disc${picture ? '' : ' paper-step__disc--plain'}`} style={{ backgroundImage: picture }} aria-hidden="true">
+      {step}
+    </span>
+  );
+}
+
+/** The developer page's steps: numbers only. */
+function Steps({ steps, step, pictures }: { steps: number; step: number; pictures: Pictures }) {
+  return (
+    <ol className="paper-steps" reversed style={{ top: stepTop(steps, steps) }}>
+      {Array.from({ length: steps }, (_, i) => steps - i).map((i) => (
+        <li key={i} className={`paper-step${i <= step ? ' paper-step--read' : ''}`} aria-label={String(i)} aria-current={i === step ? 'step' : undefined}>
+          <StepDisc step={i} read={i <= step} pictures={pictures} />
+        </li>
+      ))}
     </ol>
   );
 }
 
+interface SquirrelProps {
+  steps: number;
+  step: number;
+  tier: Tier;
+  picture?: string;
+  /** The reader's avatar, worn as a badge. */
+  badge?: ReactNode;
+  hopMs?: number;
+}
+
 /** The traveller: at rest on its branch, hopping to the next when the step changes. */
-function Squirrel({ steps, step, tier, picture }: { steps: number; step: number; tier: Tier; picture?: string }) {
+export function Squirrel({ steps, step, tier, picture, badge, hopMs = HOP_MS }: SquirrelProps) {
   const body = useRef<HTMLDivElement>(null);
   const turn = useRef<HTMLDivElement>(null);
+  const face = useRef<HTMLSpanElement>(null);
   const last = useRef({ steps, step });
   const at = restingPlace(step, steps);
 
@@ -226,22 +250,16 @@ function Squirrel({ steps, step, tier, picture }: { steps: number; step: number;
     const to = restingPlace(step, steps);
     const hop = body.current.animate(
       { transform: hopPath(from, to).map((p) => move(p.x, p.y)) },
-      { duration: HOP_MS, easing: 'cubic-bezier(0.35, 0, 0.45, 1)' },
+      { duration: hopMs, easing: 'cubic-bezier(0.35, 0, 0.45, 1)' },
     );
     // It looks where it's going, and turns round once it's there.
-    const facing = turn.current.animate(
-      [
-        { transform: `scaleX(${from.side})` },
-        { transform: `scaleX(${from.side})`, offset: 0.85 },
-        { transform: `scaleX(${to.side})` },
-      ],
-      { duration: HOP_MS + 150 },
-    );
+    const turning = [{ transform: `scaleX(${from.side})` }, { transform: `scaleX(${from.side})`, offset: 0.85 }, { transform: `scaleX(${to.side})` }];
+    const facing = [turn.current, face.current].map((el) => el?.animate(turning, { duration: hopMs + 150 }));
     return () => {
       hop.cancel();
-      facing.cancel();
+      facing.forEach((animation) => animation?.cancel());
     };
-  }, [step, steps, tier]);
+  }, [step, steps, tier, hopMs]);
 
   const ambient = tier === 'full' || tier === 'no-close';
   return (
@@ -250,22 +268,36 @@ function Squirrel({ steps, step, tier, picture }: { steps: number; step: number;
         <div className={`paper-art paper-squirrel__body${ambient ? ' paper-squirrel__body--breathing' : ''}`} style={{ backgroundImage: picture }}>
           {!picture && '🐿️'}
         </div>
+        {badge && (
+          <div className="paper-badge">
+            {/* Turned with the squirrel, and back: the avatar itself never shows in a mirror. */}
+            <span ref={face} className="paper-badge__face" style={{ transform: `scaleX(${at.side})` }}>
+              {badge}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** What passes in front, moved faster than the page; and the frame count, taken while anything moves. */
-export function PaperFront({ steps, tier, zoomed, view, pictures, scroller, onFrames }: Omit<SceneProps, 'step' | 'bar'>) {
+/** Which passers a layer holds: the journey screen draws butterflies behind its numbers and covers, close leaves over them. */
+export type FrontKind = 'all' | 'butterflies' | 'close';
+
+const passing = (steps: number, tier: Tier, kind: FrontKind) =>
+  passers(steps).filter((p) => (p.factor === FACTORS.close ? tier === 'full' && kind !== 'butterflies' : kind !== 'close'));
+
+/** What passes in front of the tree, moved faster than the page. */
+export function PaperFront({ steps, tier, zoomed, view, pictures, scroller, kind = 'all' }: Omit<SceneProps, 'step' | 'bar'> & { kind?: FrontKind }) {
   const front = useRef<HTMLDivElement>(null);
-  const shown = zoomed || tier === 'still' ? [] : passers(steps).filter((p) => tier === 'full' || p.factor !== FACTORS.close);
+  const shown = zoomed || tier === 'still' ? [] : passing(steps, tier, kind);
   const flutter = tier === 'full' || tier === 'no-close';
 
   useLayoutEffect(() => {
     const box = scroller.current;
     const holder = front.current;
     if (!box || !holder || zoomed || tier === 'still') return;
-    const list = passers(steps).filter((p) => tier === 'full' || p.factor !== FACTORS.close);
+    const list = passing(steps, tier, kind);
     const place = (scrollTop: number) => {
       list.forEach((p, i) => {
         const el = holder.children[i] as HTMLElement | undefined;
@@ -277,35 +309,7 @@ export function PaperFront({ steps, tier, zoomed, view, pictures, scroller, onFr
     };
     place(box.scrollTop);
     return onScroll(box, place);
-  }, [scroller, steps, tier, zoomed, view]);
-
-  const heard = useRef(onFrames);
-  useEffect(() => {
-    heard.current = onFrames;
-  }, [onFrames]);
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box) return;
-    let count = { frames: 0, ms: 0 };
-    const sampler = frameSampler(browserFrameHost(), (dt) => {
-      if (dt > FRAME_BREAK_MS) return;
-      const next = countFrame(count, dt);
-      count = next.count;
-      if (next.average !== undefined) heard.current(next.average, next.slow === true);
-    });
-    const scrolled = () => sampler.keepAlive(SCROLL_SAMPLE_MS);
-    // Not while the pictures are still arriving: that's loading, not drawing.
-    if (!pictures.settled) return;
-    const begin = window.setTimeout(() => {
-      sampler.keepAlive(OPEN_SAMPLE_MS);
-      box.addEventListener('scroll', scrolled, { passive: true });
-    }, OPEN_SETTLE_MS);
-    return () => {
-      window.clearTimeout(begin);
-      box.removeEventListener('scroll', scrolled);
-      sampler.stop();
-    };
-  }, [scroller, tier, steps, pictures.settled]);
+  }, [scroller, steps, tier, zoomed, view, kind]);
 
   return (
     <div ref={front} className="paper-front" aria-hidden="true">

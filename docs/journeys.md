@@ -86,6 +86,7 @@ tap, confirming first only if another journey is going. Who needs what is `start
   (`--text-lg`, one line) and Change journey. The track fills the rest of the width and the whole height
   (the first step at y = 111, was 363). The page still scrolls as one, so the scene, its parallax, the
   one-time settle and centring the reader's step on arrival work as before.
+- **Redwood Tree** (1.54.0) has its own track, the paper tree: see "Paper art".
 
 ```
 (←)                         |      ⑫  Through the clouds
@@ -170,12 +171,11 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
 - **Flourishes (since 1.29.0)**: each theme's finish end does one thing while the scene glides in,
   drawn only for the finale (each scene's default export takes `finale`, `SceneArtProps` in
   `scenes/art.ts`; without it the art is the journey screen's, byte for byte, and a test pins its
-  1.28.0 markup). In the scene's own lazy chunk, 4–10 extra elements each (at most 15, tested):
+  1.28.0 markup). Redwood Tree's finale is its paper one ("Paper art"). In the scene's own lazy chunk, 4–10 extra elements each (at most 15, tested):
   | Journey | Flourish | Pieces (kinds) |
   |---|---|---|
   | Hot-Air Balloon | the finish balloon lifts 2 rem; a banner on two ropes unfurls beneath the basket | the balloon in a lifting box (`lift`), the banner (`unfurl`) |
   | Ocean Deep (down) | the chest's lid swings open on its left hinge; a gold glow; three coins rise out | the chest drawn as body and lid (`open`), glow (`glow`), coins (`coin`) |
-  | Redwood Tree | a robin flies in and lands on the canopy's right side; three sparkles | robin (`fly`), sparkles (`pop`). The tree has no branch at its very top (the canopy is the finish end), so the robin lands on the canopy |
   | Ocean Cliff | the lamp glows and its beam sweeps once across the sky, about the lamp | glow (`glow`), beam (`sweep`) |
   | Skyscraper | three fireworks burst above the rooftop and antenna | bursts (`burst`, `Burst` in `parts.tsx`) |
   | Rapunzel's Tower | a bigger flag rises up a taller pole on the roof; three sparkles by the braid window | pole, flag (`raise`; it takes the swaying flag's place), sparkles (`pop`) |
@@ -190,7 +190,7 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
     still (Sky decoration None, reduced motion: `.journey-finale--still`) they have `animation: none`
     and show finished; with reduced motion too. A flourish never loops; the scene's own loops (Full)
     stop at the party as before. Colours from `--journey-scene-*` tokens with light and dark values
-    (new: `balloon-banner`, `balloon-banner-shade`, `ocean-glow`, `redwood-sparkle`, `cliff-beam`,
+    (new: `balloon-banner`, `balloon-banner-shade`, `ocean-glow`, `cliff-beam`,
     `tower-firework-a`–`c`, `rapunzel-sparkle`, `ladder-halo`, `rocket-trail`); distances from
     `--space-*`.
   - **Timing**: the flourish starts at `--finale-flourish-start` (0.9 s, `FINALE_FLOURISH_START_MS`:
@@ -216,9 +216,10 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
 
 ## Scenes (since 1.18.0)
 
-Journeys with a scene show flat art behind the track instead of the plain tinted track. Since 1.20.0 all eight
-have one (a unit test checks every journey id). The plain track with the journey's emoji and colour is still in the
-code (`JourneyScreen.tsx`, for a journey without a scene config) but is now unused; it is kept for the next journey.
+Seven journeys show flat art behind the track (`SCENES`); Redwood Tree is drawn in cut paper instead since 1.54.0
+(`PAPER_THEMES`, "Paper art" below; its flat scene, 1.19.0, is gone). A unit test checks that every journey has one or
+the other. The plain track with the journey's emoji and colour is what Redwood Tree falls back to when its art can't be
+had, and what a new journey starts with.
 The gallery, the hub tile and the celebration are unchanged.
 
 **Oldest browsers:** Chrome / Edge 103 and Safari 15.4 (CLAUDE.md, "Build"). Safari 15.0–15.3 can't run
@@ -227,7 +228,6 @@ the app at all: the celebration, like every sheet, is a `<dialog>` opened with `
 | Journey | Since | Steps | Travel (px) | Factors far / mid / near | Loops | Far | Mid | Near |
 |---|---|---|---|---|---|---|---|---|
 | Ocean Deep (down) | 1.18.0 | 5 | 200 | 0.2 / 0.5 / 1 | 13 | water bands, wave line, rays, faint fish | bubbles, two fish, a jellyfish | sea floor, seaweed, treasure chest, a big fish passing |
-| Redwood Tree | 1.19.0 | 8 | 300 | 0.2 / 0.6 / 1 | 8 | forest-morning sky, misty hills, tiny birds | the trunk with bark and branches, a bird, falling leaves, the canopy at the top | needle clusters at both edges, ferns, the forest floor |
 | Ocean Cliff | 1.19.0 | 10 | 360 | 0.2 / 0.6 / 1 | 9 | warm sky, faint clouds, the sea and a sailboat | the rock face with ledges and grass, two gulls, the lighthouse at the top (its lamp glimmers) | waves and foam, a rock outcrop, rising spray, a cloud passing |
 | Skyscraper | 1.19.0 | 12 | 420 | 0.2 / 0.6 / 1 | 7 | city dawn, a distant skyline, a plane trail | the glass tower with windows (some lit, three twinkling), the antenna's blinking light at the top, a helicopter | neighbouring buildings, a crane arm, the street and a tiny car, a cloud passing |
 | Rapunzel's Tower | 1.20.0 | 15 | 480 | 0.2 / 0.6 / 1 | 10 | storybook dawn (peach, lilac, light blue), rolling hills, a distant castle, tiny birds | the stone tower with brick courses and ivy, two arched windows glimmering, the slate roof with a swaying flag and the braid window at the top, a bird | leafy branches from both edges (sway), falling petals, a cloud passing, the meadow with flowers |
@@ -335,28 +335,51 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
 5. Check it on a phone and a tablet, portrait and landscape, light and dark, at the start, middle and finish, with
    Sky decoration Full / Reduced / None and with reduced motion.
 
-## Paper art (a proof, `#/dev/redwood`)
+## Paper art (since 1.54.0: Redwood Tree)
 
-Redwood Tree in cut paper, behind the developer tools (1.51.0): pretend books only, nothing saved, and the real
-journey screens don't use it. `src/screens/journeys/paper` is the page; `src/journeys/paperScene.ts` its arithmetic.
+Redwood Tree in cut paper: the journey screen, the finale and the celebration behind the card, at every length from 3
+to 30 (the built-in, the standard ones, the household's own), looked up by `theme`, never by id (`PAPER_THEMES`,
+`isPaper` in `src/journeys/scene.ts`). The other seven journeys keep their drawn scenes. It was proved on
+`#/dev/redwood` first (1.51.0).
 
+- **Where**: `src/journeys/paperScene.ts` (the arithmetic, pure, unit-tested), and in `src/screens/journeys/paper`:
+  `PaperRedwood.tsx` (the pieces: backdrop, tree, squirrel, what passes in front), `PaperJourney.tsx` (the journey
+  screen), `PaperFinale.tsx`, `PaperRedwoodPage.tsx` (`#/dev/redwood`), `pictures.ts` (loading and keeping),
+  `usePaperFrames.ts`. The screen and the finale are lazy chunks of their own.
+- **The tree is the track**: one segment per book (`STEP`, 104 px), branches on alternating sides. The page scrolls it.
+  Each step is a row of one labelled list, with the plain track's own labels (`row` in `JourneyScreen.tsx`): the number
+  on the trunk, the cover opposite the branch, the stage under it. A tree shorter than the screen stands on its bottom
+  edge. In the landscape band the title block keeps its side column and the tree is in the middle of the rest.
+- **The squirrel** wears the reader's avatar on a badge. It hops to a new step once per step change since the reader
+  last saw the screen (the settle's rule, `journeySeen.ts`), when the pictures are up; while the screen is open, a read
+  arriving hops too.
+- **Back to front**: sky and forest (fixed; the forest slides one repeat and starts again), the tree, butterflies, the
+  track, blurred close leaves, dark mode's one see-through sheet (`--paper-dim`: the art has one version), the title
+  block. Butterflies pass behind the numbers and covers. What passes in front is hidden while off screen.
+- **Finale**: the finished treetop; the squirrel hops the last 3 steps to the top (landed by 2.1 s) while the view climbs
+  with it. The phases, skip and the 800 ms art limit are the other finales' ("Finale"). It loads only what its view
+  shows (about 320 KB at 2x for a tall tree). Later than 800 ms, or no trunk and crown: the plain celebration.
+- **Zooming out** to the whole tree is only on `#/dev/redwood` for now. It returns to the journey with the new finish
+  flow.
+- **Motion levels**: Full, No close passes, No ambient motion (parallax and hops only), Still. The Sky decoration
+  setting is the ceiling: Full; Reduced = No ambient motion; None = Still. A second of slow frames lowers it one level
+  for that visit only, never back up. Reduced motion is always Still.
+- **The slow limit is the paper scenes' own**: `PAPER_SLOW_FRAME_MS`, 30 ms average. At 30 books the G Pad averaged
+  25.1 ms at Full and looked smooth, 17.0 ms Still (2026-12-26). The pile, the shelf and the drawn scenes keep
+  `SLOW_FRAME_MS`, 22. "Pretend slow frames on journey screens" and "Last journey screen" (Developer tools) work here.
 - **The pictures** are drawn as SVG by `scripts/bake-journeys` (`paper.mjs` the paper, `shapes.mjs` the shapes,
   `redwood.mjs` the pictures) and baked to WebP by **`npm run bake-journeys`** (`-- crown` bakes only that one,
   `-- --svg` also writes the SVGs to `dev-dist/paper`). Run it after changing the art and commit
-  `src/screens/journeys/paper/redwood`, with its `pictures.json`: the normal build never bakes. Two scales, 1.5 and 2
-  pixels per CSS px (`pictureScale`); what's behind the tree is baked at 1, close leaves at 0.5 and already blurred.
+  `src/screens/journeys/paper/redwood`, with its `pictures.json`: the normal build never bakes. Two scales: 2 pixels per
+  CSS px on screens over 1.6 (iPhone, iPad and the G Pad, which reported 560 KB, 21.5 MB decoded), else 1.5
+  (`pictureScale`). What's behind the tree is baked at 1, close leaves at 0.5 and already blurred.
 - **Repeating pictures** (`tile`) are drawn past their edges with their shapes coming round again, then their grain is
   blended into what the neighbour starts with, so they join without a seam. Wide sheets take no slanted gradient.
-- **The tree** is one segment per book (`STEP`, 104 px), branches on alternating sides, inside the scrolling box, so the
-  browser moves it. Behind it the forest slides one repeat and starts again (its layer is never more than one repeat
-  taller than the view); in front, butterflies and blurred close leaves move faster and are hidden while off screen.
-- **Motion levels**: Full, No close passes, No ambient motion, Still; Auto goes down one on a second of slow frames
-  (the pile's rule, `drawBudget.ts`) and never back up. Reduced motion is always Still.
-- **Missing pictures** are CSS backgrounds that don't show: the sky colour, a plain track, plain steps and a squirrel
-  emoji are left. The pictures load with the page, aren't in the service worker's precache, and the zoomed-out forest
-  loads the first time it's wanted. Options shows the sizes loaded.
-- **Dark mode** is one see-through sheet (`--paper-dim`): the art has one version.
-
-**Before paper Redwood replaces the real one (not built yet):** each journey's art must be fetched only when it's needed
-(that journey's screen or finale opens, never with the app or for the other journeys), and then kept for offline use.
-Today the paper pictures aren't kept: they're outside the precache, and no runtime cache holds them.
+- **No CSS gradients** behind moving layers (they crashed the Chrome 103 emulator): the sky is a baked picture.
+- **Loading and offline**: the pictures are fetched only when Redwood's screen or finale opens, never with the app, the
+  gallery, the hub or another journey, and they aren't precached. After that they're kept in the `journey-pictures`
+  cache (cache-first, at most 60, `vite.config.ts`). On a device's first visit they can load before the service worker is
+  in charge, so `pictures.ts` puts them in the same cache itself. Their file names hold a hash of the picture, so a
+  changed one is fetched again after an update.
+- **Failures**: a picture that can't load is a CSS background that doesn't show. Without the trunk or the crown, or
+  without the chunk, the screen is the plain track (`onFail`, `ArtFailed.tsx`), tried again when it next opens.

@@ -73,6 +73,21 @@ export default defineConfig(({ mode }) => {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
+            // The journeys' paper pictures (src/screens/journeys/paper): fetched only when their
+            // journey's screen or finale opens, never precached, then kept, so the journey works
+            // offline. The names hold a hash of the picture, so a changed one has a new address and
+            // is fetched again. One journey is about 21 pictures at a device's scale: 60 holds one
+            // through two redraws, the longest unused going first. pictures.ts puts what loads
+            // before this worker is in charge (a device's first visit) in the same cache.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[\w-]+@[\d.]+x-[\w-]+\.webp$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'journey-pictures',
+              expiration: { maxEntries: 60, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Catalogue cover images (Open Library, which redirects to
             // archive.org, and Google Books): cache-first, so a cover seen once
             // still shows offline. Capped at 1,200 covers (1.40.0, was 300: the

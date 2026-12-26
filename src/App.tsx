@@ -139,7 +139,7 @@ function Routes() {
         </GrownUpGate>
       );
     case '/dev/redwood':
-      // Redwood Tree in cut paper: a proof with pretend books (developer tools link here).
+      // Redwood Tree in cut paper, with pretend books, at any motion level (developer tools link here).
       return (
         <GrownUpGate>
           <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>

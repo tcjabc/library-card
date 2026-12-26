@@ -13,7 +13,7 @@ import sharp from 'sharp';
 import { newPicture, svgDocument } from './paper.mjs';
 import { PICTURES } from './redwood.mjs';
 
-/** The two sizes shipped: 1.5 pixels per CSS px (the G Pad) and 2 (iPhone and iPad). */
+/** The two sizes shipped: 1.5 pixels per CSS px, and 2 (screens over 1.6: iPhone, iPad, and the G Pad, which reported 2x). */
 const SCALES = [1.5, 2];
 const OUT = new URL('../../src/screens/journeys/paper/redwood/', import.meta.url);
 const SVG_OUT = new URL('../../dev-dist/paper/', import.meta.url);
