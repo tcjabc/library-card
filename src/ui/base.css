@@ -2032,49 +2032,124 @@ img {
 
 /* Toast ------------------------------------------------------------------- */
 
+/* The part of the screen a toast may use, inside the safe areas; the toast sits at its bottom.
+   --toast-lift (Toast.tsx) starts it above a sheet's footer, the grown-ups' tabs or a keyboard.
+   Only the toast itself takes taps. */
 .toast-region {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  top: max(var(--space-4), env(safe-area-inset-top));
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom), calc(var(--toast-lift, 0px) + var(--space-2)));
+  left: max(var(--space-4), env(safe-area-inset-left));
   display: flex;
-  justify-content: center;
-  padding: 0 var(--space-4);
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
   pointer-events: none;
   z-index: var(--z-toast);
 }
 
 .toast {
+  --tap-target: var(--toast-tap-target);
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  max-width: var(--content-max);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
-  border-radius: var(--radius-full);
+  align-items: flex-start;
+  max-width: min(100%, var(--toast-width));
+  max-height: 100%;
+  border-radius: var(--radius-xl);
   background: var(--color-toast);
   color: var(--color-on-toast);
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
+  text-align: start;
   box-shadow: var(--shadow-raised);
   pointer-events: auto;
+  /* A swipe moves it (Toast.tsx), and mustn't select its text. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
   animation: toast-in var(--duration-fast) ease-out;
 }
 
-.toast__action {
-  flex-shrink: 0;
+/* With buttons: the full width, so whether they fit beside the message doesn't depend on its length. */
+.toast--actions {
+  width: 100%;
 }
 
-/* Two buttons don't fit beside the message on a phone: they go underneath. */
-.toast--two-actions {
+/* Back into place after a swipe that didn't close it. */
+.toast--settling {
+  transition: transform var(--duration-sheet) ease-out;
+}
+
+/* The message, and the buttons beside it, or under it where there isn't room. */
+.toast__body {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0 var(--space-2) var(--space-5);
 }
 
-.toast--two-actions .toast__message {
-  flex-basis: 100%;
-  text-align: center;
+/* The whole message, however long its words (a Chinese title wraps anywhere already). */
+.toast__message {
+  flex: 1 1 var(--toast-text-min);
+  min-width: 0;
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.toast__actions {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  max-width: 100%;
+}
+
+.toast__action {
+  flex: none;
+  max-width: 100%;
+}
+
+.toast__close {
+  appearance: none;
+  flex: none;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+/* Too tall for the screen even so (a phone on its side, very large text): the message scrolls over
+   its buttons, which stay, as ✕ does. It can still be swiped away sideways. */
+.toast--scrolls .toast__body {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.toast--scrolls .toast__message {
+  flex: 0 1 auto;
+  min-height: var(--toast-text-min-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.toast--scrolls .toast__actions {
+  flex: none;
 }
 
 @keyframes toast-in {

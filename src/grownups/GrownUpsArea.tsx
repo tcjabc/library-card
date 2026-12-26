@@ -61,7 +61,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
         </button>
       </header>
 
-      <nav className="grownups__tabs" aria-label={t.navLabel}>
+      <nav className="grownups__tabs" data-toast-clear aria-label={t.navLabel}>
         {GROWN_UP_TABS.map((id) => (
           <a key={id} className="grownups__tab" href={href(tabPath(id))} aria-current={id === tab ? 'page' : undefined}>
             <span className="grownups__tab-icon" aria-hidden="true">

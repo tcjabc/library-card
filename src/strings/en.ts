@@ -18,6 +18,7 @@ export const en = {
     retry: 'Try again',
     cancel: 'Cancel',
     close: 'Close',
+    closeMessage: 'Close this message',
     saving: 'Saving…',
     unknownAuthor: 'Unknown author',
     byAuthors: 'by {authors}',

@@ -19,6 +19,7 @@ import {
   type View,
 } from './cropMath';
 import { quietDialogStart } from '../../ui/quietFocus';
+import { openModal } from '../../ui/topLayer';
 import { suggestCrop } from './suggestCrop';
 import './crop.css';
 
@@ -89,7 +90,7 @@ export default function CropScreen({ source, initial, onDone, onCancel }: CropSc
     const el = dialog.current;
     if (!el) return;
     if (!el.open) {
-      el.showModal();
+      openModal(el);
       quietDialogStart(el);
     }
     const cancel = (event: Event) => {

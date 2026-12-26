@@ -14,6 +14,7 @@ import { fmt, strings } from '../../strings';
 import { readStackDecor } from '../../staircase/decorSetting';
 import { confettiBurst, prefersReducedMotion } from '../../ui/confetti';
 import { focusQuietly, quietDialogStart } from '../../ui/quietFocus';
+import { openModal } from '../../ui/topLayer';
 import { documentVisible, useDocumentVisible } from '../../ui/useDocumentVisible';
 import { endFinalePreview, useFinalePreview } from './finalePreview';
 import { journeyStyle } from './journeyStyle';
@@ -213,7 +214,7 @@ function TrophyCelebration({ trophyKey, title }: { trophyKey: string; title: str
           {t.trophy}
         </h2>
         <p className="kid-lead">{fmt(t.trophyBody, { title })}</p>
-        <button ref={button} type="button" className="btn btn--big btn--accent" onClick={done}>
+        <button ref={button} type="button" className="btn btn--big btn--accent" data-toast-clear="if-room" onClick={done}>
           {t.trophyNext}
         </button>
       </div>
@@ -389,7 +390,7 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
             {title}
           </h2>
           {journey && <p className="kid-lead">{fmt(t.celebrateBody, { journey: journey.title, steps: journey.steps })}</p>}
-          <button ref={button} type="button" className="btn btn--big btn--accent" onClick={finish}>
+          <button ref={button} type="button" className="btn btn--big btn--accent" data-toast-clear="if-room" onClick={finish}>
             {t.celebrateNext}
           </button>
         </div>
@@ -427,7 +428,7 @@ function CelebrationDialog({ labelledBy, style, onCancel, onClick, onKeyDown, cl
     const dialog = own.current;
     if (!dialog) return;
     if (!dialog.open) {
-      dialog.showModal();
+      openModal(dialog);
       quietDialogStart(dialog);
     }
     const cancel = (event: Event) => {
@@ -437,7 +438,7 @@ function CelebrationDialog({ labelledBy, style, onCancel, onClick, onKeyDown, cl
     const closed = () => {
       // A close left over from before (React's development double run opens it again): nothing to do.
       if (dialog.open || !dialog.isConnected) return;
-      dialog.showModal();
+      openModal(dialog);
       onCancelRef.current();
     };
     dialog.addEventListener('cancel', cancel);

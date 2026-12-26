@@ -1,7 +1,7 @@
 /**
- * The top layer: every sheet and celebration opens with showModal(), which puts the dialog above
- * the page, out of reach of any z-index. Something that must show above an open dialog (confetti,
- * a toast with Undo) goes inside the topmost one.
+ * The top layer: every sheet and celebration opens with showModal() (openModal below), which puts
+ * the dialog above the page, out of reach of any z-index. Something that must show above an open
+ * dialog (confetti, a toast with Undo) goes inside the topmost one.
  */
 
 /**
@@ -18,13 +18,28 @@ export function isModal(dialog: Element): boolean {
   }
 }
 
+/** When each dialog was opened (counting up). */
+const openedNth = new WeakMap<Element, number>();
+let opened = 0;
+
+/** Opens a dialog as a modal. Every dialog here opens with this, so topModal knows which one is on top. */
+export function openModal(dialog: HTMLDialogElement): void {
+  dialog.showModal();
+  opened += 1;
+  openedNth.set(dialog, opened);
+}
+
 /**
- * The topmost open modal dialog, or null when none is open (the page is on top). Dialogs opened
- * one over another are later in the page (a sheet that opens another renders it inside, or after,
- * itself), so the last open one is on top.
- * (Plain indexing, not Array.prototype.at: one fewer API that needs Safari 15.4.)
+ * The topmost open modal dialog, or null when none is open (the page is on top): the one opened
+ * last, whatever its place in the page. A book's focus view opened again under a celebration is
+ * earlier in the page but covers it, and a toast in the celebration couldn't be seen or tapped
+ * (1.50.2). Dialogs not opened with openModal count as opened first, the last in the page on top.
  */
 export function topModal(root: Pick<ParentNode, 'querySelectorAll'> = document): Element | null {
   const modals = [...root.querySelectorAll('dialog[open]')].filter(isModal);
-  return modals[modals.length - 1] ?? null;
+  let top: Element | null = null;
+  for (const modal of modals) {
+    if (!top || (openedNth.get(modal) ?? 0) >= (openedNth.get(top) ?? 0)) top = modal;
+  }
+  return top;
 }

@@ -171,10 +171,22 @@ keep the 40rem column.
 Every sheet and celebration opens with `showModal()`: the dialog goes in the top layer, above anything on
 the page whatever its z-index, and everything outside it is inert.
 
+- **`openModal(dialog)`** (`src/ui/topLayer.ts`, 1.50.2) is how every dialog opens. It remembers the order, so
+  `topModal()` is the one opened last, not the last in the page: a book's focus view opened again under a
+  celebration covers it, and a toast put in the celebration couldn't be seen or tapped.
 - **Toasts** show inside the topmost open modal dialog (`topModal`, `src/ui/topLayer.ts`), as confetti does,
   so Undo can be tapped after a read made in a sheet (a collection's set sheet). With no dialog open they show on
   the page as before. While a toast shows it follows the dialogs: when its sheet closes it moves back to the
   page. A new region is empty for one frame so screen readers hear the toast.
+- **How long a toast stays** (1.50.2) is one rule in `src/ui/toastTimer.ts`, apart from React, so moving between the
+  page and a dialog can't restart it: 4 s, or 8 s with a button (`--duration-toast`, `--duration-toast-action`;
+  `TOAST_TIMING` is the same). It waits while the toast is pressed, has keyboard focus or the page is hidden. ✕
+  or a swipe sideways or down closes it; neither runs an action. A new toast replaces the one showing.
+- **Where a toast sits**: in `.toast-region`, the screen inside its safe areas. Anything pinned at the bottom that
+  a toast mustn't cover is marked `data-toast-clear` (a sheet's footer, the grown-ups' bottom tabs, a
+  celebration's Next, `"if-room"`: only where the toast fits above it): the toast starts above it, and above a soft keyboard (`toastLift`, `src/ui/toastPlace.ts`).
+  The message wraps, with its buttons beside it or, without `--toast-text-min` left for it, under it. Only when it
+  is taller than the screen does the message scroll.
 - **The dim backdrop** is `--color-backdrop`, declared on `::backdrop` itself in both themes (`theme.css`):
   `::backdrop` inherits nothing from `:root` on Chrome 103 and Safari 15.4 (Chrome inherits from 122), so
   a token on `:root` left every sheet with no dim there. A backdrop token goes on `::backdrop`, never `:root`.

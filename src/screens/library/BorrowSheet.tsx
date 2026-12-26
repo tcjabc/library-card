@@ -90,7 +90,7 @@ export function BorrowSheet({ store, reader, today, onClose }: BorrowSheetProps)
       if (library) setLastLibraryId(library.id);
       confettiBurst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
       onClose();
-      toast({ message: fmt(t.dueBack, { date: formatCalendarDate(dueDate) }), durationMs: 5000 });
+      toast({ message: fmt(t.dueBack, { date: formatCalendarDate(dueDate) }) });
     } catch (error) {
       console.error('[borrow] failed', error);
       toast({ message: strings.shelf.saveError });

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { strings } from '../strings';
 import { quietDialogStart } from './quietFocus';
+import { openModal } from './topLayer';
 
 interface SheetProps {
   title: string;
@@ -36,7 +37,7 @@ export function Sheet({ title, onClose, children, footer, columns }: SheetProps)
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.open) {
-      dialog.showModal();
+      openModal(dialog);
       quietDialogStart(dialog);
     }
     const onCancel = (event: Event) => {
@@ -67,7 +68,7 @@ export function Sheet({ title, onClose, children, footer, columns }: SheetProps)
         </button>
       </header>
       <div className="sheet__body">{children}</div>
-      {footer && <div className="sheet__footer">{footer}</div>}
+      {footer && <div className="sheet__footer" data-toast-clear>{footer}</div>}
     </dialog>
   );
 }

@@ -5,7 +5,7 @@ import { strings } from '../strings';
 import { BookCover } from './BookCover';
 import { padClock, padReady } from './pressGuard';
 import { focusQuietly, quietDialogStart } from './quietFocus';
-import { topModal } from './topLayer';
+import { openModal, topModal } from './topLayer';
 
 interface BookFocusProps {
   title: string;
@@ -73,7 +73,7 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
     const el = dialog.current;
     if (!el) return;
     if (!el.open) {
-      el.showModal();
+      openModal(el);
       quietDialogStart(el);
     }
     const back = returnTo.current;

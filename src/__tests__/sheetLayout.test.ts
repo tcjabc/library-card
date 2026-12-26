@@ -33,7 +33,7 @@ describe('sheets', () => {
     const html = renderToStaticMarkup(
       createElement(Sheet, { title: 'Edit loan', onClose: () => {}, footer: createElement('button', null, 'Save'), children: createElement('p', null, 'Fields') }),
     );
-    expect(html).toMatch(/<dialog class="sheet"[^>]*><header class="sheet__header"><h2[^>]*>Edit loan<\/h2><button[^>]*aria-label="Close"[^>]*>✕<\/button><\/header><div class="sheet__body"><p>Fields<\/p><\/div><div class="sheet__footer"><button>Save<\/button><\/div><\/dialog>/);
+    expect(html).toMatch(/<dialog class="sheet"[^>]*><header class="sheet__header"><h2[^>]*>Edit loan<\/h2><button[^>]*aria-label="Close"[^>]*>✕<\/button><\/header><div class="sheet__body"><p>Fields<\/p><\/div><div class="sheet__footer" data-toast-clear="true"><button>Save<\/button><\/div><\/dialog>/);
     const plain = renderToStaticMarkup(createElement(Sheet, { title: 'Reads', onClose: () => {}, children: 'x' }));
     expect(plain).not.toContain('sheet__footer');
     const wide = renderToStaticMarkup(createElement(Sheet, { title: 'Add a book', onClose: () => {}, columns: true, children: 'x' }));
@@ -95,5 +95,24 @@ describe('sheets', () => {
       expect(text, file).toContain('footer={');
       if (text.includes('<form ')) expect(text, file).toMatch(/<form id=\{formId\}/);
     }
+  });
+});
+
+describe('toasts (1.50.2)', () => {
+  it('stay inside the safe areas, above what --toast-lift clears, and take taps only on themselves', () => {
+    const region = rule(base, '.toast-region');
+    for (const side of ['top', 'right', 'bottom', 'left']) expect(region).toMatch(new RegExp(`${side}:\\s*max\\(var\\(--space-4\\), env\\(safe-area-inset-${side}\\)`));
+    expect(region).toContain('var(--toast-lift, 0px)');
+    expect(region).toMatch(/pointer-events:\s*none/);
+    expect(rule(base, '.toast')).toMatch(/pointer-events:\s*auto/);
+  });
+
+  it('wrap the whole message and never cut it; the buttons go under it', () => {
+    const toastCss = base.slice(base.indexOf('.toast-region {'), base.indexOf('.confetti {'));
+    expect(toastCss).toContain('.toast__message {');
+    expect(toastCss).not.toMatch(/ellipsis|white-space|line-clamp|overflow:\s*hidden/);
+    expect(rule(base, '.toast__message')).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(rule(base, '.toast__body')).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule(base, '.toast__close')).toMatch(/width:\s*var\(--tap-target\);\s*height:\s*var\(--tap-target\)/);
   });
 });
