@@ -5,8 +5,8 @@ seven journeys that still have their old art, a new finish flow, and a shortest 
 Redwood Tree is already in paper (1.54.0; `docs/journeys.md`, "Paper art").
 
 Stills come first, one or two journeys at a time (start, middle and finish at 390x844), and each
-journey waits for the user's notes before it is built. Approved so far: Hot-Air Balloon and Ocean Deep
-(2026-12-26).
+journey waits for the user's notes before it is built. Approved so far (2026-12-26): Hot-Air Balloon,
+Ocean Deep, Rocket, Ladder to the Moon, Ocean Cliff and Rapunzel's Tower.
 
 ## Shared by all seven
 
@@ -68,13 +68,14 @@ journey waits for the user's notes before it is built. Approved so far: Hot-Air 
 - **Layers:** stars, distant planets partly off screen, asteroids.
 - **Passers-by:** a UFO, meteors and a satellite. Close: a large blurred asteroid.
 - **Start:** a launchpad with a gantry.
-- **Finish:** it passes in front of the new planet and lands upright on its top edge.
+- **Finish:** it passes in front of the new planet and lands upright on its top edge, where two small
+  aliens greet it.
 - **Zoom-out:** Earth's curve below, planets and belt across, the new planet on top.
 - **Risks:** at 5 books the atmosphere is about half a step.
 
 ### Ladder to the Moon (about 500 KB)
 
-- **Traveller:** an astronaut with two climbing poses.
+- **Traveller:** an astronaut with two climbing poses, the reader's avatar looking out of the helmet.
 - **Steps:** a thicker, coloured rung per book, with plain rungs between.
 - **Zones:** rooftops, birds and clouds, leaving the atmosphere, satellites and a space station, the
   moon.
@@ -82,13 +83,15 @@ journey waits for the user's notes before it is built. Approved so far: Hot-Air 
 - **Passers-by:** birds, a satellite and shooting stars with trails. Close: a blurred cloud, low down
   only.
 - **Start:** at the house's front door.
-- **Finish:** the ladder hooks over the moon's top edge; the astronaut stands on top and plants a flag.
+- **Finish:** the ladder hooks over the moon's top edge; the astronaut stands on top and plants a
+  flag with an open book on it.
 - **Zoom-out:** a sleeping town below, the ladder rising to a big moon.
 - **Risks:** thin rungs may shimmer zoomed out, so that view needs a simpler ladder.
 
 ### Ocean Cliff (about 650 KB)
 
-- **Traveller:** a puffin that hops.
+- **Traveller:** a puffin that hops, with the cream cut edge Redwood's squirrel has and the reader's
+  avatar on a badge on its tummy.
 - **Steps:** alternating ledges in the rock.
 - **Zones:** waves and spray, then loose bands of boobies, gannets and gulls. (Goats are kept for a
   future mountain journey.)
@@ -96,18 +99,22 @@ journey waits for the user's notes before it is built. Approved so far: Hot-Air 
 - **Passers-by:** those birds, with a gannet diving now and then. Close: blurred spray low down,
   grass near the top.
 - **Start:** a wave-washed rock beside an arch. No beach.
-- **Finish:** the nest just below the clifftop, where a mate and chick pop up.
+- **Finish:** the nest just below the clifftop, where a mate and chick pop up. A lighthouse
+  stands on the clifftop above.
 - **Zoom-out:** a long headland with arch, stacks and a clifftop lighthouse.
 - **Risks:** probably the heaviest: the rock face is large and mustn't look repeated.
 
 ### Rapunzel's Tower (about 550 KB)
 
-- **Traveller:** a frog that hops.
-- **Steps:** loose stones within the tower's sides, moss on top and a small shadow beneath.
+- **Traveller:** a frog that hops, with the same cream cut edge and tummy badge as the puffin.
+- **Steps:** loose stones within the tower's sides. They are rectangles in the wall stones' shape,
+  proportions and colours, a bit larger to hold the number. Only two things set them apart: moss on
+  top, and a small drop shadow that follows the stone's bottom edge and touches it. No wall stone
+  shows right behind one. The frog's starting stone is the same.
 - **Zones:** meadow, treetops, ivy, open sky, the window.
 - **Layers:** hills with a distant castle, treetops, the tower.
 - **Passers-by:** bluebirds and petals. Close: a blurred leafy branch.
-- **Start:** beside a door that is chained shut and overgrown.
+- **Start:** beside a door that is chained shut and overgrown, with the "Tower door" label next to it.
 - **Finish:** the frog lands on the sill and Rapunzel gives it a tiny crown.
 - **Zoom-out:** forest and hills round the tower.
 - **Risks:** hair down the whole tower would be too large to sway smoothly. It hangs from the window
@@ -178,6 +185,8 @@ journey; only the places where a length is chosen change.
 
 Ocean Deep's first label also moves: "Open water" goes a quarter of the way down, where the open water
 ends (book 4 of 15, now book 6). Only where the label sits changes, not the journey's length.
+
+Rapunzel's "Tower door" label sits beside the door at the bottom, not at its book (book 3 of 15).
 
 ## Release order
 
