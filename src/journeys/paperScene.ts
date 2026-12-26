@@ -30,6 +30,8 @@ export interface Piece {
   pic: string;
   /** Its middle, right of the track's middle (of the view's, for a layer's). */
   x?: number;
+  /** Against the view's left (-1) or right edge instead, `x` px in from it. */
+  edge?: 1 | -1;
   /** Its top. */
   y: number;
   w?: number;
@@ -50,6 +52,8 @@ export interface LayerPiece extends Omit<Piece, 'y'> {
   /** Or: at this share of the way (0 the start, 1 the finish end) its middle is `v` of the way down the view. */
   at?: number;
   v?: number;
+  /** That place is its top, and it's repeated from there down to the end of a journey that goes down; `cap` is the picture just above it. */
+  on?: { cap: string };
 }
 
 export interface Layer {
@@ -289,6 +293,12 @@ export function skyAt(scene: PaperScene, scrollTop: number, steps: number, viewH
   const range = layoutOf(scene, steps).height - viewHeight;
   const share = range > 0 ? clamp(scrollTop / range, 0, 1) : scene.direction === 'up' ? 1 : 0;
   return -(scene.sky.span - 1) * viewHeight * share + 0;
+}
+
+/** How far down a piece goes that carries `on` from `top` to the end of a journey going down: whole repeats, so its top is where the picture starts. */
+export function onDown(scene: PaperScene, layer: Layer, top: number, repeat: number, steps: number, viewHeight: number): number {
+  const end = viewHeight + Math.max(0, layoutOf(scene, steps).height - viewHeight) * layer.factor;
+  return Math.max(1, Math.ceil((end - top) / repeat)) * repeat;
 }
 
 /** The top of a layer's piece `h` px high, inside its layer. */

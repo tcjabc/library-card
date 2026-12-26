@@ -273,7 +273,6 @@ the app at all: the celebration, like every sheet, is a `<dialog>` opened with `
 
 | Journey | Since | Steps | Travel (px) | Factors far / mid / near | Loops | Far | Mid | Near |
 |---|---|---|---|---|---|---|---|---|
-| Ocean Deep (down) | 1.18.0 | 5 | 200 | 0.2 / 0.5 / 1 | 13 | water bands, wave line, rays, faint fish | bubbles, two fish, a jellyfish | sea floor, seaweed, treasure chest, a big fish passing |
 | Ocean Cliff | 1.19.0 | 10 | 360 | 0.2 / 0.6 / 1 | 9 | warm sky, faint clouds, the sea and a sailboat | the rock face with ledges and grass, two gulls, the lighthouse at the top (its lamp glimmers) | waves and foam, a rock outcrop, rising spray, a cloud passing |
 | Skyscraper | 1.19.0 | 12 | 420 | 0.2 / 0.6 / 1 | 7 | city dawn, a distant skyline, a plane trail | the glass tower with windows (some lit, three twinkling), the antenna's blinking light at the top, a helicopter | neighbouring buildings, a crane arm, the street and a tiny car, a cloud passing |
 | Rapunzel's Tower | 1.20.0 | 15 | 480 | 0.2 / 0.6 / 1 | 10 | storybook dawn (peach, lilac, light blue), rolling hills, a distant castle, tiny birds | the stone tower with brick courses and ivy, two arched windows glimmering, the slate roof with a swaying flag and the braid window at the top, a bird | leafy branches from both edges (sway), falling petals, a cloud passing, the meadow with flowers |
@@ -390,6 +389,7 @@ Journeys in cut paper: the journey screen, the finish and the celebration behind
 |---|---|---|---|---|
 | Redwood Tree (1.54.0) | `redwood` | trunk and branches | a squirrel, hopping | leaps to the crown; butterflies burst out |
 | Hot-Air Balloon | `balloon` | mooring chain | a balloon, gliding | the last tie slips; it floats up, other balloons round it |
+| Ocean Deep | `ocean` | anchor chain, going down | a submersible, gliding | it settles by the anchor and its lamp lights the treasure chest |
 
 - **Where**: `src/journeys/paperScene.ts` and `paperMoves.ts` (the arithmetic and the shape of a scene, pure, unit-tested), and in
   `src/screens/journeys/paper`: `PaperScenery.tsx` (the pieces: backdrop, track, traveller, what passes in front),
@@ -402,6 +402,10 @@ Journeys in cut paper: the journey screen, the finish and the celebration behind
   scene.
 - **Spacing**: `STEP`, 104 px a book. Below 8 books the gap widens (`gapFor`), so a short journey still passes through every height
   zone; Redwood keeps 104. Zones are shares of the way.
+- **Going down** (Ocean Deep): the world's top is the start. `above` is the colour carried on up behind the title block; a wall that
+  runs `on` to the bottom repeats from its cap; `edge` pins a piece to the view's side; the words are written over the traveller's head;
+  and a short view's pan starts a little lower, where the traveller is. Its end has no label to see, only one to hear. Its dimming sheet in dark
+  mode is thinner (`dim`): the deep is dark already.
 
 What follows is said of Redwood; the others work the same way.
 

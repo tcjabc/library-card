@@ -6,6 +6,7 @@ import {
   layerTop,
   layoutOf,
   move,
+  onDown,
   passerPlace,
   scrollForStep,
   zoomScale,
@@ -60,10 +61,10 @@ const CENTRE = 'var(--paper-centre, 50%)';
 /** One picture in its place: from the track's middle, or from its layer's. */
 export function PieceArt({ piece, pictures, middle = CENTRE, className = '' }: { piece: Piece; pictures: Pictures; middle?: string; className?: string }) {
   const own = pictures.size(piece.pic);
-  const { x = 0, y, w = own.width, h = own.height, tile, stretch, flip, fill } = piece;
+  const { x = 0, y, w = own.width, h = own.height, edge, tile, stretch, flip, fill } = piece;
   const across = tile === 'x' || stretch;
   const style: CSSProperties = { top: y, height: h, backgroundImage: pictures.background(piece.pic) };
-  if (!across) Object.assign(style, { left: `calc(${middle} + ${x - w / 2}px)`, width: w });
+  if (!across) Object.assign(style, edge ? { [edge < 0 ? 'left' : 'right']: x, width: w } : { left: `calc(${middle} + ${x - w / 2}px)`, width: w });
   if (tile === 'x') Object.assign(style, { backgroundSize: `${own.width}px ${h}px`, backgroundPosition: `calc(50% + ${x}px) 0`, backgroundRepeat: 'repeat-x' });
   if (tile === 'y') Object.assign(style, { backgroundSize: `${w}px ${own.height}px`, backgroundPosition: '0 100%', backgroundRepeat: 'repeat-y' });
   if (flip) style.transform = 'scaleX(-1)';
@@ -76,13 +77,16 @@ export function PieceArt({ piece, pictures, middle = CENTRE, className = '' }: {
   );
 }
 
-/** A layer's piece, put where the view's size says. */
-function placeInLayer(scene: PaperScene, layer: Layer, piece: LayerPiece, steps: number, view: View, pictures: Pictures): Piece {
-  return { ...piece, y: layerTop(scene, layer, piece, piece.h ?? pictures.size(piece.pic).height, steps, view.height) };
+/** A layer's piece, put where the view's size says: with its cap, when it goes on down. */
+function placeInLayer(scene: PaperScene, layer: Layer, { on, ...piece }: LayerPiece, steps: number, viewHeight: number, pictures: Pictures): Piece[] {
+  const own = pictures.size(piece.pic).height;
+  if (!on) return [{ ...piece, y: layerTop(scene, layer, piece, piece.h ?? own, steps, viewHeight) }];
+  const y = Math.round(layerTop(scene, layer, piece, 0, steps, viewHeight));
+  return [{ ...piece, pic: on.cap, tile: undefined, y: y - pictures.size(on.cap).height }, { ...piece, y, h: onDown(scene, layer, y, own, steps, viewHeight) }];
 }
 
 const LayerArt = memo(function LayerArt({ scene, layer, steps, height, pictures }: { scene: PaperScene; layer: Layer; steps: number; height: number; pictures: Pictures }) {
-  return layer.pieces?.(steps).map((piece, i) => <PieceArt key={i} piece={placeInLayer(scene, layer, piece, steps, { width: 0, height }, pictures)} pictures={pictures} middle="50%" />);
+  return layer.pieces?.(steps).flatMap((piece, i) => placeInLayer(scene, layer, piece, steps, height, pictures).map((placed, k) => <PieceArt key={`${i} ${k}`} piece={placed} pictures={pictures} middle="50%" />));
 }, samePictures);
 
 /** Drawn again only when something it shows changes: `pictures` is a new object on every render. */

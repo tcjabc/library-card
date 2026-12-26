@@ -37,6 +37,7 @@
 }
 
 .paper-journey {
+  position: relative;
   /* The track's middle, across the world's box. */
   --paper-centre: 50%;
   /* The track is only as wide as what's on it: an extra layer as wide as the screen is slow on a tablet. */
@@ -78,7 +79,8 @@
 
 .paper-journey__above {
   position: absolute;
-  top: 0;
+  /* A hair's breadth over the world's top, so no line shows. */
+  bottom: calc(100% - 1px);
   left: 0;
   right: 0;
   height: calc(var(--space-7) * 8);

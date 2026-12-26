@@ -172,7 +172,7 @@ export function FinishCelebration({ journey, canSkip, onPlayed, onLeave, onDone 
           key={phase}
           ref={next}
           type="button"
-          className="btn btn--big btn--accent celebration__next"
+          className={`btn btn--big btn--accent celebration__next${journey.direction === 'down' ? ' celebration__next--high' : ''}`}
           onClick={(event) => {
             event.stopPropagation();
             pressed(() => send('next'))();

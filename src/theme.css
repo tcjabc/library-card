@@ -123,24 +123,6 @@
   --journey-scene-faint: 0.55;
   --journey-scene-cloud: #ffffff;
   --journey-scene-cloud-shade: #e3eef7;
-  /* Ocean Deep: water light at the top to deep navy at the bottom, its creatures and the sea floor. */
-  --journey-scene-ocean-water-top: #4fb3e8;
-  --journey-scene-ocean-water-mid: #1f6db0;
-  --journey-scene-ocean-water-deep: #112b66;
-  --journey-scene-ocean-wave: #bfe6fa;
-  --journey-scene-ocean-ray: rgba(255, 255, 255, 0.07);
-  --journey-scene-ocean-fish-faint: rgba(255, 255, 255, 0.22);
-  --journey-scene-ocean-bubble: rgba(255, 255, 255, 0.7);
-  --journey-scene-ocean-fish-orange: #f28c38;
-  --journey-scene-ocean-fish-teal: #2bb5a6;
-  --journey-scene-ocean-jelly: #f28dc1;
-  --journey-scene-ocean-shadow: rgba(10, 20, 50, 0.35);
-  --journey-scene-ocean-sand: #e8d29a;
-  --journey-scene-ocean-sand-shade: #d4bc7e;
-  --journey-scene-ocean-weed: #3e9e5a;
-  --journey-scene-ocean-chest: #8b5a2b;
-  --journey-scene-ocean-chest-lid: #a9743f;
-  --journey-scene-ocean-clasp: #f5c542;
   /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
   --journey-scene-cliff-sky-high: #e6f4fb;
   --journey-scene-cliff-sky-mid: #c4e3f5;
@@ -244,7 +226,6 @@
   --journey-scene-rocket-satellite: #ced4da;
   --journey-scene-rocket-streak: rgba(255, 255, 255, 0.6);
   /* Finale flourishes (1.29.0, journeyFinale.css): drawn only for the finale. */
-  --journey-scene-ocean-glow: rgba(255, 224, 102, 0.45);
   /* Redwood Tree in cut paper (src/screens/journeys/paper): what's behind and under the baked pictures, and the numbers on them. */
   --paper-redwood-sky: #a8d8d2;
   /* The top of its sky picture: the status bar's colour while the finish plays. */
@@ -258,6 +239,12 @@
   --paper-balloon-ground: #438243;
   --paper-balloon-field: #699f53;
   --paper-balloon-track: #c98f35;
+  /* Ocean Deep: the sea, the air at its top, the dark at its bottom, the sand and the chain; and dark mode's sheet, thinner: the deep is dark already. */
+  --paper-ocean-sky: #174a78;
+  --paper-ocean-air: #8fd0dc;
+  --paper-ocean-deep: #0f2249;
+  --paper-ocean-ground: #a98a5c;
+  --paper-ocean-track: #c98f35;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -905,23 +892,6 @@
     --journey-scene-faint: 0.5;
     --journey-scene-cloud: #8c7c9f;
     --journey-scene-cloud-shade: #5d5578;
-    --journey-scene-ocean-water-top: #1f5f8f;
-    --journey-scene-ocean-water-mid: #163f73;
-    --journey-scene-ocean-water-deep: #0a1a3f;
-    --journey-scene-ocean-wave: #5f9cc4;
-    --journey-scene-ocean-ray: rgba(255, 255, 255, 0.05);
-    --journey-scene-ocean-fish-faint: rgba(255, 255, 255, 0.16);
-    --journey-scene-ocean-bubble: rgba(255, 255, 255, 0.45);
-    --journey-scene-ocean-fish-orange: #c9732f;
-    --journey-scene-ocean-fish-teal: #23917f;
-    --journey-scene-ocean-jelly: #c7709c;
-    --journey-scene-ocean-shadow: rgba(0, 0, 0, 0.35);
-    --journey-scene-ocean-sand: #8a7a52;
-    --journey-scene-ocean-sand-shade: #6e6142;
-    --journey-scene-ocean-weed: #2c6e40;
-    --journey-scene-ocean-chest: #6e4a2a;
-    --journey-scene-ocean-chest-lid: #85603a;
-    --journey-scene-ocean-clasp: #d9ad3a;
     /* The new scene journeys' own colours on dark pages (still 4.5:1 with white text). */
     --journey-redwood-tree: #2a7a3a;
     --journey-ocean-cliff: #127e91;
@@ -1033,8 +1003,8 @@
     --journey-scene-rocket-satellite: #9aa3b5;
     --journey-scene-rocket-streak: rgba(255, 255, 255, 0.4);
     /* Finale flourishes (1.29.0). */
-    --journey-scene-ocean-glow: rgba(255, 214, 92, 0.3);
     --paper-dim: rgba(14, 20, 42, 0.32);
+    --paper-dim-deep: rgba(14, 20, 42, 0.16);
     --journey-scene-cliff-beam: rgba(255, 228, 130, 0.35);
     --journey-scene-tower-firework-a: #f06595;
     --journey-scene-tower-firework-b: #fcc419;

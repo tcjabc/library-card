@@ -22,7 +22,6 @@ describe('scenes: which journeys have one', () => {
     expect(Object.keys(SCENES).sort()).toEqual([
       'ladder_to_the_moon',
       'ocean_cliff',
-      'ocean_deep',
       'rapunzel_tower',
       'rocket_through_space',
       'skyscraper',
@@ -274,12 +273,12 @@ describe('custom journeys’ scenes (1.25.0)', () => {
 
   it('every built-in keeps its own config object (travel and factors unchanged)', () => {
     for (const journey of JOURNEYS) expect(sceneForJourney(journey)).toBe(sceneFor(journey.id));
-    expect(SCENES.ocean_deep).toEqual({ travel: 200, factors: { far: 0.2, mid: 0.5, near: 1 } });
+    expect(SCENES.skyscraper).toEqual({ travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } });
     expect(SCENES.rocket_through_space?.travel).toBe(640);
   });
 
   it('a custom journey uses its theme’s layer factors with the custom travel', () => {
-    expect(sceneForJourney({ theme: 'ocean_deep', steps: 30, isCustom: true })).toEqual({ travel: 640, factors: { far: 0.2, mid: 0.5, near: 1 } });
+    expect(sceneForJourney({ theme: 'skyscraper', steps: 30, isCustom: true })).toEqual({ travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } });
     expect(sceneForJourney({ theme: 'rocket_through_space', steps: 3, isCustom: true })).toEqual({ travel: 102, factors: { far: 0.2, mid: 0.6, near: 1 } });
     expect(sceneForJourney({ theme: 'space_station', steps: 10, isCustom: true })).toBeNull();
   });

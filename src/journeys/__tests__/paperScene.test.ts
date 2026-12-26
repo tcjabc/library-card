@@ -121,7 +121,7 @@ describe.each(ARTS)('$name: its world', ({ art }) => {
     const layout = layoutOf(scene, 15);
     const shown = [
       scene.sky.pic,
-      ...scene.layers.flatMap((l) => [...(l.repeat ? [l.repeat.pic] : []), ...(l.pieces?.(15) ?? []).map((p) => p.pic)]),
+      ...scene.layers.flatMap((l) => [...(l.repeat ? [l.repeat.pic] : []), ...(l.pieces?.(15) ?? []).flatMap((p) => [p.pic, ...(p.on ? [p.on.cap] : [])])]),
       ...scene.wide.map((w) => w.pic),
       ...LENGTHS.flatMap((n) => scene.passers(layoutOf(scene, n)).map((p) => p.pic)),
       ...[...layout.under, ...layout.over].map((p) => p.pic),

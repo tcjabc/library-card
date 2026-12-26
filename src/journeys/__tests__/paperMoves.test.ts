@@ -28,7 +28,8 @@ describe.each(ARTS)('$name: its finish', ({ art }) => {
       const layout = layoutOf(scene, steps);
       const { from, to } = panCamera(scene, steps, height);
       if (up) expect(from + height).toBeCloseTo(layout.height);
-      else expect(from).toBe(0);
+      // Going down, only a short view starts lower than the top: to have the traveller in it.
+      else expect(from).toBeCloseTo(Math.max(0, layout.rest(0).y - height * 0.92));
       expect((from - to) * (up ? 1 : -1)).toBeGreaterThanOrEqual(0);
       const last = layout.rest(steps);
       for (const stop of climbStops(scene, steps).body) {

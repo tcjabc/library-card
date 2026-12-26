@@ -83,10 +83,10 @@ describe('built-in journeys resolve exactly as before', () => {
     }
   });
 
-  it('each built-in’s definition is the 1.24 one (fields pinned), plus theme = id and isCustom = false', () => {
+  it('each built-in’s definition is pinned (1.24’s, with the paper journeys’ new labels), plus theme = id and isCustom = false', () => {
     const pinned = JOURNEYS.map(({ id, title, emoji, steps, direction, colorVar, stages }) => ({ id, title, emoji, steps, direction, colorVar, stages: stages.map((s) => `${s.step}:${s.label}`).join('|') }));
     expect(pinned).toEqual([
-      { id: 'ocean_deep', title: 'Ocean Deep', emoji: '🐋', steps: 5, direction: 'down', colorVar: '--journey-ocean-deep', stages: '2:Kelp forest|4:Shipwreck|5:Sea floor' },
+      { id: 'ocean_deep', title: 'Ocean Deep', emoji: '🐋', steps: 5, direction: 'down', colorVar: '--journey-ocean-deep', stages: '1:Open water|4:Into the trench|5:Sea floor' },
       { id: 'redwood_tree', title: 'Redwood Tree', emoji: '🌲', steps: 8, direction: 'up', colorVar: '--journey-redwood-tree', stages: '2:Mossy roots|4:First branches|6:Squirrel nest|8:The treetop' },
       { id: 'ocean_cliff', title: 'Ocean Cliff', emoji: '🪨', steps: 10, direction: 'up', colorVar: '--journey-ocean-cliff', stages: '2:Rock pools|5:Seabird ledges|8:Windy path|10:The lighthouse' },
       { id: 'skyscraper', title: 'Skyscraper', emoji: '🏙️', steps: 12, direction: 'up', colorVar: '--journey-skyscraper', stages: '3:The lobby|6:Sky lobby|9:Observation deck|12:The roof' },
@@ -138,7 +138,7 @@ describe('scaleStages', () => {
   const at = (theme: typeof rocket, n: number) => scaleStages(theme, n).map((s) => `${s.step}:${s.label}`);
 
   it('at the theme’s own length: the same stages', () => {
-    for (const journey of JOURNEYS) expect(scaleStages(journey, journey.steps)).toEqual(journey.stages);
+    for (const journey of JOURNEYS) expect(scaleStages(journey, journey.steps)).toEqual(journey.stages.map(({ step, label }) => ({ step, label })));
   });
 
   it('scaled and rounded, the last stage on the last step, duplicates dropped', () => {
@@ -146,9 +146,10 @@ describe('scaleStages', () => {
     expect(at(rocket, 10)).toEqual(['2:Lift off', '4:In orbit', '6:Past the moon', '8:Asteroid belt', '10:A new planet']);
     // 3 books: Lift off 0.5→1, In orbit 1.2→1 (taken), Past the moon 1.8→2, Asteroid belt 2.4→2 (taken).
     expect(at(rocket, 3)).toEqual(['1:Lift off', '2:Past the moon', '3:A new planet']);
-    // Ocean Deep (5): Kelp forest 2, Shipwreck 4, Sea floor 5; at 30: 12, 24, 30; at 3: 1, 2, 3.
-    expect(at(deep, 30)).toEqual(['12:Kelp forest', '24:Shipwreck', '30:Sea floor']);
-    expect(at(deep, 3)).toEqual(['1:Kelp forest', '2:Shipwreck', '3:Sea floor']);
+    // Ocean Deep (5): the open water ends a quarter of the way down (book 4 of 15), not a fifth.
+    expect(at(deep, 15)).toEqual(['4:Open water', '12:Into the trench', '15:Sea floor']);
+    expect(at(deep, 30)).toEqual(['8:Open water', '24:Into the trench', '30:Sea floor']);
+    expect(at(deep, 3)).toEqual(['1:Open water', '2:Into the trench', '3:Sea floor']);
   });
 
   it('every theme at every length 3–30: steps within 1..N, increasing, unique, the last on N', () => {

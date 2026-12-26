@@ -70,13 +70,14 @@ export function climbStops(scene: PaperScene, steps: number): { body: Stop[]; fa
 
 /**
  * The view's top at the pan's start and end: the last step where the scene wants it with the finish
- * past it, or the world standing on the view's edge when all of it fits.
+ * past it, or the world standing on the view's edge when all of it fits. Going down, a short view
+ * starts a little lower, where the traveller is.
  */
 export function panCamera(scene: PaperScene, steps: number, viewHeight: number): { from: number; to: number } {
   const layout = layoutOf(scene, steps);
   const most = layout.height - viewHeight;
   const last = Math.max(0, scene.view.lastY(layout) - viewHeight * scene.view.last);
-  return scene.direction === 'up' ? { from: most, to: Math.min(most, last) } : { from: 0, to: clamp(last, 0, Math.max(0, most)) };
+  return scene.direction === 'up' ? { from: most, to: Math.min(most, last) } : { from: Math.max(0, layout.rest(0).y - viewHeight * 0.92), to: clamp(last, 0, Math.max(0, most)) };
 }
 
 /** Whether a passer is ever in the view between two scroll positions (it moves in a straight line). */

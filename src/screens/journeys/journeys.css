@@ -509,8 +509,14 @@
   transform: translateX(-50%);
 }
 
+/* Over the traveller, when the journey ends at the bottom. */
+.celebration__next--high {
+  bottom: calc(var(--space-7) * 4);
+}
+
 @media (orientation: landscape) and (max-height: 50rem) {
   .celebration__next {
+    bottom: max(var(--space-5), env(safe-area-inset-bottom));
     left: auto;
     right: max(var(--space-5), env(safe-area-inset-right));
     transform: none;

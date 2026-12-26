@@ -38,9 +38,9 @@ describe('journeys config', () => {
     }
   });
 
-  it('ocean deep has the kelp forest, shipwreck and sea floor', () => {
+  it('ocean deep goes from the open water into the trench to the sea floor', () => {
     const ocean = getJourney('ocean_deep')!;
-    expect([stageAt(ocean, 2), stageAt(ocean, 4), stageAt(ocean, 5), stageAt(ocean, 1)]).toEqual(['Kelp forest', 'Shipwreck', 'Sea floor', null]);
+    expect([stageAt(ocean, 1), stageAt(ocean, 4), stageAt(ocean, 5), stageAt(ocean, 2)]).toEqual(['Open water', 'Into the trench', 'Sea floor', null]);
   });
 
   it('every theme colour is a CSS variable defined in theme.css', () => {

@@ -1799,7 +1799,7 @@ export const en = {
   journeys: {
     ocean_deep: {
       title: 'Ocean Deep',
-      stages: ['Kelp forest', 'Shipwreck', 'Sea floor'],
+      stages: ['Open water', 'Into the trench', 'Sea floor'],
     },
     redwood_tree: {
       title: 'Redwood Tree',

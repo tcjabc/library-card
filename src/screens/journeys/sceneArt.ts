@@ -13,7 +13,6 @@ export type { SceneArtProps };
 export type SceneArt = ComponentType<SceneArtProps>;
 
 export const SCENE_ART: Partial<Record<JourneyId, LazyExoticComponent<SceneArt>>> = {
-  ocean_deep: lazy(() => import('./scenes/OceanDeepScene')),
   ocean_cliff: lazy(() => import('./scenes/OceanCliffScene')),
   skyscraper: lazy(() => import('./scenes/SkyscraperScene')),
   rapunzel_tower: lazy(() => import('./scenes/RapunzelTowerScene')),

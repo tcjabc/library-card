@@ -31,7 +31,7 @@ function layout(steps: number): Layout {
       { pic: 'meadow-front', y: first + 104, tile: 'x' },
     ],
     // The first link's small ones go down to the hook.
-    step: (step, read) => chainStep({ steps, disc }, step, read, step === 1 ? 108 : gap),
+    step: (step, read) => chainStep({ steps, disc }, step, read, { tail: step === 1 ? 108 : gap }),
     plain: { track: { y: last, h: first - last + 80, without: 'link-read' }, ground: { y: first + 104, without: 'meadow-front' } },
     finish: { x: -29, y: last - 113 },
     zoom: { top: last - 113, above: 231 },

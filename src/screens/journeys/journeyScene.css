@@ -20,10 +20,6 @@
   pointer-events: none;
 }
 
-.journey-scene--ocean_deep {
-  background: var(--journey-scene-ocean-water-mid);
-}
-
 .journey-scene--ocean_cliff {
   background: var(--journey-scene-cliff-sky-mid);
 }

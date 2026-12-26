@@ -1,0 +1,642 @@
+{
+  "air": {
+    "width": 16,
+    "height": 1180,
+    "files": {
+      "2": {
+        "file": "air@1x.webp",
+        "bytes": 172,
+        "pixels": 18880
+      },
+      "1.5": {
+        "file": "air@1x.webp",
+        "bytes": 172,
+        "pixels": 18880
+      }
+    }
+  },
+  "sky": {
+    "width": 16,
+    "height": 1200,
+    "files": {
+      "2": {
+        "file": "sky@1x.webp",
+        "bytes": 1100,
+        "pixels": 19200
+      },
+      "1.5": {
+        "file": "sky@1x.webp",
+        "bytes": 1100,
+        "pixels": 19200
+      }
+    }
+  },
+  "sun": {
+    "width": 140,
+    "height": 140,
+    "files": {
+      "2": {
+        "file": "sun@1x.webp",
+        "bytes": 2740,
+        "pixels": 19600
+      },
+      "1.5": {
+        "file": "sun@1x.webp",
+        "bytes": 2740,
+        "pixels": 19600
+      }
+    }
+  },
+  "clouds": {
+    "width": 800,
+    "height": 200,
+    "files": {
+      "2": {
+        "file": "clouds@1x.webp",
+        "bytes": 3932,
+        "pixels": 160000
+      },
+      "1.5": {
+        "file": "clouds@1x.webp",
+        "bytes": 3932,
+        "pixels": 160000
+      }
+    }
+  },
+  "swell-back": {
+    "width": 800,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "swell-back@2x.webp",
+        "bytes": 11818,
+        "pixels": 192000
+      },
+      "1.5": {
+        "file": "swell-back@1.5x.webp",
+        "bytes": 8180,
+        "pixels": 108000
+      }
+    }
+  },
+  "vessel": {
+    "width": 300,
+    "height": 200,
+    "files": {
+      "2": {
+        "file": "vessel@2x.webp",
+        "bytes": 21924,
+        "pixels": 240000
+      },
+      "1.5": {
+        "file": "vessel@1.5x.webp",
+        "bytes": 14326,
+        "pixels": 135000
+      }
+    }
+  },
+  "swell-front": {
+    "width": 800,
+    "height": 44,
+    "files": {
+      "2": {
+        "file": "swell-front@2x.webp",
+        "bytes": 14718,
+        "pixels": 140800
+      },
+      "1.5": {
+        "file": "swell-front@1.5x.webp",
+        "bytes": 10036,
+        "pixels": 79200
+      }
+    }
+  },
+  "rays": {
+    "width": 800,
+    "height": 620,
+    "files": {
+      "2": {
+        "file": "rays@1x.webp",
+        "bytes": 11762,
+        "pixels": 496000
+      },
+      "1.5": {
+        "file": "rays@1x.webp",
+        "bytes": 11762,
+        "pixels": 496000
+      }
+    }
+  },
+  "far-wall": {
+    "width": 136,
+    "height": 800,
+    "files": {
+      "2": {
+        "file": "far-wall@1x.webp",
+        "bytes": 3672,
+        "pixels": 108800
+      },
+      "1.5": {
+        "file": "far-wall@1x.webp",
+        "bytes": 3672,
+        "pixels": 108800
+      }
+    }
+  },
+  "far-cap": {
+    "width": 136,
+    "height": 240,
+    "files": {
+      "2": {
+        "file": "far-cap@1x.webp",
+        "bytes": 1228,
+        "pixels": 32640
+      },
+      "1.5": {
+        "file": "far-cap@1x.webp",
+        "bytes": 1228,
+        "pixels": 32640
+      }
+    }
+  },
+  "near-wall": {
+    "width": 120,
+    "height": 800,
+    "files": {
+      "2": {
+        "file": "near-wall@2x.webp",
+        "bytes": 24910,
+        "pixels": 384000
+      },
+      "1.5": {
+        "file": "near-wall@1.5x.webp",
+        "bytes": 16232,
+        "pixels": 216000
+      }
+    }
+  },
+  "near-cap": {
+    "width": 120,
+    "height": 240,
+    "files": {
+      "2": {
+        "file": "near-cap@2x.webp",
+        "bytes": 5750,
+        "pixels": 115200
+      },
+      "1.5": {
+        "file": "near-cap@1.5x.webp",
+        "bytes": 4114,
+        "pixels": 64800
+      }
+    }
+  },
+  "shelf": {
+    "width": 146,
+    "height": 320,
+    "files": {
+      "2": {
+        "file": "shelf@2x.webp",
+        "bytes": 36184,
+        "pixels": 186880
+      },
+      "1.5": {
+        "file": "shelf@1.5x.webp",
+        "bytes": 24740,
+        "pixels": 105120
+      }
+    }
+  },
+  "link-read": {
+    "width": 72,
+    "height": 86,
+    "files": {
+      "2": {
+        "file": "link-read@2x.webp",
+        "bytes": 6584,
+        "pixels": 24768
+      },
+      "1.5": {
+        "file": "link-read@1.5x.webp",
+        "bytes": 4524,
+        "pixels": 13932
+      }
+    }
+  },
+  "link-unread": {
+    "width": 72,
+    "height": 86,
+    "files": {
+      "2": {
+        "file": "link-unread@2x.webp",
+        "bytes": 6060,
+        "pixels": 24768
+      },
+      "1.5": {
+        "file": "link-unread@1.5x.webp",
+        "bytes": 4230,
+        "pixels": 13932
+      }
+    }
+  },
+  "link-deep": {
+    "width": 72,
+    "height": 86,
+    "files": {
+      "2": {
+        "file": "link-deep@2x.webp",
+        "bytes": 6122,
+        "pixels": 24768
+      },
+      "1.5": {
+        "file": "link-deep@1.5x.webp",
+        "bytes": 4274,
+        "pixels": 13932
+      }
+    }
+  },
+  "chain-read": {
+    "width": 40,
+    "height": 44,
+    "files": {
+      "2": {
+        "file": "chain-read@2x.webp",
+        "bytes": 2914,
+        "pixels": 7040
+      },
+      "1.5": {
+        "file": "chain-read@1.5x.webp",
+        "bytes": 2084,
+        "pixels": 3960
+      }
+    }
+  },
+  "chain-unread": {
+    "width": 40,
+    "height": 44,
+    "files": {
+      "2": {
+        "file": "chain-unread@2x.webp",
+        "bytes": 2742,
+        "pixels": 7040
+      },
+      "1.5": {
+        "file": "chain-unread@1.5x.webp",
+        "bytes": 1982,
+        "pixels": 3960
+      }
+    }
+  },
+  "chain-deep": {
+    "width": 40,
+    "height": 44,
+    "files": {
+      "2": {
+        "file": "chain-deep@2x.webp",
+        "bytes": 2742,
+        "pixels": 7040
+      },
+      "1.5": {
+        "file": "chain-deep@1.5x.webp",
+        "bytes": 1962,
+        "pixels": 3960
+      }
+    }
+  },
+  "anchor": {
+    "width": 236,
+    "height": 300,
+    "files": {
+      "2": {
+        "file": "anchor@2x.webp",
+        "bytes": 25478,
+        "pixels": 283200
+      },
+      "1.5": {
+        "file": "anchor@1.5x.webp",
+        "bytes": 16912,
+        "pixels": 159300
+      }
+    }
+  },
+  "seabed-back": {
+    "width": 900,
+    "height": 290,
+    "files": {
+      "2": {
+        "file": "seabed-back@1x.webp",
+        "bytes": 24598,
+        "pixels": 261000
+      },
+      "1.5": {
+        "file": "seabed-back@1x.webp",
+        "bytes": 24598,
+        "pixels": 261000
+      }
+    }
+  },
+  "seabed": {
+    "width": 900,
+    "height": 170,
+    "files": {
+      "2": {
+        "file": "seabed@1x.webp",
+        "bytes": 4874,
+        "pixels": 153000
+      },
+      "1.5": {
+        "file": "seabed@1x.webp",
+        "bytes": 4874,
+        "pixels": 153000
+      }
+    }
+  },
+  "chest": {
+    "width": 124,
+    "height": 128,
+    "files": {
+      "2": {
+        "file": "chest@2x.webp",
+        "bytes": 8288,
+        "pixels": 63488
+      },
+      "1.5": {
+        "file": "chest@1.5x.webp",
+        "bytes": 5882,
+        "pixels": 35712
+      }
+    }
+  },
+  "beam": {
+    "width": 260,
+    "height": 220,
+    "files": {
+      "2": {
+        "file": "beam@2x.webp",
+        "bytes": 27400,
+        "pixels": 228800
+      },
+      "1.5": {
+        "file": "beam@1.5x.webp",
+        "bytes": 18710,
+        "pixels": 128700
+      }
+    }
+  },
+  "sub": {
+    "width": 156,
+    "height": 134,
+    "files": {
+      "2": {
+        "file": "sub@2x.webp",
+        "bytes": 13228,
+        "pixels": 83616
+      },
+      "1.5": {
+        "file": "sub@1.5x.webp",
+        "bytes": 9276,
+        "pixels": 47034
+      }
+    }
+  },
+  "sub-front": {
+    "width": 96,
+    "height": 40,
+    "files": {
+      "2": {
+        "file": "sub-front@2x.webp",
+        "bytes": 1516,
+        "pixels": 15360
+      },
+      "1.5": {
+        "file": "sub-front@1.5x.webp",
+        "bytes": 1130,
+        "pixels": 8640
+      }
+    }
+  },
+  "cable": {
+    "width": 20,
+    "height": 264,
+    "files": {
+      "2": {
+        "file": "cable@2x.webp",
+        "bytes": 1050,
+        "pixels": 21120
+      },
+      "1.5": {
+        "file": "cable@1.5x.webp",
+        "bytes": 784,
+        "pixels": 11880
+      }
+    }
+  },
+  "bubbles": {
+    "width": 40,
+    "height": 92,
+    "files": {
+      "2": {
+        "file": "bubbles@2x.webp",
+        "bytes": 2438,
+        "pixels": 14720
+      },
+      "1.5": {
+        "file": "bubbles@1.5x.webp",
+        "bytes": 1836,
+        "pixels": 8280
+      }
+    }
+  },
+  "dolphins": {
+    "width": 150,
+    "height": 110,
+    "files": {
+      "2": {
+        "file": "dolphins@2x.webp",
+        "bytes": 8020,
+        "pixels": 66000
+      },
+      "1.5": {
+        "file": "dolphins@1.5x.webp",
+        "bytes": 5398,
+        "pixels": 37125
+      }
+    }
+  },
+  "turtle": {
+    "width": 92,
+    "height": 74,
+    "files": {
+      "2": {
+        "file": "turtle@2x.webp",
+        "bytes": 4388,
+        "pixels": 27232
+      },
+      "1.5": {
+        "file": "turtle@1.5x.webp",
+        "bytes": 3166,
+        "pixels": 15318
+      }
+    }
+  },
+  "fish-gold": {
+    "width": 110,
+    "height": 76,
+    "files": {
+      "2": {
+        "file": "fish-gold@2x.webp",
+        "bytes": 4408,
+        "pixels": 33440
+      },
+      "1.5": {
+        "file": "fish-gold@1.5x.webp",
+        "bytes": 3238,
+        "pixels": 18810
+      }
+    }
+  },
+  "fish-orange": {
+    "width": 110,
+    "height": 76,
+    "files": {
+      "2": {
+        "file": "fish-orange@2x.webp",
+        "bytes": 4454,
+        "pixels": 33440
+      },
+      "1.5": {
+        "file": "fish-orange@1.5x.webp",
+        "bytes": 3234,
+        "pixels": 18810
+      }
+    }
+  },
+  "jelly-pink": {
+    "width": 176,
+    "height": 176,
+    "files": {
+      "2": {
+        "file": "jelly-pink@2x.webp",
+        "bytes": 17934,
+        "pixels": 123904
+      },
+      "1.5": {
+        "file": "jelly-pink@1.5x.webp",
+        "bytes": 12362,
+        "pixels": 69696
+      }
+    }
+  },
+  "jelly-aqua": {
+    "width": 176,
+    "height": 176,
+    "files": {
+      "2": {
+        "file": "jelly-aqua@2x.webp",
+        "bytes": 18776,
+        "pixels": 123904
+      },
+      "1.5": {
+        "file": "jelly-aqua@1.5x.webp",
+        "bytes": 12814,
+        "pixels": 69696
+      }
+    }
+  },
+  "jelly-lilac": {
+    "width": 176,
+    "height": 176,
+    "files": {
+      "2": {
+        "file": "jelly-lilac@2x.webp",
+        "bytes": 18198,
+        "pixels": 123904
+      },
+      "1.5": {
+        "file": "jelly-lilac@1.5x.webp",
+        "bytes": 12570,
+        "pixels": 69696
+      }
+    }
+  },
+  "squid": {
+    "width": 180,
+    "height": 140,
+    "files": {
+      "2": {
+        "file": "squid@2x.webp",
+        "bytes": 15424,
+        "pixels": 100800
+      },
+      "1.5": {
+        "file": "squid@1.5x.webp",
+        "bytes": 10636,
+        "pixels": 56700
+      }
+    }
+  },
+  "close-fish": {
+    "width": 420,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "close-fish@0.5x.webp",
+        "bytes": 7170,
+        "pixels": 27300
+      },
+      "1.5": {
+        "file": "close-fish@0.5x.webp",
+        "bytes": 7170,
+        "pixels": 27300
+      }
+    }
+  },
+  "close-rock": {
+    "width": 220,
+    "height": 400,
+    "files": {
+      "2": {
+        "file": "close-rock@0.5x.webp",
+        "bytes": 2740,
+        "pixels": 22000
+      },
+      "1.5": {
+        "file": "close-rock@0.5x.webp",
+        "bytes": 2740,
+        "pixels": 22000
+      }
+    }
+  },
+  "wide-ridge": {
+    "width": 1000,
+    "height": 240,
+    "files": {
+      "2": {
+        "file": "wide-ridge@1x.webp",
+        "bytes": 7228,
+        "pixels": 240000
+      },
+      "1.5": {
+        "file": "wide-ridge@1x.webp",
+        "bytes": 7228,
+        "pixels": 240000
+      }
+    }
+  },
+  "wide-wall": {
+    "width": 360,
+    "height": 640,
+    "files": {
+      "2": {
+        "file": "wide-wall@1x.webp",
+        "bytes": 7258,
+        "pixels": 230400
+      },
+      "1.5": {
+        "file": "wide-wall@1x.webp",
+        "bytes": 7258,
+        "pixels": 230400
+      }
+    }
+  }
+}

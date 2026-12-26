@@ -42,7 +42,7 @@ export function scaleStages(theme: Pick<Journey, 'steps' | 'stages'>, steps: num
   const out: JourneyStage[] = [];
   const taken = new Set<number>([steps]);
   for (const stage of theme.stages.slice(0, -1)) {
-    const step = Math.max(1, Math.round((stage.step * steps) / theme.steps));
+    const step = Math.max(1, Math.round((stage.share ?? stage.step / theme.steps) * steps));
     if (taken.has(step) || step > steps) continue;
     taken.add(step);
     out.push({ step, label: stage.label });

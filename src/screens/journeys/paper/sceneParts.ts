@@ -31,6 +31,9 @@ export function drift(scene: Pick<PaperScene, 'direction' | 'layout'>, factor: n
 /** The scroll position (px) that has a step a little above the middle of the view. */
 export const whenAt = ({ steps, disc }: Layout, step: number): number => disc(Math.min(Math.max(step, 0.5), steps)).y - 364;
 
+/** The share of the way (a layer piece's `at`) at which a step is in the middle of the view. */
+export const shareAt = (layout: Layout, step: number): number => Math.min(1, Math.max(0, (whenAt(layout, step) - 58) / Math.max(1, layout.height - VIEW)));
+
 /** Passers every `books` books from `first` on, while they're between two shares of the journey. */
 export function every(layout: Layout, books: number, first: number, make: (at: number, i: number) => Passer, [from, to]: readonly [number, number] = [0, 1]): Passer[] {
   const { steps } = layout;
@@ -40,12 +43,17 @@ export function every(layout: Layout, books: number, first: number, make: (at: n
   return list;
 }
 
-/** A chain's step: its big link, and the small ones down to the one below (`down` when that's the next book's). */
-export const chainStep = ({ steps, disc }: Pick<Layout, 'steps' | 'disc'>, step: number, read: boolean, tail = gapFor(steps)): Piece[] => {
-  const colour = read ? 'read' : 'unread';
+/** A chain's step: its big link, and the small ones down to the book below (`tail` px of them, or up to the one above). */
+export const chainStep = (
+  { steps, disc }: Pick<Layout, 'steps' | 'disc'>,
+  step: number,
+  read: boolean,
+  { tail = gapFor(steps), above = false, unread = 'unread' }: { tail?: number; above?: boolean; unread?: string } = {},
+): Piece[] => {
+  const colour = read ? 'read' : unread;
   const { y } = disc(step);
   return [
-    ...(tail > 0 ? [{ pic: `chain-${colour}`, y: y + 26, h: tail - 52, tile: 'y' as const }] : []),
+    ...(tail > 0 ? [{ pic: `chain-${colour}`, y: above ? y + 26 - tail : y + 26, h: tail - 52, tile: 'y' as const }] : []),
     { pic: `link-${colour}`, y: y - 42 },
   ];
 };
