@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { finaleCamera, groundShows, hillsShow } from '../../../journeys/paperScene';
+import type { Tier } from '../../../journeys/paperScene';
 import list from './redwood/pictures.json';
 import shared from './shared/pictures.json';
 
@@ -10,7 +10,7 @@ import shared from './shared/pictures.json';
  */
 
 type RedwoodName = keyof typeof list;
-/** What every paper journey's finish uses ("Well Done" in stars): only #/dev/redwood loads them so far. */
+/** What every paper journey's finish uses ("Well Done" in stars). */
 export type SharedName = keyof typeof shared;
 export type PictureName = RedwoodName | SharedName;
 export type Scale = '1.5' | '2';
@@ -24,7 +24,7 @@ const isShared = (name: PictureName): name is SharedName => name in shared;
 const fileOf = (name: PictureName, scale: Scale) => (isShared(name) ? shared[name] : list[name]).files[scale];
 export const urlOf = (name: PictureName, scale: Scale): string | undefined => urls[`./${isShared(name) ? 'shared' : 'redwood'}/${fileOf(name, scale).file}`];
 
-/** The forest seen zoomed out: only the developer page has it, and it loads the first time it's wanted. */
+/** The forest seen zoomed out: the journey screen never loads it, and the developer page only when it's wanted. */
 const LAZY: readonly PictureName[] = ['wide-forest'];
 /** Redwood's own. */
 const names = Object.keys(list) as RedwoodName[];
@@ -45,16 +45,13 @@ export function pictureTotals(wanted: readonly PictureName[], scale: Scale): Pic
 
 export const pictureNames = (wide: boolean): PictureName[] => names.filter((name) => wide || !LAZY.includes(name));
 
-/** Never in the finale: every step is read, and nothing passes close by. */
-const NOT_IN_FINALE: readonly PictureName[] = ['wide-forest', 'branch-left-pale', 'branch-right-pale', 'step-unread', 'close-left', 'close-right'];
-const GROUND: readonly PictureName[] = ['roots', 'floor-back', 'floor-front'];
+/** Never in the finish: every step is read. */
+const NOT_IN_FINISH: readonly PictureName[] = ['branch-left-pale', 'branch-right-pale', 'step-unread'];
+const CLOSE: readonly PictureName[] = ['close-left', 'close-right'];
 
-/** Only what the finale's view of the treetop shows, so it's ready within its wait (finale.FINALE_ART_WAIT_MS). */
-export function finalePictures(steps: number, viewHeight: number): PictureName[] {
-  const ground = groundShows(steps, finaleCamera(steps, viewHeight).from + viewHeight);
-  const hills = hillsShow(steps, viewHeight);
-  return names.filter((name) => !NOT_IN_FINALE.includes(name) && (ground || !GROUND.includes(name)) && (hills || name !== 'far-ground'));
-}
+/** What the finish shows, starting at this level: it goes from the ground to the zoomed-out forest and the stars. */
+export const finishPictures = (tier: Tier): PictureName[] =>
+  [...names, ...STAR_PICTURES].filter((name) => !NOT_IN_FINISH.includes(name) && (tier === 'full' || !CLOSE.includes(name)));
 
 /** Where the pictures are kept for offline use: the service worker's own cache (vite.config.ts, the same name). */
 export const PICTURE_CACHE = 'journey-pictures';
@@ -90,6 +87,8 @@ export interface Pictures {
   scale: Scale;
   /** Every picture wanted at first has loaded or failed: the scene can show, all at once. */
   settled: boolean;
+  /** Every picture wanted now has loaded or failed. */
+  arrived: boolean;
   loaded: ReadonlySet<PictureName>;
   missing: number;
   /** `url("…")` for a picture that loaded, else undefined. */
@@ -100,6 +99,10 @@ export interface Pictures {
 const NEEDED: readonly PictureName[] = ['trunk', 'crown'];
 /** All settled, and there's no tree to show. */
 export const noTree = (pictures: Pick<Pictures, 'settled' | 'loaded'>): boolean => pictures.settled && NEEDED.some((name) => !pictures.loaded.has(name));
+
+/** All there, and the finish can't be shown: it needs the zoomed-out forest and the words too. */
+export const noFinish = (pictures: Pick<Pictures, 'arrived' | 'loaded'>): boolean =>
+  pictures.arrived && [...NEEDED, 'wide-forest' as const, 'well-done' as const].some((name) => !pictures.loaded.has(name));
 
 /** These pictures, loading while the scene is on screen (ones added later load then). */
 export function usePictures(wanted: readonly PictureName[]): Pictures {
@@ -122,6 +125,7 @@ export function usePictures(wanted: readonly PictureName[]): Pictures {
   return {
     scale,
     settled: wanted.length > 0 && wanted.every((name) => LAZY.includes(name) || results.has(name)),
+    arrived: wanted.length > 0 && wanted.every((name) => results.has(name)),
     loaded,
     missing: results.size - loaded.size,
     background: (name) => (loaded.has(name) ? `url("${urlOf(name, scale)}")` : undefined),

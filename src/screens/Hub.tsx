@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import { NoteEditor } from '../notes/NoteEditor';
 import { useDataQuery, type DataStore, type Reader } from '../data';
+import { startFinish } from '../journeys/finishRecord';
+import { useDueFinishes } from '../journeys/useDueFinishes';
 import { useToday } from '../lib/clock';
 import { dueStatus, needsAttention } from '../library/due';
 import { href, navigate } from '../router';
@@ -26,6 +28,9 @@ export function Hub({ reader }: { reader: Reader }) {
   const today = useToday();
   const dueCount = (loans ?? []).filter((loan) => needsAttention(dueStatus(loan.due_date, today))).length;
   const { status, loading: journeyLoading, store } = useJourneyStatus(reader.id);
+  // A finished journey put off with "Later": the tile opens its finish, whatever journey is going now.
+  const finish = useDueFinishes(reader.id)[0];
+  const progress = status ? fmt(t.journeyProgress, { progress: status.progress, steps: status.journey.steps }) : t.journeyPick;
   const [writing, setWriting] = useState(false);
   useCompletionCheck(store, reader.id);
 
@@ -74,19 +79,20 @@ export function Hub({ reader }: { reader: Reader }) {
         <a
           className="tile tile--journey"
           href={href(status ? '/journey' : '/journeys')}
+          onClick={(event) => {
+            if (!finish) return;
+            event.preventDefault();
+            startFinish(finish.id);
+          }}
           aria-label={
-            status
+            status && !finish
               ? fmt(t.journeyLabel, { journey: status.journey.title, progress: status.progress, steps: status.journey.steps })
               : undefined
           }
         >
           <span className="tile__emoji" aria-hidden="true">{status?.journey.emoji ?? '🗺️'}</span>
           <span className="tile__label">{t.journey}</span>
-          {!journeyLoading && (
-            <span className="tile__detail">
-              {status ? fmt(t.journeyProgress, { progress: status.progress, steps: status.journey.steps }) : t.journeyPick}
-            </span>
-          )}
+          {(finish || !journeyLoading) && <span className="tile__detail">{finish ? t.journeyFinish : progress}</span>}
         </a>
         <a className="tile tile--staircase" href={href('/staircase')}>
           <span className="tile__emoji" aria-hidden="true">🪜</span>

@@ -2,7 +2,7 @@ import { budgetDue, budgetFrameMs, type Decor } from '../staircase/drawBudget';
 import type { SceneMotionWhy } from './sceneBudget';
 
 /**
- * The paper Redwood's arithmetic (the journey screen, the finale and #/dev/redwood; pure,
+ * The paper Redwood's arithmetic (the journey screen, the finish and #/dev/redwood; pure,
  * unit-tested; docs/journeys.md, "Paper art"). The tree is as many identical segments as the journey has books, STEP px each, from
  * the forest floor up; everything else moves past it at its own speed. Sizes are CSS px and match
  * the pictures in scripts/bake-journeys/redwood.mjs.
@@ -209,38 +209,3 @@ export function countFrame(count: FrameCount, dt: number, pretendSlow = false): 
 
 /** One level down; never back up, and Still stays Still. */
 export const lowerTier = (tier: Tier): Tier => TIERS[Math.min(TIERS.indexOf(tier) + 1, TIERS.length - 1)];
-
-/* The finale ------------------------------------------------------------------ */
-
-/** The squirrel hops this many steps to the top (or all of a shorter journey's). */
-const FINALE_HOPS = 3;
-export const FINALE_FIRST_HOP_MS = 150;
-/** One hop to the next: the last has landed by 2.1 s, before the card (finale.FINALE_PARTY_AT_MS). */
-export const FINALE_HOP_EVERY_MS = 650;
-export const FINALE_HOP_MS = 600;
-
-/** The step the finale starts from. */
-export const finaleStart = (steps: number): number => Math.max(0, steps - FINALE_HOPS);
-
-/**
- * How far down the tree the finale's view starts and ends: the last perch low in the view with the
- * crown above it, or the tree standing on the view's bottom edge when all of it fits.
- */
-export function finaleCamera(steps: number, viewHeight: number): { from: number; to: number } {
-  const lowest = worldHeight(steps) - viewHeight;
-  const to = Math.min(lowest, Math.max(0, perchY(steps, steps) - viewHeight * 0.8));
-  return { from: Math.max(to, Math.min(lowest, to + restingPlace(finaleStart(steps), steps).y - restingPlace(steps, steps).y)), to };
-}
-
-/** The lowest step whose branch can show in a view that reaches `bottom` px down the tree. */
-export function lowestStepIn(steps: number, bottom: number): number {
-  let step = steps;
-  while (step > 1 && perchY(step - 1, steps) - 130 < bottom) step--;
-  return step;
-}
-
-/** Whether the ground (the roots and forest floor) can show in a view that reaches `bottom` px down the tree. */
-export const groundShows = (steps: number, bottom: number): boolean => bottom > groundY(steps) - 100;
-
-/** Whether the far hills still show behind the finale. */
-export const hillsShow = (steps: number, viewHeight: number): boolean => backdropAt(finaleCamera(steps, viewHeight).from, steps, viewHeight).ground < 460;

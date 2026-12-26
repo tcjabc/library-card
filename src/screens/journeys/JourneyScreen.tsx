@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDataQuery, type Book, type DataStore, type Reader } from '../../data';
+import { journeyOnScreen } from '../../journeys/finishRecord';
 import { stageAt } from '../../journeys/journeys';
 import { isPaper, sceneForJourney } from '../../journeys/scene';
 import { booksToGo } from '../../journeys/progress';
@@ -41,9 +42,25 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
   const { data: books } = useDataQuery(booksQuery, ['books', 'covers']);
   const bookByIsbn = new Map((books ?? []).map((b) => [b.isbn, b]));
 
+  // Finished while it's open: its finish starts at once, with no question first (CelebrationHost). So it
+  // stays "on screen" through the redirect below, and stops being so when the screen closes any other way.
+  const recordId = status?.record.id;
+  const finished = useRef(false);
+  useEffect(() => {
+    if (recordId) journeyOnScreen(recordId);
+  }, [recordId]);
+  useEffect(
+    () => () => {
+      if (!finished.current) journeyOnScreen(null);
+    },
+    [],
+  );
+
   const noJourney = !loading && store !== null && status === null;
   useEffect(() => {
-    if (noJourney) navigate('/journeys', { replace: true });
+    if (!noJourney) return;
+    finished.current = true;
+    navigate('/journeys', { replace: true });
   }, [noJourney]);
 
   // The paper art can't be had (offline, never kept here): the plain track, until the screen opens again.

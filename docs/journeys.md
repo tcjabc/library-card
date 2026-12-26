@@ -116,13 +116,52 @@ The celebration of a custom journey waits until the custom journeys have been re
 has the journey's emoji, colour and name; before 1.27.0 it flashed 🏆 and the brand colour first. A
 custom journey this device doesn't have yet (not synced) still celebrates, with the plain 🏆.
 
-## Finale (since 1.27.0)
+## The finish (since 1.55.0)
 
-A finished journey's celebration starts with a short finale: the journey's scene, filling the
+When a finished journey plays, and what plays for a journey in cut paper (Redwood Tree so far). The other journeys are asked
+about in the same way, then play their "Finale", below.
+
+- **When** (`src/journeys/finishRecord.ts`, pure rules, unit-tested; `CelebrationHost.tsx`):
+  - Finished while `#/journey` is open: it starts at once, over that screen's redirect to the gallery.
+  - Anywhere else: a pop-up, "See the finish" or "Later" (`FinishQuestion.tsx`). The pictures load behind it.
+  - "Later" (also ✕, Escape, Back, a tap outside): the hub's journey tile says "See your finish!" and opens it. The pop-up asks
+    again at the next sign-in, not after a reload. A new journey can start, and trophies and parent notes don't wait for it.
+  - Several waiting: oldest first. "Later" puts them all off; one finished after that asks again.
+  - Nothing shows on the sign-in screen, in the grown-up area or while sync is paused.
+- **What this device keeps**: `library-card:finish-played` (its medal has shown) and `library-card:finish-later` (put off), by
+  reader journey, apart from `library-card:celebrated`, which only the medal's button writes. The button clears both. Never
+  synced or backed up.
+- **What plays** (`src/journeys/finale.ts`: `finishStep`, `finishTimes`; `paperMoves.ts` the moves; `FinishCelebration.tsx` the
+  phases and their time; `paper/PaperFinale.tsx` the picture):
+
+  | Phase | Time | |
+  |---|---|---|
+  | `pan` | 0.6 s still, then 3 s (5 books) to 6 s (30) | up the whole tree, the squirrel hopping up from the ground |
+  | `payoff` | 2 s | it leaps to the top of the crown; butterflies burst out round it |
+  | `zoom` | 1.5 s | out to the whole tree; the squirrel keeps a smallest size |
+  | `stars` | 2.5 s | dusk, and "Well Done" in stars |
+  | `party` | | the medal card, as every celebration's |
+
+- **Skipping**: the first time on a device, a tap, Enter and Space do nothing. Once played, they go to the medal. Back and Escape
+  always leave: not seen, the same as "Later". So does the dialog closing with no cancel event (newer Android Chrome).
+- **Hiding the app** pauses the moves and the time (`phaseClock.ts`); it carries on when it's back. Turning the screen carries on
+  from the same moment.
+- **Still**: with reduced motion or Sky decoration None, two still pictures, the finish and the zoomed-out "Well Done", each with
+  Next, then the medal (no confetti with reduced motion). Slow frames lower the level as on the journey screen, for the rest of
+  the finish; the lowest goes to those stills, never straight to the medal.
+- **Pictures**: it waits up to `FINISH_ART_WAIT_MS` (5 s), then shows the plain celebration; also without the trunk, the crown, the
+  zoomed-out forest or the words. `finishPictures` leaves out what it never shows (pale branches, unread steps). The words, stars and
+  twinkle (`scripts/bake-journeys/stars.mjs`, `paper/shared`) are for every paper journey.
+- **Dark mode**: the dimming sheet is under the stars and the squirrel, which stay bright.
+- **Developer tools → "Play finale"** plays it too, as the first time or again.
+
+## Finale (since 1.27.0: the journeys not in cut paper)
+
+A drawn journey's celebration starts with a short finale: the journey's scene, filling the
 screen, glides the last stretch to its finish end; then the celebration (the title and "N books")
 shows on a journey-colour card over the scene, with the confetti; then "Next" goes to the gallery, as
 before. It is keyed by the journey's `theme` through the resolver, so custom journeys of any length
-(3–30, either direction) get it for free.
+(3–30, either direction) get it for free. When it plays, "Later" and the hub's tile are in "The finish".
 
 - **Where**: `src/journeys/finale.ts` (pure, unit-tested: the plan, the phases, the guard; in the
   startup bundle, since a celebration can show on any screen), `src/journeys/finaleGlide.ts` (the
@@ -130,7 +169,7 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
   timers, skip, focus, confetti), `src/screens/journeys/JourneyFinale.tsx` (the scene in the dialog:
   its own lazy chunk) with `journeyFinale.css`, and `sceneArt.ts` (the scenes' lazy art, shared with
   the journey screen, so both load the same chunk).
-- **Which journey**: the completed record's `journey_id` (`nextCelebration`), never the reader's
+- **Which journey**: the completed record's `journey_id` (`dueCelebrations`), never the reader's
   active journey, so a journey finished on another device while the reader started a new one still
   shows its own scene.
 - **Phases**: `waiting` (the scene's art loading, or the tab hidden) → `playing` → `party` (the card).
@@ -175,7 +214,7 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
 - **Flourishes (since 1.29.0)**: each theme's finish end does one thing while the scene glides in,
   drawn only for the finale (each scene's default export takes `finale`, `SceneArtProps` in
   `scenes/art.ts`; without it the art is the journey screen's, byte for byte, and a test pins its
-  1.28.0 markup). Redwood Tree's finale is its paper one ("Paper art"). In the scene's own lazy chunk, 4–10 extra elements each (at most 15, tested):
+  1.28.0 markup). Redwood Tree has its paper finish instead ("The finish"). In the scene's own lazy chunk, 4–10 extra elements each (at most 15, tested):
   | Journey | Flourish | Pieces (kinds) |
   |---|---|---|
   | Hot-Air Balloon | the finish balloon lifts 2 rem; a banner on two ropes unfurls beneath the basket | the balloon in a lifting box (`lift`), the banner (`unfurl`) |
@@ -341,15 +380,15 @@ longer than `MAX_TRAVEL` / 28 steps (Ladder to the Moon's 25, Rocket Through Spa
 
 ## Paper art (since 1.54.0: Redwood Tree)
 
-Redwood Tree in cut paper: the journey screen, the finale and the celebration behind the card, at every length from 3
+Redwood Tree in cut paper: the journey screen, the finish and the celebration behind the card, at every length from 3
 to 30 (the built-in, the standard ones, the household's own), looked up by `theme`, never by id (`PAPER_THEMES`,
-`isPaper` in `src/journeys/scene.ts`). The other seven journeys keep their drawn scenes. It was proved on
+`isPaper` in `src/journeys/paperThemes.ts`). The other seven journeys keep their drawn scenes. It was proved on
 `#/dev/redwood` first (1.51.0).
 
 - **Where**: `src/journeys/paperScene.ts` (the arithmetic, pure, unit-tested), and in `src/screens/journeys/paper`:
   `PaperRedwood.tsx` (the pieces: backdrop, tree, squirrel, what passes in front), `PaperJourney.tsx` (the journey
   screen), `PaperFinale.tsx`, `PaperRedwoodPage.tsx` (`#/dev/redwood`), `pictures.ts` (loading and keeping),
-  `usePaperFrames.ts`. The screen and the finale are lazy chunks of their own.
+  `usePaperFrames.ts`. The screen and the finish are lazy chunks of their own.
 - **The tree is the track**: one segment per book (`STEP`, 104 px), branches on alternating sides. The page scrolls it.
   Each step is a row of one labelled list, with the plain track's own labels (`row` in `JourneyScreen.tsx`): the number
   on the trunk, the cover opposite the branch, the stage under it. A tree shorter than the screen stands on its bottom
@@ -360,16 +399,10 @@ to 30 (the built-in, the standard ones, the household's own), looked up by `them
 - **Back to front**: sky and forest (fixed; the forest slides one repeat and starts again), the tree, butterflies, the
   track, blurred close leaves, dark mode's one see-through sheet (`--paper-dim`: the art has one version), the title
   block. Butterflies pass behind the numbers and covers. What passes in front is hidden while off screen.
-- **Finale**: the finished treetop; the squirrel hops the last 3 steps to the top (landed by 2.1 s) while the view climbs
-  with it. The phases, skip and the 800 ms art limit are the other finales' ("Finale"). It loads only what its view
-  shows (about 320 KB at 2x for a tall tree). Later than 800 ms, or no trunk and crown: the plain celebration.
-- **Zooming out** to the whole tree is only on `#/dev/redwood` for now. It returns to the journey with the new finish
-  flow.
-- **"Play pan" and "Play zoom-out"** on `#/dev/redwood` are rough versions of the new finish flow's moves
-  (`docs/journeys-paper-plan.md`), there only to be timed: `src/journeys/paperMoves.ts` (pure, unit-tested) and
-  `PaperMoves.tsx`. The zoom-out ends in dusk with "Well Done" in stars, timed on its own. Each run starts afresh
-  from the chosen level and shows its average and slowest frame, and the level it started and ended on. The stars
-  (`scripts/bake-journeys/stars.mjs`, baked into `paper/shared`) load only with "Play zoom-out".
+- **The finish** (`PaperFinale.tsx`) has its own section, "The finish". It zooms out to the whole tree in the wide forest;
+  the journey screen itself doesn't zoom.
+- **`#/dev/redwood`**: "Play finish" plays it from the chosen level and shows each part's average and slowest frame (the pan,
+  the leap, the zoom-out, "Well Done"), and the level each started and ended on.
 - **Motion levels**: Full, No close passes, No ambient motion (parallax and hops only), Still. The Sky decoration
   setting is the ceiling: Full; Reduced = No ambient motion; None = Still. A second of slow frames lowers it one level
   for that visit only, never back up. Reduced motion is always Still.
@@ -385,7 +418,7 @@ to 30 (the built-in, the standard ones, the household's own), looked up by `them
 - **Repeating pictures** (`tile`) are drawn past their edges with their shapes coming round again, then their grain is
   blended into what the neighbour starts with, so they join without a seam. Wide sheets take no slanted gradient.
 - **No CSS gradients** behind moving layers (they crashed the Chrome 103 emulator): the sky is a baked picture.
-- **Loading and offline**: the pictures are fetched only when Redwood's screen or finale opens, never with the app, the
+- **Loading and offline**: the pictures are fetched only when Redwood's screen, its finish or the finish's pop-up opens, never with the app, the
   gallery, the hub or another journey, and they aren't precached. After that they're kept in the `journey-pictures`
   cache (cache-first, at most 60, `vite.config.ts`). On a device's first visit they can load before the service worker is
   in charge, so `pictures.ts` puts them in the same cache itself. Their file names hold a hash of the picture, so a

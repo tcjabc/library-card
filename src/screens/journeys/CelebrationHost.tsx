@@ -1,38 +1,31 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { earnedTrophies, ensureTrophyList, markTrophyCelebrated, useTrophyList } from '../../collections/trophies';
 import { noteViewId, useDataQuery, type DataStore, type ParentNote, type Reader } from '../../data';
 import { dueNote, firstReadMoments, journeyMoments } from '../../notes/due';
 import { isGuarded, markShown, pruneGuard } from '../../notes/guard';
 import { isGrownUpPath } from '../../grownups/session';
-import { ensureCelebrationList, markCelebrated, nextCelebration, useCelebrationList } from '../../journeys/celebration';
+import { ensureCelebrationList, markCelebrated, useCelebrationList } from '../../journeys/celebration';
 import { FINALE_ART_WAIT_MS, canFinish, finalePlan, finaleStep, initialFinale, type FinaleEvent } from '../../journeys/finale';
+import { forgetFinish, hasPlayed, markPlayed, nextFinish, putOff, startFinish, stopFinish, useFinishRecord } from '../../journeys/finishRecord';
+import { isPaper } from '../../journeys/paperThemes';
 import { resolveWhenLoaded, type ResolvedJourney } from '../../journeys/resolve';
 import { useCustomJourneyList } from '../../journeys/useCustomJourneys';
+import { useDueFinishes } from '../../journeys/useDueFinishes';
 import { lastHashChangeFromApp, navigate, useHashPath } from '../../router';
-import { useActiveReader, useActiveReaderId } from '../../session/activeReader';
+import { useActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
 import { readStackDecor } from '../../staircase/decorSetting';
-import { confettiBurst, prefersReducedMotion } from '../../ui/confetti';
-import { focusQuietly, quietDialogStart } from '../../ui/quietFocus';
-import { openModal } from '../../ui/topLayer';
+import { prefersReducedMotion } from '../../ui/confetti';
+import { focusQuietly } from '../../ui/quietFocus';
 import { documentVisible, useDocumentVisible } from '../../ui/useDocumentVisible';
+import { CelebrationDialog } from './CelebrationDialog';
+import { celebrationTitle, useConfetti } from './celebrationParts';
 import { endFinalePreview, useFinalePreview } from './finalePreview';
+import { FinishCelebration } from './FinishCelebration';
+import { FinishQuestion } from './FinishQuestion';
 import { journeyStyle } from './journeyStyle';
+import { MedalCard } from './MedalCard';
 import './journeys.css';
-
-const BURSTS = 6;
-const BURST_EVERY_MS = 450;
-
-/**
- * Full-screen "You reached the top!" over whatever screen the reader is on, for a finished
- * journey this device hasn't celebrated yet (journeys/celebration.ts), however it was finished:
- * here, in another tab, or on another device through sync. Dismissing it marks it celebrated on
- * this device. Not shown in the grown-up area.
- *
- * With no journey to celebrate, a collection trophy ("Whole set read!") the reader holds and this
- * device hasn't celebrated (src/collections/trophies.ts) shows the same way, once. After those, a
- * child's due parent note (src/notes/due.ts), one at a time.
- */
 
 /** A child's due note, with its author; and the notes they have seen (for the guard). */
 async function loadDueNote(store: DataStore, readerId: string) {
@@ -44,21 +37,37 @@ async function loadDueNote(store: DataStore, readerId: string) {
   const author = due?.note.author_id ? await store.getReader(due.note.author_id) : null;
   return { note: due?.note ?? null, author, recorded };
 }
+
+/**
+ * Full-screen "You reached the top!" over whatever screen the reader is on, for a finished
+ * journey this device hasn't celebrated yet (journeys/celebration.ts), however it was finished:
+ * here, in another tab, or on another device through sync. Its medal's button marks it celebrated on
+ * this device. Not shown in the grown-up area or on the sign-in screen.
+ *
+ * Finished on the journey screen it starts at once; anywhere else a question comes first, "See the
+ * finish" or "Later" (journeys/finishRecord.ts). Put off, it waits for the hub's journey tile or the
+ * next sign-in, and holds nothing else up.
+ *
+ * With no journey to show, a collection trophy ("Whole set read!") the reader holds and this
+ * device hasn't celebrated (src/collections/trophies.ts) shows the same way, once. After those, a
+ * child's due parent note (src/notes/due.ts), one at a time.
+ */
 export function CelebrationHost() {
   const readerId = useActiveReaderId();
   const path = useHashPath();
   const { celebrated, paused } = useCelebrationList();
-  const query = useCallback((s: DataStore) => (readerId ? s.listJourneyHistory(readerId) : Promise.resolve([])), [readerId]);
-  const { data: history, store } = useDataQuery(query, ['reader_journeys']);
+  const due = useDueFinishes(readerId);
+  const record = useFinishRecord();
+
+  const trophies = useTrophyList();
+  const trophyQuery = useCallback((s: DataStore) => (readerId ? earnedTrophies(s, readerId) : Promise.resolve([])), [readerId]);
+  const { data: earned, store } = useDataQuery(trophyQuery, ['collections', 'books', 'read_events', 'home_items']);
 
   // First run of this version: make the list from the completions that already exist.
   useEffect(() => {
     if (store && celebrated === null) void ensureCelebrationList(store).catch((error: unknown) => console.error('[celebration] list', error));
   }, [store, celebrated]);
 
-  const trophies = useTrophyList();
-  const trophyQuery = useCallback((s: DataStore) => (readerId ? earnedTrophies(s, readerId) : Promise.resolve([])), [readerId]);
-  const { data: earned } = useDataQuery(trophyQuery, ['collections', 'books', 'read_events', 'home_items']);
   useEffect(() => {
     if (store && trophies === null) void ensureTrophyList(store).catch((error: unknown) => console.error('[celebration] trophies', error));
   }, [store, trophies]);
@@ -77,22 +86,34 @@ export function CelebrationHost() {
   // Developer tools → "Play finale": a pretend finished journey, over the developer tools.
   const preview = useFinalePreview();
 
-  if (preview) return <JourneyCelebration key={`preview-${preview.run}`} journey={preview.journey} onDone={endFinalePreview} />;
-  if (!readerId || path === '/' || isGrownUpPath(path) || paused) return null;
-  const due = celebrated && history ? nextCelebration(history, celebrated) : null;
-  if (due) {
-    const resolved = resolveWhenLoaded(due.journey_id, customs);
+  // A finish that was playing doesn't wait behind the sign-in screen or the grown-up area.
+  const away = !readerId || path === '/' || isGrownUpPath(path);
+  useEffect(() => {
+    if (away) stopFinish();
+  }, [away]);
+
+  if (preview) {
+    const { journey, first, run } = preview;
+    const key = `preview-${run}`;
+    if (isPaper(journey)) return <FinishCelebration key={key} journey={journey} canSkip={!first} onPlayed={() => {}} onLeave={endFinalePreview} onDone={endFinalePreview} />;
+    return <JourneyCelebration key={key} journey={journey} onDone={endFinalePreview} />;
+  }
+  if (away || paused) return null;
+  const waiting = nextFinish(due, record);
+  if (waiting) {
+    const { id, journey_id } = waiting.finish;
+    const resolved = resolveWhenLoaded(journey_id, customs);
     if (!resolved.ready) return null;
-    return (
-      <JourneyCelebration
-        key={due.id}
-        journey={resolved.journey}
-        onDone={() => {
-          markCelebrated(due.id);
-          navigate('/journeys');
-        }}
-      />
-    );
+    const { journey } = resolved;
+    const later = () => putOff(due.map((j) => j.id));
+    if (waiting.show === 'ask') return <FinishQuestion key={id} journey={journey} onSee={() => startFinish(id)} onLater={later} />;
+    const done = () => {
+      markCelebrated(id);
+      forgetFinish(id);
+      navigate('/journeys');
+    };
+    if (journey && isPaper(journey)) return <FinishPlay key={id} id={id} journey={journey} onLeave={later} onDone={done} />;
+    return <JourneyCelebration key={id} journey={journey} onDone={done} />;
   }
   const trophy = trophies && earned ? earned.find((t) => !trophies.has(t.key)) : undefined;
   if (trophy) return <TrophyCelebration key={trophy.key} trophyKey={trophy.key} title={trophy.title} />;
@@ -113,6 +134,12 @@ export function CelebrationHost() {
     );
   }
   return null;
+}
+
+/** A finish on this device: whether it can be skipped is settled when it starts (its own medal counts as played). */
+function FinishPlay({ id, journey, onLeave, onDone }: { id: string; journey: ResolvedJourney; onLeave: () => void; onDone: () => void }) {
+  const [canSkip] = useState(() => hasPlayed(id));
+  return <FinishCelebration journey={journey} canSkip={canSkip} onPlayed={() => markPlayed(id)} onLeave={onLeave} onDone={onDone} />;
 }
 
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
@@ -193,16 +220,9 @@ function TrophyCelebration({ trophyKey, title }: { trophyKey: string; title: str
 
   useEffect(() => {
     focusQuietly(button.current);
-    if (prefersReducedMotion()) return;
-    let fired = 0;
-    const fire = () => {
-      confettiBurst({ x: window.innerWidth * (0.15 + Math.random() * 0.7), y: window.innerHeight * (0.15 + Math.random() * 0.45) }, { size: 'big' });
-      fired += 1;
-    };
-    fire();
-    const timer = setInterval(() => (fired < BURSTS ? fire() : clearInterval(timer)), BURST_EVERY_MS);
-    return () => clearInterval(timer);
   }, []);
+  const [confetti] = useState(() => !prefersReducedMotion());
+  useConfetti(confetti);
 
   return (
     <CelebrationDialog labelledBy={titleId} onCancel={done}>
@@ -247,7 +267,8 @@ interface CelebrationProps {
 }
 
 /**
- * A finished journey's celebration (src/journeys/finale.ts, docs/journeys.md "Finale"): first the
+ * A finished journey's celebration, for the journeys not in cut paper (src/journeys/finale.ts,
+ * docs/journeys.md "Finale"; a paper one's is FinishCelebration.tsx): first the
  * finale, the journey's scene gliding to its finish end (JourneyFinale), then the party: the title
  * and "N books" on a journey-colour card over the scene, with confetti. A tap, Enter, Space,
  * Escape or Back during the finale skips to the party; they never finish it. Only "Next" (or
@@ -257,7 +278,6 @@ interface CelebrationProps {
  * it too (finalePreview.ts), with an onDone that marks nothing.
  */
 function JourneyCelebration({ journey, onDone }: CelebrationProps) {
-  const t = strings.journey;
   const titleId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -271,8 +291,6 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
   const artReady = useRef(false);
   const partyAt = useRef<number | null>(null);
   const { phase } = state;
-  // On the squirrel's badge (the paper Redwood).
-  const { reader } = useActiveReader();
   const inFinale = phase !== 'party';
 
   // The finale starts once its art is there and the tab is visible (whichever comes last). A tab
@@ -329,25 +347,8 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
     focusQuietly(button.current);
   }, [inFinale]);
 
-  // Confetti once the party starts, BURSTS in all, only while the tab is visible (never into an
-  // empty room): hidden part-way, the rest follow when it's back.
-  const fired = useRef(0);
-  useEffect(() => {
-    if (inFinale || !visible || !plan.confetti || prefersReducedMotion()) return;
-    const fire = () => {
-      confettiBurst(
-        { x: window.innerWidth * (0.15 + Math.random() * 0.7), y: window.innerHeight * (0.15 + Math.random() * 0.45) },
-        { size: 'big' },
-      );
-      fired.current += 1;
-    };
-    if (fired.current === 0) fire();
-    const timer = setInterval(() => {
-      if (fired.current < BURSTS) fire();
-      else clearInterval(timer);
-    }, BURST_EVERY_MS);
-    return () => clearInterval(timer);
-  }, [inFinale, visible, plan]);
+  // Confetti once the party starts, only while the tab is visible (never into an empty room).
+  useConfetti(!inFinale && visible && plan.confetti && !prefersReducedMotion());
 
   const finish = () => {
     if (canFinish(performance.now(), partyAt.current)) onDone();
@@ -356,8 +357,6 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
     if (inFinale) send('skip');
   };
 
-  const down = journey?.direction === 'down';
-  const title = down ? t.celebrateDown : t.celebrateUp;
   const scene = state.scene && journey !== undefined && plan.mode !== 'skip';
   return (
     <CelebrationDialog
@@ -375,99 +374,17 @@ function JourneyCelebration({ journey, onDone }: CelebrationProps) {
     >
       {scene && (
         <Suspense fallback={null}>
-          <JourneyFinale journey={journey} avatar={reader?.avatar} plan={plan} phase={phase} onReady={onArtReady} onSlow={onSlow} onMissing={onMissing} />
+          <JourneyFinale journey={journey} plan={plan} phase={phase} onReady={onArtReady} onSlow={onSlow} onMissing={onMissing} />
         </Suspense>
       )}
       {inFinale ? (
         // The title is there from the start, for screen readers; the card comes with the party.
         <h2 id={titleId} className="visually-hidden">
-          {title}
+          {celebrationTitle(journey)}
         </h2>
       ) : (
-        <div className={`celebration__body${scene ? ' celebration__body--card' : ''}`}>
-          <span className="celebration__badge" aria-hidden="true">
-            {journey?.emoji ?? '🏆'}
-          </span>
-          <h2 id={titleId} className="celebration__title">
-            {title}
-          </h2>
-          {journey && <p className="kid-lead">{fmt(t.celebrateBody, { journey: journey.title, steps: journey.steps })}</p>}
-          <button ref={button} type="button" className="btn btn--big btn--accent" data-toast-clear="if-room" onClick={finish}>
-            {t.celebrateNext}
-          </button>
-        </div>
+        <MedalCard ref={button} journey={journey} titleId={titleId} card={scene} onNext={finish} />
       )}
     </CelebrationDialog>
-  );
-}
-
-interface CelebrationDialogProps {
-  labelledBy: string;
-  style?: CSSProperties;
-  /** Escape, or the browser closing the dialog by itself (Back on newer Android Chrome). */
-  onCancel: () => void;
-  onClick?: () => void;
-  onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
-  className?: string;
-  children: ReactNode;
-  ref?: RefObject<HTMLDialogElement | null>;
-}
-
-/**
- * The full-screen celebration as a modal dialog, so it opens above any sheet that is open (a set
- * sheet stays open while the last book's read is confirmed) and the page behind stays still.
- * Escape is a cancel (onCancel). If the browser closes it by itself (newer Android Chrome's Back
- * can close a modal dialog without a cancel event), it opens again and that counts as a cancel
- * too, so it never sits closed with the page still locked.
- */
-function CelebrationDialog({ labelledBy, style, onCancel, onClick, onKeyDown, className, children, ref }: CelebrationDialogProps) {
-  const own = useRef<HTMLDialogElement>(null);
-  const onCancelRef = useRef(onCancel);
-  useEffect(() => {
-    onCancelRef.current = onCancel;
-  });
-  useEffect(() => {
-    const dialog = own.current;
-    if (!dialog) return;
-    if (!dialog.open) {
-      openModal(dialog);
-      quietDialogStart(dialog);
-    }
-    const cancel = (event: Event) => {
-      event.preventDefault();
-      onCancelRef.current();
-    };
-    const closed = () => {
-      // A close left over from before (React's development double run opens it again): nothing to do.
-      if (dialog.open || !dialog.isConnected) return;
-      openModal(dialog);
-      onCancelRef.current();
-    };
-    dialog.addEventListener('cancel', cancel);
-    dialog.addEventListener('close', closed);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      dialog.removeEventListener('cancel', cancel);
-      dialog.removeEventListener('close', closed);
-      if (dialog.open) dialog.close();
-      document.body.style.overflow = previous;
-    };
-  }, []);
-  return (
-    <dialog
-      ref={(el) => {
-        own.current = el;
-        if (ref) ref.current = el;
-      }}
-      tabIndex={-1}
-      className={`celebration${className ? ` ${className}` : ''}`}
-      aria-labelledby={labelledBy}
-      style={style}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-    >
-      {children}
-    </dialog>
   );
 }

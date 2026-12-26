@@ -47,12 +47,8 @@ export const SCENES: Partial<Record<JourneyId, SceneConfig>> = {
   rocket_through_space: { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } },
 };
 
-/**
- * The journeys drawn in cut paper instead (1.54.0; paperScene.ts, src/screens/journeys/paper), by
- * theme, never id, so every length gets it: the built-in, the standard ones and the household's own.
- */
-export const PAPER_THEMES: readonly JourneyId[] = ['redwood_tree'];
-export const isPaper = (journey: { theme: JourneyId }): boolean => PAPER_THEMES.includes(journey.theme);
+/** The journeys drawn in cut paper instead have none (paperThemes.ts). */
+export { isPaper, PAPER_THEMES } from './paperThemes';
 
 export function sceneFor(id: string): SceneConfig | null {
   return (SCENES as Record<string, SceneConfig | undefined>)[id] ?? null;

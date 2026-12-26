@@ -1,26 +1,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { finalePictures, noTree, PICTURE_CACHE, pictureNames, pictureScale, pictureTotals, urlOf } from '../../screens/journeys/paper/pictures';
+import { noTree, PICTURE_CACHE, pictureNames, pictureScale, urlOf } from '../../screens/journeys/paper/pictures';
 import { SLOW_FRAME_MS } from '../../staircase/drawBudget';
-import { FINALE_PARTY_AT_MS } from '../finale';
 import list from '../../screens/journeys/paper/redwood/pictures.json';
 import {
   backdropAt,
   countFrame,
   crownTop,
   FACTORS,
-  FINALE_FIRST_HOP_MS,
-  FINALE_HOP_EVERY_MS,
-  FINALE_HOP_MS,
-  finaleCamera,
-  finaleStart,
   FOREST_REPEAT,
-  groundShows,
   groundY,
   hopPath,
   LENGTHS,
   lowerTier,
-  lowestStepIn,
   NO_FRAMES,
   PAPER_SLOW_FRAME_MS,
   passerPlace,
@@ -163,44 +155,6 @@ describe('motion levels', () => {
   });
 });
 
-describe('the finale', () => {
-  const heights = [390, 620, 844, 1280];
-
-  it('hops the last steps to the top, landing before the card', () => {
-    for (let steps = 3; steps <= 30; steps++) {
-      const hops = steps - finaleStart(steps);
-      expect(hops).toBe(3);
-      expect(FINALE_FIRST_HOP_MS + (hops - 1) * FINALE_HOP_EVERY_MS + FINALE_HOP_MS).toBeLessThan(FINALE_PARTY_AT_MS);
-    }
-  });
-
-  it('shows the squirrel from its first hop to its last, and never past the tree’s foot', () => {
-    for (let steps = 3; steps <= 30; steps++)
-      for (const height of heights) {
-        const { from, to } = finaleCamera(steps, height);
-        expect(from).toBeGreaterThanOrEqual(to);
-        expect(from + height).toBeLessThanOrEqual(worldHeight(steps));
-        expect(restingPlace(steps, steps).y - to).toBeLessThanOrEqual(height);
-        expect(restingPlace(steps, steps).y - to).toBeGreaterThan(160);
-        expect(restingPlace(finaleStart(steps), steps).y - from).toBeLessThanOrEqual(height);
-      }
-  });
-
-  it('loads only the pictures its view shows', () => {
-    for (let steps = 3; steps <= 30; steps++)
-      for (const height of heights) {
-        const { from } = finaleCamera(steps, height);
-        const wanted = finalePictures(steps, height);
-        for (const name of ['trunk', 'crown', 'squirrel', 'step-read'] as const) expect(wanted).toContain(name);
-        for (const name of ['wide-forest', 'step-unread', 'close-left'] as const) expect(wanted).not.toContain(name);
-        expect(wanted.includes('roots')).toBe(groundShows(steps, from + height));
-        const lowest = lowestStepIn(steps, from + height);
-        if (lowest > 1) expect(perchY(lowest - 1, steps) - 130).toBeGreaterThanOrEqual(from + height);
-      }
-    expect(pictureTotals(finalePictures(15, 844), '2').bytes).toBeLessThan(400 * 1024);
-  });
-});
-
 describe('the backdrop', () => {
   it('is at rest at the foot of the tree, and stays there when the whole tree fits', () => {
     expect(backdropAt(worldHeight(30) - 844, 30, 844)).toEqual({ sky: 0, far: 0, near: 0, ground: 0 });
@@ -214,7 +168,7 @@ describe('loading the pictures', () => {
     expect([2, 3].map(pictureScale)).toEqual(['2', '2']);
   });
 
-  it('has an address for every one, and leaves the zoomed-out forest to the developer page', () => {
+  it('has an address for every one, and leaves the zoomed-out forest to the finish', () => {
     for (const name of pictureNames(true)) for (const scale of ['1.5', '2'] as const) expect(urlOf(name, scale), name).toBeTruthy();
     expect(pictureNames(false)).not.toContain('wide-forest');
   });
@@ -260,7 +214,7 @@ describe('the baked pictures', () => {
 });
 
 describe('the styles', () => {
-  const css = read('../../screens/journeys/paper/paper.css') + read('../../screens/journeys/paper/paperJourney.css') + read('../../screens/journeys/paper/paperMoves.css');
+  const css = read('../../screens/journeys/paper/paper.css') + read('../../screens/journeys/paper/paperJourney.css') + read('../../screens/journeys/paper/paperFinale.css');
 
   it('use tokens that exist, and no colour of their own', () => {
     const theme = read('../../theme.css');

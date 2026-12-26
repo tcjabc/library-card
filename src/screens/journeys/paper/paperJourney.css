@@ -1,6 +1,6 @@
 /*
- * Redwood Tree's journey screen and finale in cut paper (PaperJourney.tsx, PaperFinale.tsx;
- * docs/journeys.md, "Paper art"). The pieces' own styles are in paper.css. The tree, its butterflies,
+ * Redwood Tree's journey screen in cut paper (PaperJourney.tsx; docs/journeys.md, "Paper art"), and the
+ * squirrel's badge, which its finish wears too. The pieces' own styles are in paper.css. The tree, its butterflies,
  * the track and the close leaves are layers of one page, in that order; the title block and Back are
  * over them all.
  */
@@ -238,27 +238,4 @@
   .journey-page--paper > .paper-journey {
     --paper-centre: calc(50% + (var(--stack-rail-width-compact) + var(--space-5)) / 2);
   }
-}
-
-/* The finale ---------------------------------------------------------------- */
-
-/* Fills the celebration's dialog, not the large viewport (journeyFinale.css). */
-.paper-finale {
-  position: absolute;
-  inset: 0;
-  background: var(--paper-redwood-sky);
-}
-
-/* The forest starts a little higher and settles: long enough to never leave a gap below. */
-.paper-finale .paper-back__forest {
-  bottom: -160px;
-}
-
-.paper-finale__camera {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  overflow: hidden;
-  will-change: transform;
 }

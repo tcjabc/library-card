@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useDataQuery, type DataStore, type Reader } from '../data';
+import { askAgain } from '../journeys/finishRecord';
 
 /**
  * The reader using this device right now, chosen by scanning their card.
@@ -35,7 +36,9 @@ export function getActiveReaderId(): string | null {
   return read();
 }
 
+/** Someone signed in: a journey finish they put off is asked about again. */
 export function setActiveReaderId(id: string): void {
+  askAgain();
   write(id);
 }
 

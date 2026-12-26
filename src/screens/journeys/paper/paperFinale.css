@@ -1,0 +1,133 @@
+/*
+ * Redwood Tree's finish in cut paper (PaperFinale.tsx; docs/journeys.md, "The finish"): the pan, the leap
+ * to the crown, the zoom-out and "Well Done" in stars, filling the celebration's dialog. As paper.css:
+ * tokens only, no gradients, filters or blends, and only transforms and opacity move.
+ */
+
+.paper-finish {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper-redwood-sky);
+}
+
+/* The move fades these itself. */
+.paper-finish .paper-back__close-up,
+.paper-finish .paper-back__wide {
+  transition: none;
+}
+
+.paper-finish__camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+
+/* Zooming out: the floor is as wide as the view at the small size, on its own, so the tall tree's layer isn't. */
+.paper-finish--wide .paper-finish__camera {
+  overflow: visible;
+}
+
+.paper-finish--wide .paper-floor,
+.paper-finish--wide .paper-plain-ground {
+  left: calc(50% - 50% / var(--paper-scale));
+  width: calc(100% / var(--paper-scale));
+  will-change: transform;
+}
+
+/* Drawn again at the small size, sharp. */
+.paper-finish--landed .paper-finish__camera,
+.paper-finish--landed .paper-floor,
+.paper-finish--landed .paper-plain-ground {
+  will-change: auto;
+}
+
+.paper-finish__dusk,
+.paper-finish__stars {
+  position: absolute;
+  inset: 0;
+}
+
+.paper-finish__dusk {
+  background: var(--paper-dusk);
+}
+
+.paper-finish__sky-stars {
+  position: absolute;
+  top: 0;
+  background-size: 400px 270px;
+}
+
+.paper-finish__words {
+  position: absolute;
+  left: 50%;
+}
+
+.paper-finish__twinkle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  opacity: 0;
+  animation: paper-twinkle var(--duration-paper-twinkle) ease-in-out infinite alternate;
+}
+
+@keyframes paper-twinkle {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Its feet are here; it shrinks about them. */
+.paper-finish__rider {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.paper-finish__seat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Drawn just before they're wanted, so the zoom-out starts without a hitch. */
+.paper-finish--ahead .paper-back__wide,
+.paper-finish--ahead .paper-finish__dusk,
+.paper-finish--ahead .paper-finish__stars {
+  will-change: opacity;
+}
+
+/* Until the zoom-out the dusk and the stars aren't there. */
+.paper-finish__dusk,
+.paper-finish__stars {
+  opacity: 0;
+}
+
+.paper-finish--landed .paper-finish__dusk,
+.paper-finish--landed .paper-finish__stars {
+  opacity: 1;
+}
+
+/* The butterflies fly out from here: the squirrel's feet on the crown. */
+.paper-finish__burst {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+}

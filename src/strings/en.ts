@@ -111,6 +111,8 @@ export const en = {
     familyReads: '{count} books read together',
     familyReadsOne: '1 book read together',
     journeyPick: 'Pick a journey!',
+    /** A finished journey put off with "Later" (1.55.0). */
+    journeyFinish: 'See your finish!',
     journeyProgress: '{progress} / {steps}',
     journeyLabel: 'My Journey: {journey}, {progress} of {steps} books',
     notMe: 'Not you? Scan your card',
@@ -154,6 +156,12 @@ export const en = {
     customDefaultName: '{theme} · {count} books',
     start: 'Start',
     youAreHere: 'You are here',
+    // A finished journey waiting to be seen (1.55.0): the question, and the still pictures' button.
+    finishedTitle: 'You finished {journey}!',
+    finishedTitleUnknown: 'You finished your journey!',
+    finishedBody: 'Ready to see your finish?',
+    seeFinish: 'See the finish',
+    finishNext: 'Next',
     celebrateUp: 'You reached the top!',
     celebrateDown: 'You reached the sea floor!',
     celebrateBody: 'You finished {journey}! {steps} books!',
@@ -690,10 +698,13 @@ export const en = {
     journeyNoSteps: 'Not lowered',
 
     finaleHeading: 'Journey finale',
-    finaleIntro: 'Plays a finished journey’s finale and celebration here, as this device would show it (Sky decoration, reduced motion, “Pretend slow frames”). Nothing is saved and nothing is marked celebrated.',
+    finaleIntro: 'Plays a finished journey’s finale and celebration here, as this device would show it (Sky decoration, reduced motion, “Pretend slow frames”). Redwood Tree’s can’t be skipped the first time; again, a tap skips it. Nothing is saved and nothing is marked celebrated.',
     finaleJourney: 'Journey',
     finaleLength: 'Books',
     finaleLengthNote: 'Its own length plays the built-in journey; any other (3–30) plays it as a custom journey of that length.',
+    finaleShown: 'Shown',
+    finaleFirst: 'First time',
+    finaleAgain: 'Again',
     finalePlay: 'Play finale',
 
     stackHeading: 'Book stack prototype',
@@ -757,7 +768,7 @@ export const en = {
     spineTierEmptyLibrary: 'No library books right now.',
 
     redwoodHeading: 'Paper Redwood',
-    redwoodIntro: 'The Redwood Tree journey’s cut paper art with pretend books, at any motion level, with its frame times and picture sizes, and the zoomed-out view journey screens don’t have yet. Nothing is saved.',
+    redwoodIntro: 'The Redwood Tree journey’s cut paper art with pretend books, at any motion level, with its frame times and picture sizes, and its finish. Nothing is saved.',
     redwoodOpen: 'Open the paper Redwood',
     redwoodTitle: 'Paper Redwood',
     redwoodBack: 'Developer tools',
@@ -779,10 +790,9 @@ export const en = {
     redwoodReduced: 'This device asks for reduced motion.',
     redwoodSizes: 'Pictures loaded: {kb} KB, {mb} MB decoded, at {scale}x. Everything, with the zoomed-out forest: {allKb} KB, {allMb} MB.',
     redwoodMissing: 'Missing: {count}.',
-    redwoodPlayPan: 'Play pan',
-    redwoodPlayZoom: 'Play zoom-out',
+    redwoodPlayFinish: 'Play finish',
     redwoodRuns: 'Last runs',
-    redwoodPart: { pan: 'Pan', zoom: 'Zoom-out', stars: 'Well Done' },
+    redwoodPart: { pan: 'Pan', payoff: 'Leap', zoom: 'Zoom-out', stars: 'Well Done' },
     redwoodRun: '{part}, {count} books, {width}×{height}: average {average} ms, slowest {slowest} ms. {from} → {to}',
     redwoodRunStill: '{part}, {count} books, {width}×{height}: nothing moves at {to}',
 

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { FINALE_FLOURISH_START_MS, FINALE_GLIDE_MS, finaleAfterSlow, type FinalePhase, type FinalePlan } from '../../journeys/finale';
 import { finaleGlide } from '../../journeys/finaleGlide';
 import type { ResolvedJourney } from '../../journeys/resolve';
-import { isPaper, SCENE_LAYERS, layerTravel, sceneForJourney, stepShift, type SceneLayer } from '../../journeys/scene';
+import { SCENE_LAYERS, layerTravel, sceneForJourney, stepShift, type SceneLayer } from '../../journeys/scene';
 import { FRESH_SCENE_BUDGET, sceneFrame } from '../../journeys/sceneBudget';
 import { decorRank } from '../../staircase/drawBudget';
 import { ArtFailed } from './ArtFailed';
@@ -16,8 +16,6 @@ import { placeLayers } from './sceneScroll';
 interface JourneyFinaleProps {
   /** The finished journey (the completed record's, resolved by theme). */
   journey: ResolvedJourney;
-  /** The reader's avatar (the paper Redwood's squirrel wears it). */
-  avatar?: string;
   plan: FinalePlan;
   phase: FinalePhase;
   /** The scene's art has rendered in all three layers. */
@@ -28,26 +26,8 @@ interface JourneyFinaleProps {
   onMissing: () => void;
 }
 
-/** Redwood Tree's, in cut paper: a chunk of its own, so the other journeys never load it. */
-const PaperFinale = lazy(() => import('./paper/PaperFinale'));
-
-/** A finished journey's finale: its drawn scene's, or its paper one's (by theme, at any length). */
-export default function JourneyFinale(props: JourneyFinaleProps): ReactNode {
-  if (!isPaper(props.journey)) return <SceneFinale {...props} />;
-  const { phase, onMissing } = props;
-  return (
-    <div className={`journey-finale${phase === 'waiting' ? ' journey-finale--waiting' : ' journey-finale--shown'}`} aria-hidden="true">
-      <ArtFailed where="celebration" onFail={onMissing}>
-        <Suspense fallback={null}>
-          <PaperFinale {...props} />
-        </Suspense>
-      </ArtFailed>
-    </div>
-  );
-}
-
 /**
- * The journey finale's scene (1.27.0; src/journeys/finale.ts, docs/journeys.md "Finale"), inside
+ * A drawn journey's finale (1.27.0; a paper one's is paper/PaperFinale.tsx; src/journeys/finale.ts, docs/journeys.md "Finale"), inside
  * the celebration's dialog and filling it: the theme's three layers at the finish end (stepShift
  * of the last step) and, with motion, the journey screen's settle from FINALE_APPROACH_STEPS
  * before it: a transform on each layer's inner box, on layers that already have their own
@@ -56,7 +36,7 @@ export default function JourneyFinale(props: JourneyFinaleProps): ReactNode {
  * drops the loops; reaching None ends the finale (never a freeze mid-glide). Decorative: hidden
  * from screen readers. Its own lazy chunk; the art is the journey screen's (sceneArt.ts).
  */
-function SceneFinale({ journey, plan, phase, onReady, onSlow, onMissing }: JourneyFinaleProps) {
+export default function JourneyFinale({ journey, plan, phase, onReady, onSlow, onMissing }: JourneyFinaleProps) {
   const { theme, steps, isCustom, direction } = journey;
   const config = useMemo(() => sceneForJourney({ theme, steps, isCustom }), [theme, steps, isCustom]);
   const Art = SCENE_ART[theme];

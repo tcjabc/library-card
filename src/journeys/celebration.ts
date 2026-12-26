@@ -68,14 +68,15 @@ export function markCelebrated(readerJourneyId: string): void {
 
 const isCompleted = (j: ReaderJourney) => j.completed_at !== null && j.abandoned_at === null;
 
-/** The completion to celebrate next for a reader: finished, not celebrated here, oldest first. */
-export function nextCelebration(history: readonly ReaderJourney[], celebrated: ReadonlySet<string>): ReaderJourney | null {
-  return (
-    history
-      .filter((j) => isCompleted(j) && !celebrated.has(j.id))
-      .sort((a, b) => a.completed_at!.localeCompare(b.completed_at!) || a.id.localeCompare(b.id))[0] ?? null
-  );
+/** Every completion a reader hasn't celebrated on this device, oldest first. */
+export function dueCelebrations(history: readonly ReaderJourney[], celebrated: ReadonlySet<string>): ReaderJourney[] {
+  return history
+    .filter((j) => isCompleted(j) && !celebrated.has(j.id))
+    .sort((a, b) => a.completed_at!.localeCompare(b.completed_at!) || a.id.localeCompare(b.id));
 }
+
+/** The one to celebrate next. */
+export const nextCelebration = (history: readonly ReaderJourney[], celebrated: ReadonlySet<string>): ReaderJourney | null => dueCelebrations(history, celebrated)[0] ?? null;
 
 /** The previous version's pending flags: readerId -> journey id (definition). */
 function legacyFlags(): Map<string, string> {

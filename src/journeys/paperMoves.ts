@@ -1,24 +1,16 @@
-import { crownTop, FACTORS, finaleCamera, FOREST_REPEAT, hopPath, passerAt, restingPlace, worldHeight, zoomScale, type Passer, type Tier } from './paperScene';
+import { PAYOFF_MS, type MovingPhase } from './finale';
+import { crownTop, FACTORS, FOREST_REPEAT, hopPath, passerAt, perchY, restingPlace, worldHeight, zoomScale, type Passer, type Tier } from './paperScene';
 
 /**
- * The rough pan and zoom-out "Play pan" and "Play zoom-out" try out on #/dev/redwood (pure,
- * unit-tested; docs/journeys-paper-plan.md, "The finish flow"), to measure them on the slowest
- * tablet before the finish flow is built. No journey screen or finale uses this.
+ * The paper finish's moves (pure, unit-tested; docs/journeys.md, "The finish"): the pan up the tree,
+ * the squirrel's leap to the crown and the butterflies round it, and the zoom-out. PaperFinale.tsx
+ * plays them; how long each lasts and what follows what is in finale.ts.
  */
 
-/** The pan's time at the shortest and the longest journey (ms), and those journeys' books. */
-const PAN = { short: 3000, long: 6000, from: 5, to: 30 } as const;
-export const ZOOM_OUT_MS = 1500;
 /** "Well Done" in stars: the dusk comes, then the words, and they stay up till the end (ms). */
-export const STARS_MS = 2500;
 export const DUSK_MS = 700;
 export const WORDS_AFTER_MS = 350;
 export const WORDS_MS = 650;
-
-export function panMs(steps: number): number {
-  const share = Math.min(1, Math.max(0, (steps - PAN.from) / (PAN.to - PAN.from)));
-  return Math.round(PAN.short + share * (PAN.long - PAN.short));
-}
 
 /** A place at a share (0 to 1) of a move. */
 export interface Stop {
@@ -51,7 +43,7 @@ export function repeatStops(from: number, to: number, steps: number, viewHeight:
 const IN_AIR = 0.82;
 const HOP_POINTS = 6;
 
-/** The squirrel's hops up the whole tree in step with the pan, as offsets from its last resting place; and which way it faces. */
+/** The squirrel's hops up the whole tree in step with the pan, as offsets from the last step's resting place; and which way it faces. */
 export function climbStops(steps: number): { body: Stop[]; facing: { offset: number; side: 1 | -1 }[] } {
   const top = restingPlace(steps, steps);
   const body: Stop[] = [];
@@ -69,9 +61,13 @@ export function climbStops(steps: number): { body: Stop[]; facing: { offset: num
   return { body, facing };
 }
 
-/** The view's top at the pan's start (the forest floor) and end (the crown, as the finale's). */
+/**
+ * The view's top at the pan's start (the forest floor) and end: the last perch low in the view with the
+ * crown above it, or the tree standing on the view's bottom edge when all of it fits.
+ */
 export function panCamera(steps: number, viewHeight: number): { from: number; to: number } {
-  return { from: worldHeight(steps) - viewHeight, to: finaleCamera(steps, viewHeight).to };
+  const from = worldHeight(steps) - viewHeight;
+  return { from, to: Math.min(from, Math.max(0, perchY(steps, steps) - viewHeight * 0.8)) };
 }
 
 /** Whether a passer is ever in the view between two scroll positions (it moves in a straight line). */
@@ -80,10 +76,53 @@ export function passesBy(p: Passer, from: number, to: number, width: number, hei
   return Math.max(...ys) > -p.size / 2 && Math.min(...ys) < height + p.size / 2;
 }
 
-/* The zoom-out --------------------------------------------------------------- */
+/* The payoff: the leap to the crown ------------------------------------------ */
 
 /** The squirrel's feet on the very top of the crown: below the crown picture's top, at full size (px). */
 const CROWN_PERCH = 40;
+/** It gathers itself, then leaps; the view climbs with it. */
+export const LEAP_AFTER_MS = 200;
+export const LEAP_MS = 850;
+
+/** Where the squirrel's feet are at the last step, from where they are on the crown. */
+export function stepFromCrown(steps: number): { x: number; y: number } {
+  const step = restingPlace(steps, steps);
+  return { x: step.x, y: step.y - (crownTop(steps) + CROWN_PERCH) };
+}
+
+/** The leap from the last step to the crown, as offsets from the crown. */
+export function leapStops(steps: number): Stop[] {
+  const path = hopPath(stepFromCrown(steps), { x: 0, y: 0 });
+  return path.map((p, i) => ({ offset: i / (path.length - 1), x: p.x, y: p.y }));
+}
+
+/** One butterfly of the burst: it leaves the crown as the squirrel lands and flies out this far (px), a little after the one before. */
+export interface Burst {
+  kind: 'butterfly-orange' | 'butterfly-blue';
+  size: number;
+  x: number;
+  y: number;
+  after: number;
+}
+
+const BURST = 8;
+export const BURST_AFTER_MS = LEAP_AFTER_MS + LEAP_MS - 60;
+export const BURST_MS = PAYOFF_MS - BURST_AFTER_MS - 140;
+
+/** The butterflies that burst out round the squirrel: a fan over the crown, within the view. */
+export function burst(width: number, feet: number): Burst[] {
+  const across = Math.min(width / 2 - 48, 300);
+  // Lower on a short view, so they stay in it.
+  const up = Math.min(230, Math.max(90, feet - 40));
+  return Array.from({ length: BURST }, (_, i) => {
+    const angle = Math.PI * (-0.08 + (1.16 * i) / (BURST - 1));
+    const far = i % 2 ? 0.8 : 1;
+    const blue = i % 2 === 1;
+    return { kind: blue ? 'butterfly-blue' : 'butterfly-orange', size: blue ? 64 : 80, x: -Math.cos(angle) * across * far, y: -40 - Math.sin(angle) * up * far, after: (i % 4) * 45 };
+  });
+}
+
+/* The zoom-out --------------------------------------------------------------- */
 /** The squirrel above its feet, and the least it shrinks to, so it stays easy to see. */
 const SQUIRREL_HEIGHT = 134;
 export const SQUIRREL_LEAST = 0.42;
@@ -122,9 +161,6 @@ export function wordsBox(width: number, height: number, feet: number): { width: 
 
 /* Measuring ------------------------------------------------------------------ */
 
-/** What's timed on its own: the pan, the zoom-out, and the words after it. */
-export type MovePart = 'pan' | 'zoom' | 'stars';
-
 export interface PartFrames {
   frames: number;
   ms: number;
@@ -136,7 +172,7 @@ export interface PartFrames {
 /** One part's frames: `null` when nothing moved (Still). */
 export interface MoveRun {
   id: number;
-  part: MovePart;
+  part: MovingPhase;
   steps: number;
   width: number;
   height: number;
@@ -149,11 +185,8 @@ export interface MoveRun {
 export const startPart = (tier: Tier): PartFrames => ({ frames: 0, ms: 0, slowest: 0, from: tier, to: tier });
 export const addFrame = (part: PartFrames, dt: number, tier: Tier): PartFrames => ({ ...part, frames: part.frames + 1, ms: part.ms + dt, slowest: Math.max(part.slowest, dt), to: tier });
 
-/** Which part of a move is under way this long (ms) after it started. */
-export const partAt = (move: 'pan' | 'zoom', elapsed: number): MovePart => (move === 'pan' ? 'pan' : elapsed <= ZOOM_OUT_MS ? 'zoom' : 'stars');
-
 /** How many runs stay on screen. */
-export const RUNS_KEPT = 6;
+export const RUNS_KEPT = 8;
 
 /** How fast each repeating forest moves. */
 export const FOREST_FACTORS = [FACTORS.far, FACTORS.near] as const;

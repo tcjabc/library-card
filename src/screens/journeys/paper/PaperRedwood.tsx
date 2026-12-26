@@ -164,16 +164,14 @@ interface TreeProps {
   pictures: Pictures;
   /** The step's branch takes its colour as the squirrel lands on it. */
   arriving?: boolean;
-  /** Only the branches from this step up (the finale's view of the treetop). */
-  lowest?: number;
 }
 
 /** The trunk, branches, crown and floor. */
 export const Tree = memo(
-  function Tree({ steps, step, pictures, arriving = false, lowest = 1 }: TreeProps) {
+  function Tree({ steps, step, pictures, arriving = false }: TreeProps) {
     const { background } = pictures;
     const ground = groundY(steps);
-    const all = Array.from({ length: steps - lowest + 1 }, (_, i) => steps - i);
+    const all = Array.from({ length: steps }, (_, i) => steps - i);
     const branch = (i: number, read: boolean, colouring = false) => {
       const side = sideOf(i) > 0 ? 'right' : 'left';
       const name: PictureName = `branch-${side}${read ? '' : '-pale'}`;
@@ -198,7 +196,7 @@ export const Tree = memo(
       </div>
     );
   },
-  (a, b) => a.steps === b.steps && a.step === b.step && a.arriving === b.arriving && a.lowest === b.lowest && a.pictures.loaded.size === b.pictures.loaded.size,
+  (a, b) => a.steps === b.steps && a.step === b.step && a.arriving === b.arriving && a.pictures.loaded.size === b.pictures.loaded.size,
 );
 
 /** A step's numbered paper disc. */
@@ -231,11 +229,10 @@ interface SquirrelProps {
   picture?: string;
   /** The reader's avatar, worn as a badge. */
   badge?: ReactNode;
-  hopMs?: number;
 }
 
 /** The traveller: at rest on its branch, hopping to the next when the step changes. */
-export function Squirrel({ steps, step, tier, picture, badge, hopMs = HOP_MS }: SquirrelProps) {
+export function Squirrel({ steps, step, tier, picture, badge }: SquirrelProps) {
   const body = useRef<HTMLDivElement>(null);
   const turn = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLSpanElement>(null);
@@ -250,16 +247,16 @@ export function Squirrel({ steps, step, tier, picture, badge, hopMs = HOP_MS }: 
     const to = restingPlace(step, steps);
     const hop = body.current.animate(
       { transform: hopPath(from, to).map((p) => move(p.x, p.y)) },
-      { duration: hopMs, easing: 'cubic-bezier(0.35, 0, 0.45, 1)' },
+      { duration: HOP_MS, easing: 'cubic-bezier(0.35, 0, 0.45, 1)' },
     );
     // It looks where it's going, and turns round once it's there.
     const turning = [{ transform: `scaleX(${from.side})` }, { transform: `scaleX(${from.side})`, offset: 0.85 }, { transform: `scaleX(${to.side})` }];
-    const facing = [turn.current, face.current].map((el) => el?.animate(turning, { duration: hopMs + 150 }));
+    const facing = [turn.current, face.current].map((el) => el?.animate(turning, { duration: HOP_MS + 150 }));
     return () => {
       hop.cancel();
       facing.forEach((animation) => animation?.cancel());
     };
-  }, [step, steps, tier, hopMs]);
+  }, [step, steps, tier]);
 
   const ambient = tier === 'full' || tier === 'no-close';
   return (

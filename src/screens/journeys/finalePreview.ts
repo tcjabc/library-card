@@ -10,6 +10,8 @@ import type { ResolvedJourney } from '../../journeys/resolve';
 
 export interface FinalePreview {
   journey: ResolvedJourney;
+  /** As the first time on a device (a paper finish can't be skipped then), or again. */
+  first: boolean;
   /** A new number each time, so playing the same journey again starts it afresh. */
   run: number;
 }
@@ -19,9 +21,9 @@ let runs = 0;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
 
-export function playFinalePreview(journey: ResolvedJourney): void {
+export function playFinalePreview(journey: ResolvedJourney, first: boolean): void {
   runs += 1;
-  current = { journey, run: runs };
+  current = { journey, first, run: runs };
   notify();
 }
 

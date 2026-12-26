@@ -3,6 +3,7 @@ import { MAX_CUSTOM_JOURNEY_STEPS, MIN_CUSTOM_JOURNEY_STEPS } from '../data';
 import { getJourney, JOURNEYS, type JourneyId } from '../journeys/journeys';
 import { playFinalePreview } from '../screens/journeys/finalePreview';
 import { strings } from '../strings';
+import { Segmented } from '../ui/Segmented';
 import { finalePreviewJourney } from './finalePreview';
 
 const t = strings.dev;
@@ -16,11 +17,12 @@ export function FinalePanel() {
   const ids = { journey: useId(), length: useId(), note: useId() };
   const [theme, setTheme] = useState<JourneyId>(JOURNEYS[0].id);
   const [steps, setSteps] = useState<number>(JOURNEYS[0].steps);
+  const [first, setFirst] = useState(true);
   const valid = Number.isInteger(steps) && steps >= MIN_CUSTOM_JOURNEY_STEPS && steps <= MAX_CUSTOM_JOURNEY_STEPS;
 
   const play = () => {
     const journey = finalePreviewJourney(theme, steps);
-    if (journey) playFinalePreview(journey);
+    if (journey) playFinalePreview(journey, first);
   };
 
   return (
@@ -61,6 +63,15 @@ export function FinalePanel() {
           value={Number.isFinite(steps) ? steps : ''}
           aria-describedby={ids.note}
           onChange={(e) => setSteps(e.target.valueAsNumber)}
+        />
+        <Segmented
+          label={t.finaleShown}
+          value={first ? 'first' : 'again'}
+          options={[
+            { value: 'first', label: t.finaleFirst },
+            { value: 'again', label: t.finaleAgain },
+          ]}
+          onChange={(value) => setFirst(value === 'first')}
         />
         <button type="button" className="btn" disabled={!valid} onClick={play}>
           {t.finalePlay}

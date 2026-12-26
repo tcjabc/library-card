@@ -6,22 +6,6 @@
  * `animation: none` (reduced motion, a skip) shows the finished picture.
  */
 
-.journey-finale {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Waiting for the art, or for the tab to be visible: laid out (so it can draw ahead), not shown. */
-.journey-finale--waiting {
-  visibility: hidden;
-}
-
-.journey-finale--shown {
-  animation: finale-in var(--duration-finale-in) ease-out both;
-}
-
 /*
  * The scene fills the dialog, not the large viewport (the journey screen's 100lvh): the
  * celebration never scrolls the page, so a browser toolbar never slides over its bottom (iPhone
@@ -45,12 +29,6 @@
     height: calc(100% / var(--finale-compact-scale));
     transform: scale(var(--finale-compact-scale));
     transform-origin: 0 0;
-  }
-}
-
-@keyframes finale-in {
-  from {
-    opacity: 0;
   }
 }
 

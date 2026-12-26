@@ -477,6 +477,46 @@
   }
 }
 
+/* A finish's scene, behind the card (JourneyFinale.tsx, FinishCelebration.tsx): it fills the dialog. */
+.journey-finale {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Waiting for the art, or for the tab to be visible: laid out (so it can draw ahead), not shown. */
+.journey-finale--waiting {
+  visibility: hidden;
+}
+
+.journey-finale--shown {
+  animation: finale-in var(--duration-finale-in) ease-out both;
+}
+
+@keyframes finale-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Next, on a paper finish's still pictures: under the words, or beside them on a screen on its side. */
+.celebration__next {
+  position: absolute;
+  bottom: max(var(--space-5), env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+}
+
+@media (orientation: landscape) and (max-height: 50rem) {
+  .celebration__next {
+    left: auto;
+    right: max(var(--space-5), env(safe-area-inset-right));
+    transform: none;
+  }
+}
+
 .celebration__badge {
   display: grid;
   place-items: center;

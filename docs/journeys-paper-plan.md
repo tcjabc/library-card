@@ -1,6 +1,7 @@
 # Paper journeys: the plan
 
-Approved 2026-12-26. Design only: nothing here is built yet. It covers cut-paper versions of the
+Approved 2026-12-26. Built so far (for 1.55.0): the finish flow, on Redwood, and the shortest journey of 5
+books. The seven journeys aren't built yet. It covers cut-paper versions of the
 seven journeys that still have their old art, a new finish flow, and a shortest journey of 5 books.
 Redwood Tree is already in paper (1.54.0; `docs/journeys.md`, "Paper art").
 
@@ -137,6 +138,8 @@ the end.
 
 ## The finish flow
 
+Built for 1.55.0, on Redwood (`docs/journeys.md`, "The finish").
+
 1. **Not on the journey screen when it finishes:** a pop-up offers "See the finish" or "Later". The
    art loads while it shows. On the journey screen there is no pop-up: the finish starts at once. With
    several waiting, the oldest comes first.
@@ -162,10 +165,11 @@ the end.
 9. **Art missing or offline:** it waits up to 5 s, then shows the plain celebration.
 10. **Journeys not yet in paper:** they get the pop-up and keep today's finale, skip and 800 ms art wait.
 
-**Main risk:** the G Pad's speed during a pan and zoom-out hasn't been measured. Measure both on the
-Chrome 103 emulator early in the build, then check them on the G Pad.
+**Main risk, checked 2026-12-26:** the G Pad ran a 30-book pan and zoom-out at about 17 ms a frame, at Full.
 
 ## Shortest journey: 5 books
+
+Built for 1.55.0.
 
 Ships with the finish flow release, **as its own commit**. New lengths run from 5 to 30 on every
 journey; only the places where a length is chosen change.

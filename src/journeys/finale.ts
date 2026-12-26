@@ -124,3 +124,78 @@ export function finaleAfterSlow(cap: Decor): 'loops-off' | 'end' | 'keep' {
   if (cap === 'reduced') return 'loops-off';
   return 'keep';
 }
+
+/* The finish of a journey in cut paper (1.55.0) ------------------------------- */
+
+/**
+ * A paper journey's finish (docs/journeys.md, "The finish"): the pan up the whole journey, its payoff,
+ * the zoom-out, "Well Done" in stars, then the same medal card as every celebration. Without motion
+ * (reduced motion, Sky decoration None, or frames too slow for any moving level) it's two still
+ * pictures, each with a Next button: the finish, then the zoomed-out view with the words.
+ *
+ * The first time a finish plays on a device it can't be skipped (finishRecord.ts): `skip` does
+ * nothing. Leaving (Back, Escape) isn't an event here: it closes the celebration, unseen.
+ */
+export type MovingPhase = 'pan' | 'payoff' | 'zoom' | 'stars';
+export type StillPhase = 'still-finish' | 'still-stars';
+export type FinishPhase = 'waiting' | MovingPhase | StillPhase | 'party';
+
+/** The pan's time at the shortest and the longest journey (ms), and those journeys' books. */
+const PAN = { short: 3000, long: 6000, from: 5, to: 30 } as const;
+export function panMs(steps: number): number {
+  const share = Math.min(1, Math.max(0, (steps - PAN.from) / (PAN.to - PAN.from)));
+  return Math.round(PAN.short + share * (PAN.long - PAN.short));
+}
+export const PAYOFF_MS = 2000;
+export const ZOOM_OUT_MS = 1500;
+export const STARS_MS = 2500;
+/** The scene fades in and stands still this long before the pan, so its first drawing is over (ms). */
+export const FINISH_SETTLE_MS = 600;
+/** How long a paper journey's pictures may take once the page is visible (ms); then the plain celebration. */
+export const FINISH_ART_WAIT_MS = 5000;
+
+/** How long each moving phase lasts (ms). */
+export const finishTimes = (steps: number): Record<MovingPhase, number> => ({
+  pan: FINISH_SETTLE_MS + panMs(steps),
+  payoff: PAYOFF_MS,
+  zoom: ZOOM_OUT_MS,
+  stars: STARS_MS,
+});
+
+export interface FinishState {
+  phase: FinishPhase;
+  /** Whether the scene shows (behind the card too). */
+  scene: boolean;
+}
+
+export const FINISH_START: FinishState = { phase: 'waiting', scene: true };
+
+/**
+ * - `start`: the pictures are there and the page is visible;
+ * - `art-timeout`: they weren't in FINISH_ART_WAIT_MS, or can't be had;
+ * - `end`: a moving phase's time is up; `next`: the Next button on a still picture;
+ * - `slow`: slow frames took the scene to its lowest level;
+ * - `skip`: a tap, Enter or Space.
+ */
+export type FinishEvent = 'start' | 'art-timeout' | 'end' | 'next' | 'slow' | 'skip';
+
+const AFTER: Record<MovingPhase, FinishPhase> = { pan: 'payoff', payoff: 'zoom', zoom: 'stars', stars: 'party' };
+export const isMoving = (phase: FinishPhase): phase is MovingPhase => phase in AFTER;
+export const isStill = (phase: FinishPhase): phase is StillPhase => phase === 'still-finish' || phase === 'still-stars';
+
+export function finishStep(state: FinishState, event: FinishEvent, { moves, canSkip }: { moves: boolean; canSkip: boolean }): FinishState {
+  const { phase } = state;
+  if (phase === 'party') return state;
+  if (event === 'skip') return canSkip ? { phase: 'party', scene: phase !== 'waiting' } : state;
+  if (phase === 'waiting') {
+    if (event === 'start') return { phase: moves ? 'pan' : 'still-finish', scene: true };
+    return event === 'art-timeout' ? { phase: 'party', scene: false } : state;
+  }
+  if (isMoving(phase)) {
+    if (event === 'end') return { phase: AFTER[phase], scene: true };
+    // Never straight to the medal: the still picture of what was playing, then the rest.
+    if (event === 'slow') return { phase: phase === 'pan' || phase === 'payoff' ? 'still-finish' : 'still-stars', scene: true };
+    return state;
+  }
+  return event === 'next' ? { phase: phase === 'still-finish' ? 'still-stars' : 'party', scene: true } : state;
+}

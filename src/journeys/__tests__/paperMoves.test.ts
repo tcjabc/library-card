@@ -1,35 +1,40 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { finalePictures, PICTURE_CACHE, pictureNames, pictureTotals, STAR_PICTURES, TWINKLES, urlOf } from '../../screens/journeys/paper/pictures';
+import { finishPictures, noFinish, PICTURE_CACHE, pictureNames, pictureTotals, STAR_PICTURES, TWINKLES, urlOf } from '../../screens/journeys/paper/pictures';
 import shared from '../../screens/journeys/paper/shared/pictures.json';
+import { finishTimes, panMs, PAYOFF_MS, STARS_MS } from '../finale';
 import {
   addFrame,
+  burst,
+  BURST_AFTER_MS,
+  BURST_MS,
   climbStops,
   DUSK_MS,
+  LEAP_AFTER_MS,
+  LEAP_MS,
+  leapStops,
   panCamera,
-  panMs,
-  partAt,
   passesBy,
   repeatStops,
   SQUIRREL_LEAST,
-  STARS_MS,
   startPart,
+  stepFromCrown,
   WORDS_AFTER_MS,
   WORDS_MS,
   wordsBox,
-  ZOOM_OUT_MS,
   zoomPlan,
 } from '../paperMoves';
 import { backdropAt, crownTop, FACTORS, FOREST_REPEAT, groundY, LENGTHS, passerAt, passerPlace, passers, restingPlace, worldHeight } from '../paperScene';
 
-// The rough pan and zoom-out on #/dev/redwood (docs/journeys-paper-plan.md, "The finish flow").
+// The paper finish's moves (docs/journeys.md, "The finish").
 
 const HEIGHTS = [390, 620, 844, 1100];
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 describe('the pan', () => {
   it('takes 3 s at 5 books and 6 s at 30', () => {
-    expect([3, 5, 15, 30].map(panMs)).toEqual([3000, 3000, 4200, 6000]);
+    expect([3, 4, 5, 15, 30].map(panMs)).toEqual([3000, 3000, 3000, 4200, 6000]);
+    expect(finishTimes(15)).toEqual({ pan: 4800, payoff: 2000, zoom: 1500, stars: 2500 });
   });
 
   it('starts on the forest floor and ends at the crown, the squirrel in view all the way', () => {
@@ -89,6 +94,35 @@ describe('the pan', () => {
   });
 });
 
+describe('the payoff', () => {
+  it('leaps from the last step to the very top of the crown, where the zoom-out begins', () => {
+    for (const steps of LENGTHS) {
+      const leap = leapStops(steps);
+      expect(leap[0]).toEqual({ offset: 0, ...stepFromCrown(steps) });
+      expect(leap.at(-1)).toMatchObject({ offset: 1, x: 0, y: 0 });
+      expect(stepFromCrown(steps).y).toBeGreaterThan(0);
+      for (const height of HEIGHTS) {
+        const { squirrel, top } = zoomPlan(steps, height, 60);
+        expect(squirrel[0].y + top).toBeCloseTo(crownTop(steps) + 40);
+        expect(panCamera(steps, height).to).toBeGreaterThanOrEqual(top);
+      }
+    }
+  });
+
+  it('bursts butterflies of both colours, inside the view, done before the zoom-out', () => {
+    for (const width of [360, 390, 430, 768, 1280]) {
+      const flying = burst(width, 300);
+      expect(new Set(flying.map((b) => b.kind)).size).toBe(2);
+      expect(flying.filter((b) => b.y < -60).length).toBeGreaterThanOrEqual(flying.length - 2);
+      for (const b of flying) {
+        expect(Math.abs(b.x) + b.size / 2).toBeLessThanOrEqual(width / 2);
+        expect(BURST_AFTER_MS + b.after + BURST_MS - 135).toBeLessThan(PAYOFF_MS);
+      }
+    }
+    expect(LEAP_AFTER_MS + LEAP_MS).toBeLessThan(PAYOFF_MS);
+  });
+});
+
 describe('the zoom-out', () => {
   it('ends with the whole tree on the bottom edge and the squirrel clear of the bar', () => {
     for (const steps of LENGTHS)
@@ -131,12 +165,6 @@ describe('the zoom-out', () => {
 });
 
 describe('timing a move', () => {
-  it('keeps the zoom-out and the words apart', () => {
-    expect(partAt('pan', 5000)).toBe('pan');
-    expect(partAt('zoom', ZOOM_OUT_MS)).toBe('zoom');
-    expect(partAt('zoom', ZOOM_OUT_MS + 1)).toBe('stars');
-  });
-
   it('adds up the frames, the slowest, and the level it started and ended on', () => {
     const part = addFrame(addFrame(addFrame(startPart('full'), 16, 'full'), 50, 'no-close'), 24, 'no-close');
     expect(part).toEqual({ frames: 3, ms: 90, slowest: 50, from: 'full', to: 'no-close' });
@@ -153,20 +181,33 @@ describe('the star pictures', () => {
     for (const name of STAR_PICTURES) for (const scale of ['1.5', '2'] as const) expect(urlOf(name, scale), name).toBeTruthy();
   });
 
-  it('never load on a journey screen or in the finale', () => {
+  it('never load on a journey screen, only for the finish', () => {
     for (const name of STAR_PICTURES) {
       expect(pictureNames(true)).not.toContain(name);
-      expect(finalePictures(15, 844)).not.toContain(name);
+      expect(finishPictures('still')).toContain(name);
     }
+  });
+
+  it('stop the finish when what it can’t do without didn’t load', () => {
+    const all = new Set(finishPictures('full'));
+    const without = (name: string) => new Set([...all].filter((n) => n !== name));
+    expect(noFinish({ arrived: false, loaded: new Set() })).toBe(false);
+    expect(noFinish({ arrived: true, loaded: all })).toBe(false);
+    for (const name of ['trunk', 'crown', 'wide-forest', 'well-done']) expect(noFinish({ arrived: true, loaded: without(name) }), name).toBe(true);
+    expect(noFinish({ arrived: true, loaded: without('cloud-small') })).toBe(false);
   });
 
   it('fit in the offline cache beside Redwood’s, and in the journey’s budget without what a finish never shows', () => {
     const cap = Number(read('../../../vite.config.ts').match(new RegExp(`${PICTURE_CACHE}'[\\s\\S]*?maxEntries: (\\d+)`))?.[1]);
     expect(cap).toBeGreaterThanOrEqual((pictureNames(true).length + STAR_PICTURES.length) * 2);
-    const finish = [...pictureNames(true).filter((name) => !['branch-left-pale', 'branch-right-pale', 'step-unread'].includes(name)), ...STAR_PICTURES];
-    const { bytes, decoded } = pictureTotals(finish, '2');
-    expect(bytes).toBeLessThan(700 * 1024);
-    expect(decoded).toBeLessThan(26 * 1048576);
+    const finish = finishPictures('full');
+    for (const name of ['branch-left-pale', 'branch-right-pale', 'step-unread']) expect(finish).not.toContain(name);
+    for (const scale of ['1.5', '2'] as const) {
+      const { bytes, decoded } = pictureTotals(finish, scale);
+      expect(bytes).toBeLessThan(700 * 1024);
+      expect(decoded).toBeLessThan(26 * 1048576);
+    }
+    expect(finishPictures('no-ambient')).not.toContain('close-left');
   });
 
   it('twinkle in a few places inside the words', () => {
