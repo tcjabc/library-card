@@ -32,7 +32,11 @@ export function drift(scene: Pick<PaperScene, 'direction' | 'layout'>, factor: n
 export const whenAt = ({ steps, disc }: Layout, step: number): number => disc(Math.min(Math.max(step, 0.5), steps)).y - 364;
 
 /** The share of the way (a layer piece's `at`) at which a step is in the middle of the view. */
-export const shareAt = (layout: Layout, step: number): number => Math.min(1, Math.max(0, (whenAt(layout, step) - 58) / Math.max(1, layout.height - VIEW)));
+export function shareAt(layout: Layout, step: number): number {
+  const down = (whenAt(layout, step) - 58) / Math.max(1, layout.height - VIEW);
+  // A journey that goes up starts at the bottom.
+  return Math.min(1, Math.max(0, layout.disc(1).y > layout.disc(layout.steps).y ? 1 - down : down));
+}
 
 /** Passers every `books` books from `first` on, while they're between two shares of the journey. */
 export function every(layout: Layout, books: number, first: number, make: (at: number, i: number) => Passer, [from, to]: readonly [number, number] = [0, 1]): Passer[] {

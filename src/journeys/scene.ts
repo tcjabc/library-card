@@ -42,7 +42,6 @@ export const SCENES: Partial<Record<JourneyId, SceneConfig>> = {
   skyscraper: { travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } },
   rapunzel_tower: { travel: 480, factors: { far: 0.2, mid: 0.6, near: 1 } },
   ladder_to_the_moon: { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } },
-  rocket_through_space: { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } },
 };
 
 /** The journeys drawn in cut paper instead have none (paperThemes.ts). */

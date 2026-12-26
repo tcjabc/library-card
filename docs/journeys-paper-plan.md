@@ -1,7 +1,7 @@
 # Paper journeys: the plan
 
 Approved 2026-12-26. Built so far (for 1.55.0): the finish flow, on Redwood, and the shortest journey of 5
-books. The seven journeys are being built on the branch `paper-journeys`, one commit each: Hot-Air Balloon is in 1.56.0, Ocean Deep in 1.57.0. It covers cut-paper versions of the
+books. The seven journeys are being built on the branch `paper-journeys`, one commit each: Hot-Air Balloon is in 1.56.0, Ocean Deep in 1.57.0, Rocket in 1.58.0. It covers cut-paper versions of the
 seven journeys that still have their old art, a new finish flow, and a shortest journey of 5 books.
 Redwood Tree is already in paper (1.54.0; `docs/journeys.md`, "Paper art").
 

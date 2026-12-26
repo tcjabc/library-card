@@ -208,23 +208,6 @@
   --journey-scene-ladder-hill: #2a2f66;
   --journey-scene-ladder-window: #ffd86b;
 
-  --journey-scene-rocket-sky-high: #3b2f7a;
-  --journey-scene-rocket-sky-mid: #1f2a66;
-  --journey-scene-rocket-sky-edge: #4a6fb8;
-  --journey-scene-rocket-sky-low: #9fd0f2;
-  --journey-scene-rocket-star: #fff8dc;
-  --journey-scene-rocket-nebula-a: rgba(240, 101, 149, 0.2);
-  --journey-scene-rocket-nebula-b: rgba(116, 143, 252, 0.22);
-  --journey-scene-rocket-ringed: #f0a35a;
-  --journey-scene-rocket-ring: #ffd8a8;
-  --journey-scene-rocket-flame: #ff922b;
-  --journey-scene-rocket-flame-core: #ffe066;
-  --journey-scene-rocket-body: #f8f9fa;
-  --journey-scene-rocket-red: #e03131;
-  --journey-scene-rocket-window: #4dabf7;
-  --journey-scene-rocket-panel: #4c6ef5;
-  --journey-scene-rocket-satellite: #ced4da;
-  --journey-scene-rocket-streak: rgba(255, 255, 255, 0.6);
   /* Finale flourishes (1.29.0, journeyFinale.css): drawn only for the finale. */
   /* Redwood Tree in cut paper (src/screens/journeys/paper): what's behind and under the baked pictures, and the numbers on them. */
   --paper-redwood-sky: #a8d8d2;
@@ -245,6 +228,15 @@
   --paper-ocean-deep: #0f2249;
   --paper-ocean-ground: #a98a5c;
   --paper-ocean-track: #c98f35;
+  /* Rocket Through Space: space, its colour at the launch and at the top, the grass and the chain; and the air's three upper bands. */
+  --paper-rocket-sky: #1d1c50;
+  --paper-rocket-start: #1d1c50;
+  --paper-rocket-top: #1a1747;
+  --paper-rocket-ground: #438243;
+  --paper-rocket-track: #c98f35;
+  --paper-rocket-air-1: #36398a;
+  --paper-rocket-air-2: #4a68b8;
+  --paper-rocket-air-3: #74a9d6;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -261,12 +253,6 @@
   --journey-scene-tower-firework-c: #7048e8;
   --journey-scene-rapunzel-sparkle: #fff3b0;
   --journey-scene-ladder-halo: rgba(255, 248, 220, 0.35);
-  --journey-scene-rocket-trail: rgba(255, 255, 255, 0.7);
-  --journey-scene-rocket-asteroid: #8c7b6b;
-  --journey-scene-rocket-asteroid-dark: #6b5d50;
-  --journey-scene-rocket-glow: rgba(200, 235, 255, 0.75);
-  --journey-scene-rocket-planet: #3b8fd6;
-  --journey-scene-rocket-planet-band: #5fb0e8;
 
   /* The launch shelf: wood, the shelf's back, and eight book colours (each 4:1 or more on the back). */
   --launch-wood: #b07a45;
@@ -985,23 +971,6 @@
     --journey-scene-ladder-hill: #0c0f2a;
     --journey-scene-ladder-window: #e6b84a;
 
-    --journey-scene-rocket-sky-high: #241a4a;
-    --journey-scene-rocket-sky-mid: #12173f;
-    --journey-scene-rocket-sky-edge: #1f3362;
-    --journey-scene-rocket-sky-low: #2f4f7a;
-    --journey-scene-rocket-star: #e8e4c8;
-    --journey-scene-rocket-nebula-a: rgba(194, 85, 122, 0.18);
-    --journey-scene-rocket-nebula-b: rgba(92, 110, 200, 0.2);
-    --journey-scene-rocket-ringed: #c27e45;
-    --journey-scene-rocket-ring: #d9b088;
-    --journey-scene-rocket-flame: #e8590c;
-    --journey-scene-rocket-flame-core: #fcc419;
-    --journey-scene-rocket-body: #d9dde6;
-    --journey-scene-rocket-red: #c92a2a;
-    --journey-scene-rocket-window: #339af0;
-    --journey-scene-rocket-panel: #3b5bdb;
-    --journey-scene-rocket-satellite: #9aa3b5;
-    --journey-scene-rocket-streak: rgba(255, 255, 255, 0.4);
     /* Finale flourishes (1.29.0). */
     --paper-dim: rgba(14, 20, 42, 0.32);
     --paper-dim-deep: rgba(14, 20, 42, 0.16);
@@ -1011,12 +980,6 @@
     --journey-scene-tower-firework-c: #9775fa;
     --journey-scene-rapunzel-sparkle: #f0e1a0;
     --journey-scene-ladder-halo: rgba(255, 248, 220, 0.2);
-    --journey-scene-rocket-trail: rgba(255, 255, 255, 0.45);
-    --journey-scene-rocket-asteroid: #6b5d50;
-    --journey-scene-rocket-asteroid-dark: #4e4339;
-    --journey-scene-rocket-glow: rgba(120, 170, 220, 0.5);
-    --journey-scene-rocket-planet: #1f5f8f;
-    --journey-scene-rocket-planet-band: #2f78ad;
 
     --launch-wood: #7a5332;
     --launch-wood-shade: #5c3e25;

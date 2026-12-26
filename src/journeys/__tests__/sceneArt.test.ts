@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import LadderToTheMoonScene from '../../screens/journeys/scenes/LadderToTheMoonScene';
 import OceanCliffScene from '../../screens/journeys/scenes/OceanCliffScene';
 import RapunzelTowerScene from '../../screens/journeys/scenes/RapunzelTowerScene';
-import RocketThroughSpaceScene from '../../screens/journeys/scenes/RocketThroughSpaceScene';
 import SkyscraperScene from '../../screens/journeys/scenes/SkyscraperScene';
 import { SCENE_ART } from '../../screens/journeys/sceneArt';
 import { FLOURISH_KINDS } from '../../screens/journeys/scenes/art';
@@ -21,7 +20,6 @@ const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>
   skyscraper: SkyscraperScene,
   rapunzel_tower: RapunzelTowerScene,
   ladder_to_the_moon: LadderToTheMoonScene,
-  rocket_through_space: RocketThroughSpaceScene,
 };
 
 const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => renderToStaticMarkup(createElement(ART[id], { layer, finale }))).join('');
@@ -32,7 +30,6 @@ const ART_1_28: Record<string, string> = {
   skyscraper: 'dd9c99b8cb072964',
   rapunzel_tower: '2e87e8c8c38ea056',
   ladder_to_the_moon: '9c438f0557a0fc4e',
-  rocket_through_space: '8d5a740f0f851d75',
 };
 
 const finaleCss = readFileSync(new URL('../../screens/journeys/journeyFinale.css', import.meta.url), 'utf8');

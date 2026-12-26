@@ -10,8 +10,8 @@ import { followScroll, layerDriver, placeLayers, type ScrollHost } from '../scen
 // 1.20.1: the scene's layers get their own transforms, and the frame callback only writes.
 // Tests run in Node: the browser is a fake that counts every read and write.
 
-const ROCKET = sceneFor('rocket_through_space')!;
-const TRAVELS = SCENE_LAYERS.map((layer) => layerTravel(ROCKET, layer)); // 128, 384, 640
+const LADDER = sceneFor('ladder_to_the_moon')!;
+const TRAVELS = SCENE_LAYERS.map((layer) => layerTravel(LADDER, layer)); // 128, 384, 640
 
 function fakeBrowser(start: { scrollTop?: number; scrollHeight: number; viewHeight: number }) {
   const state = { scrollTop: start.scrollTop ?? 0, scrollHeight: start.scrollHeight, viewHeight: start.viewHeight };
@@ -308,7 +308,7 @@ describe('JourneyScene: the shift lives on the three layers, not on a parent the
   });
 
   it('renders three layer boxes and sets no --journey-shift anywhere', () => {
-    const journey = getJourney('rocket_through_space')!;
+    const journey = getJourney('ladder_to_the_moon')!;
     const html = renderToStaticMarkup(createElement(JourneyScene, { journey, progress: 15, readerId: 'r', recordId: 'j', trackRef: { current: null } }));
     expect(html.match(/class="journey-scene__layer journey-scene__layer--(far|mid|near)"/g)).toHaveLength(3);
     expect(html).not.toContain('--journey-shift');

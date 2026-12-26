@@ -6,7 +6,7 @@ import type { JourneyId } from './journeys';
  * never its id, so every length gets it: the built-in, the standard ones and the household's own. (On its
  * own, so the startup bundle can ask without the scenes' numbers.)
  */
-export const PAPER_NAMES = { redwood: 'redwood_tree', balloon: 'hot_air_balloon', ocean: 'ocean_deep' } as const satisfies Record<string, JourneyId>;
+export const PAPER_NAMES = { redwood: 'redwood_tree', balloon: 'hot_air_balloon', ocean: 'ocean_deep', rocket: 'rocket_through_space' } as const satisfies Record<string, JourneyId>;
 
 export const PAPER_THEMES: readonly JourneyId[] = Object.values(PAPER_NAMES);
 export const isPaper = (journey: { theme: JourneyId }): boolean => PAPER_THEMES.includes(journey.theme);

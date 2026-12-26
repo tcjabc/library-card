@@ -17,5 +17,4 @@ export const SCENE_ART: Partial<Record<JourneyId, LazyExoticComponent<SceneArt>>
   skyscraper: lazy(() => import('./scenes/SkyscraperScene')),
   rapunzel_tower: lazy(() => import('./scenes/RapunzelTowerScene')),
   ladder_to_the_moon: lazy(() => import('./scenes/LadderToTheMoonScene')),
-  rocket_through_space: lazy(() => import('./scenes/RocketThroughSpaceScene')),
 };

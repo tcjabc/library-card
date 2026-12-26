@@ -15,13 +15,14 @@ import { newPicture, svgDocument } from './paper.mjs';
 import { PICTURES as BALLOON } from './balloon.mjs';
 import { PICTURES as OCEAN } from './ocean.mjs';
 import { PICTURES as REDWOOD } from './redwood.mjs';
+import { PICTURES as ROCKET } from './rocket.mjs';
 import { PICTURES as SHARED } from './stars.mjs';
 
 /** The two sizes shipped: 1.5 pixels per CSS px, and 2 (screens over 1.6: iPhone, iPad, and the G Pad, which reported 2x). */
 const SCALES = [1.5, 2];
 const PAPER = new URL('../../src/screens/journeys/paper/', import.meta.url);
 /** Each folder of pictures: a journey's own, and what they all use. */
-const SETS = { redwood: REDWOOD, balloon: BALLOON, ocean: OCEAN, shared: SHARED };
+const SETS = { redwood: REDWOOD, balloon: BALLOON, ocean: OCEAN, rocket: ROCKET, shared: SHARED };
 const SVG_OUT = new URL('../../dev-dist/paper/', import.meta.url);
 const WEBP = { quality: 66, alphaQuality: 80, effort: 6, smartSubsample: true };
 /** The backdrops, behind everything: smaller files, and softer is right there. */
