@@ -361,6 +361,11 @@ to 30 (the built-in, the standard ones, the household's own), looked up by `them
   shows (about 320 KB at 2x for a tall tree). Later than 800 ms, or no trunk and crown: the plain celebration.
 - **Zooming out** to the whole tree is only on `#/dev/redwood` for now. It returns to the journey with the new finish
   flow.
+- **"Play pan" and "Play zoom-out"** on `#/dev/redwood` are rough versions of the new finish flow's moves
+  (`docs/journeys-paper-plan.md`), there only to be timed: `src/journeys/paperMoves.ts` (pure, unit-tested) and
+  `PaperMoves.tsx`. The zoom-out ends in dusk with "Well Done" in stars, timed on its own. Each run starts afresh
+  from the chosen level and shows its average and slowest frame, and the level it started and ended on. The stars
+  (`scripts/bake-journeys/stars.mjs`, baked into `paper/shared`) load only with "Play zoom-out".
 - **Motion levels**: Full, No close passes, No ambient motion (parallax and hops only), Still. The Sky decoration
   setting is the ceiling: Full; Reduced = No ambient motion; None = Still. A second of slow frames lowers it one level
   for that visit only, never back up. Reduced motion is always Still.

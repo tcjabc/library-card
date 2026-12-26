@@ -260,7 +260,7 @@ describe('the baked pictures', () => {
 });
 
 describe('the styles', () => {
-  const css = read('../../screens/journeys/paper/paper.css') + read('../../screens/journeys/paper/paperJourney.css');
+  const css = read('../../screens/journeys/paper/paper.css') + read('../../screens/journeys/paper/paperJourney.css') + read('../../screens/journeys/paper/paperMoves.css');
 
   it('use tokens that exist, and no colour of their own', () => {
     const theme = read('../../theme.css');

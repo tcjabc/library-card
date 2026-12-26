@@ -1,21 +1,24 @@
 /**
- * npm run bake-journeys: bakes the journeys' paper art (redwood.mjs) into the WebP files the app
- * ships, and pictures.json (sizes, for layout and for the developer page's totals). Run it by hand
+ * npm run bake-journeys: bakes the journeys' paper art (redwood.mjs, and stars.mjs for all of them) into the WebP files the app
+ * ships, and each folder's pictures.json (sizes, for layout and for the developer page's totals). Run it by hand
  * after changing the art and commit what it writes; the normal build never bakes.
  *
  *   npm run bake-journeys              every picture
  *   npm run bake-journeys -- crown     only these (pictures.json keeps the others)
  *   npm run bake-journeys -- --svg     also the SVG sources, into dev-dist/paper (not committed)
  */
-import { mkdirSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { newPicture, svgDocument } from './paper.mjs';
-import { PICTURES } from './redwood.mjs';
+import { PICTURES as REDWOOD } from './redwood.mjs';
+import { PICTURES as SHARED } from './stars.mjs';
 
 /** The two sizes shipped: 1.5 pixels per CSS px, and 2 (screens over 1.6: iPhone, iPad, and the G Pad, which reported 2x). */
 const SCALES = [1.5, 2];
-const OUT = new URL('../../src/screens/journeys/paper/redwood/', import.meta.url);
+const PAPER = new URL('../../src/screens/journeys/paper/', import.meta.url);
+/** Each folder of pictures: a journey's own, and what they all use. */
+const SETS = { redwood: REDWOOD, shared: SHARED };
 const SVG_OUT = new URL('../../dev-dist/paper/', import.meta.url);
 const WEBP = { quality: 66, alphaQuality: 80, effort: 6, smartSubsample: true };
 /** The backdrops, behind everything: smaller files, and softer is right there. */
@@ -69,7 +72,7 @@ async function joinTile(image, picture, scale) {
   return sharp(out, { raw: { width: w, height: h, channels: 4 } });
 }
 
-async function bakeOne(name, picture, scale, svgToo) {
+async function bakeOne(out, name, picture, scale, svgToo) {
   const margin = picture.tile ? MARGIN : 0;
   newPicture(); // Drawing never waits, so pictures baked side by side don't share a count.
   const svg = svgDocument(picture.width, picture.height, picture.draw(), margin);
@@ -79,7 +82,7 @@ async function bakeOne(name, picture, scale, svgToo) {
   let image = render(svg, picture.width + margin * 2, picture.height + margin * 2, pixels);
   if (picture.tile) image = await joinTile(image, picture, pixels);
   if (picture.blur) image = image.blur(picture.blur * pixels);
-  const file = fileURLToPath(new URL(`${name}@${pixels}x.webp`, OUT));
+  const file = fileURLToPath(new URL(`${name}@${pixels}x.webp`, out));
   const info = await image.webp(picture.lossless ? { lossless: true, effort: 6 } : picture.backdrop ? BACKDROP_WEBP : WEBP).toFile(file);
   return { file: `${name}@${pixels}x.webp`, bytes: statSync(file).size, pixels: info.width * info.height };
 }
@@ -87,35 +90,42 @@ async function bakeOne(name, picture, scale, svgToo) {
 const args = process.argv.slice(2);
 const svgToo = args.includes('--svg');
 const only = args.filter((a) => !a.startsWith('--'));
-const unknown = only.filter((name) => !(name in PICTURES));
-if (unknown.length) throw new Error(`No such picture: ${unknown.join(', ')}. There are: ${Object.keys(PICTURES).join(', ')}`);
-
-mkdirSync(OUT, { recursive: true });
+const all = Object.values(SETS).flatMap((pictures) => Object.keys(pictures));
+const unknown = only.filter((name) => !all.includes(name));
+if (unknown.length) throw new Error(`No such picture: ${unknown.join(', ')}. There are: ${all.join(', ')}`);
 if (svgToo) mkdirSync(SVG_OUT, { recursive: true });
-const listFile = new URL('pictures.json', OUT);
-const before = only.length ? JSON.parse(readFileSync(listFile, 'utf8')) : {};
 
 /** A few at a time: quicker, without holding every big picture in memory at once. */
 const AT_ONCE = 4;
-const baked = {};
-const waiting = Object.entries(PICTURES).filter(([name]) => !only.length || only.includes(name));
-async function worker() {
-  for (let next = waiting.shift(); next; next = waiting.shift()) {
-    const [name, picture] = next;
-    const files = {};
-    for (const scale of SCALES) files[scale] = await bakeOne(name, picture, scale, svgToo && scale === SCALES[0]);
-    baked[name] = { width: picture.width, height: picture.height, ...(picture.lazy && { lazy: true }), files };
+
+async function bakeSet(folder, pictures) {
+  const waiting = Object.entries(pictures).filter(([name]) => !only.length || only.includes(name));
+  if (!waiting.length) return;
+  const out = new URL(`${folder}/`, PAPER);
+  mkdirSync(out, { recursive: true });
+  const listFile = new URL('pictures.json', out);
+  const before = only.length && existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : {};
+  const baked = {};
+  async function worker() {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const [name, picture] = next;
+      const files = {};
+      for (const scale of SCALES) files[scale] = await bakeOne(out, name, picture, scale, svgToo && scale === SCALES[0]);
+      baked[name] = { width: picture.width, height: picture.height, ...(picture.lazy && { lazy: true }), ...(picture.spots && { spots: picture.spots }), files };
+    }
   }
-}
-await Promise.all(Array.from({ length: AT_ONCE }, worker));
-const list = Object.fromEntries(Object.keys(PICTURES).map((name) => [name, baked[name] ?? before[name]]));
-writeFileSync(listFile, `${JSON.stringify(list, null, 2)}\n`);
+  await Promise.all(Array.from({ length: AT_ONCE }, worker));
+  const list = Object.fromEntries(Object.keys(pictures).flatMap((name) => (baked[name] ?? before[name] ? [[name, baked[name] ?? before[name]]] : [])));
+  writeFileSync(listFile, `${JSON.stringify(list, null, 2)}\n`);
 
-const used = new Set(Object.values(list).flatMap((p) => Object.values(p.files).map((f) => f.file)));
-for (const file of readdirSync(OUT)) if (file.endsWith('.webp') && !used.has(file)) rmSync(new URL(file, OUT));
+  const used = new Set(Object.values(list).flatMap((p) => Object.values(p.files).map((f) => f.file)));
+  for (const file of readdirSync(out)) if (file.endsWith('.webp') && !used.has(file)) rmSync(new URL(file, out));
 
-for (const scale of SCALES) {
-  const sum = (key, lazy) => Object.values(list).reduce((n, p) => n + (lazy === undefined || Boolean(p.lazy) === lazy ? p.files[scale][key] : 0), 0);
-  console.log(`At ${scale}x: ${Math.round(sum('bytes') / 1024)} KB to download, ${((sum('pixels') * 4) / 1048576).toFixed(1)} MB decoded (zoomed out: ${Math.round(sum('bytes', true) / 1024)} KB, ${((sum('pixels', true) * 4) / 1048576).toFixed(1)} MB of it).`);
+  for (const scale of SCALES) {
+    const sum = (key, lazy) => Object.values(list).reduce((n, p) => n + (lazy === undefined || Boolean(p.lazy) === lazy ? p.files[scale][key] : 0), 0);
+    console.log(`${folder} at ${scale}x: ${Math.round(sum('bytes') / 1024)} KB to download, ${((sum('pixels') * 4) / 1048576).toFixed(1)} MB decoded (zoomed out: ${Math.round(sum('bytes', true) / 1024)} KB, ${((sum('pixels', true) * 4) / 1048576).toFixed(1)} MB of it).`);
+  }
+  for (const [name, p] of Object.entries(list)) console.log(`  ${name}: ${SCALES.map((s) => `${Math.round(p.files[s].bytes / 1024)} KB`).join(' / ')}`);
 }
-for (const [name, p] of Object.entries(list)) console.log(`  ${name}: ${SCALES.map((s) => `${Math.round(p.files[s].bytes / 1024)} KB`).join(' / ')}`);
+
+for (const [folder, pictures] of Object.entries(SETS)) await bakeSet(folder, pictures);

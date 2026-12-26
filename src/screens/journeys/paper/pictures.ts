@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { finaleCamera, groundShows, hillsShow } from '../../../journeys/paperScene';
 import list from './redwood/pictures.json';
+import shared from './shared/pictures.json';
 
 /**
  * The paper Redwood's pictures (baked by `npm run bake-journeys`; docs/journeys.md, "Paper art"):
@@ -8,20 +9,28 @@ import list from './redwood/pictures.json';
  * drawn as CSS backgrounds, so one that's missing leaves what's under it and never a broken picture.
  */
 
-export type PictureName = keyof typeof list;
+type RedwoodName = keyof typeof list;
+/** What every paper journey's finish uses ("Well Done" in stars): only #/dev/redwood loads them so far. */
+export type SharedName = keyof typeof shared;
+export type PictureName = RedwoodName | SharedName;
 export type Scale = '1.5' | '2';
 
-const urls = import.meta.glob<string>('./redwood/*.webp', { eager: true, query: '?url&no-inline', import: 'default' });
+const urls = import.meta.glob<string>('./{redwood,shared}/*.webp', { eager: true, query: '?url&no-inline', import: 'default' });
 
 /** The scale to load, by the screen's own pixel ratio: 2 when it's over 1.6 (iPhone, iPad, and the G Pad, which reported 2x), else 1.5. */
 export const pictureScale = (pixelRatio: number): Scale => (pixelRatio > 1.6 ? '2' : '1.5');
 
-const fileOf = (name: PictureName, scale: Scale) => list[name].files[scale];
-export const urlOf = (name: PictureName, scale: Scale): string | undefined => urls[`./redwood/${fileOf(name, scale).file}`];
+const isShared = (name: PictureName): name is SharedName => name in shared;
+const fileOf = (name: PictureName, scale: Scale) => (isShared(name) ? shared[name] : list[name]).files[scale];
+export const urlOf = (name: PictureName, scale: Scale): string | undefined => urls[`./${isShared(name) ? 'shared' : 'redwood'}/${fileOf(name, scale).file}`];
 
 /** The forest seen zoomed out: only the developer page has it, and it loads the first time it's wanted. */
 const LAZY: readonly PictureName[] = ['wide-forest'];
-const names = Object.keys(list) as PictureName[];
+/** Redwood's own. */
+const names = Object.keys(list) as RedwoodName[];
+export const STAR_PICTURES = Object.keys(shared) as SharedName[];
+/** Where the words' brightest stars are, as shares of the picture: a few of them twinkle. */
+export const TWINKLES = shared['well-done'].spots as readonly (readonly number[])[];
 
 export interface PictureTotals {
   /** To download (bytes), and once decoded (4 bytes a pixel). */

@@ -20,7 +20,7 @@ const PERCH_LIFT = 14;
 const CROWN_RISE = 426;
 
 /** The lengths the developer page offers. */
-export const LENGTHS = [3, 8, 15, 30] as const;
+export const LENGTHS = [3, 5, 8, 15, 30] as const;
 export type PaperLength = (typeof LENGTHS)[number];
 
 /** The whole tree's height, floor to crown. */
@@ -126,15 +126,20 @@ export function passers(steps: number): Passer[] {
   return list;
 }
 
-/** Where a passer's middle is in the view at this scroll position, or null when none of it shows. */
-export function passerPlace(p: Passer, scrollTop: number, width: number, height: number): { x: number; y: number } | null {
+/** Where a passer's middle is at this scroll position, in the view or out of it: a straight line as the page scrolls. */
+export function passerAt(p: Passer, scrollTop: number, width: number, height: number): { x: number; y: number } {
   const y = height / 2 + p.factor * (p.at - scrollTop);
-  if (y < -p.size / 2 || y > height + p.size / 2) return null;
   // Close leaves hang from an edge, mostly off it: they never cover the traveller.
   if (p.factor === FACTORS.close) return { x: p.side < 0 ? 20 : width - 20, y };
   // A butterfly crosses while it goes by, within the tree's own width on a wide screen.
   const across = Math.min(width, 640);
   return { x: width / 2 + p.side * across * 0.42 * ((y / height) * 2 - 1), y };
+}
+
+/** Where a passer's middle is in the view at this scroll position, or null when none of it shows. */
+export function passerPlace(p: Passer, scrollTop: number, width: number, height: number): { x: number; y: number } | null {
+  const at = passerAt(p, scrollTop, width, height);
+  return at.y < -p.size / 2 || at.y > height + p.size / 2 ? null : at;
 }
 
 /* Zoomed out ----------------------------------------------------------------- */

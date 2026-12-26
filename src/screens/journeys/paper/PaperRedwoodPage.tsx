@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { RUNS_KEPT, type MoveRun } from '../../../journeys/paperMoves';
 import { LENGTHS, lowerTier, scrollForStep, tierNow, type PaperLength, type Tier, type TierChoice } from '../../../journeys/paperScene';
 import { href } from '../../../router';
 import { fmt, strings } from '../../../strings';
 import { Segmented } from '../../../ui/Segmented';
 import { useReducedMotion } from '../../../ui/useReducedMotion';
 import { useJourneySlow } from '../sceneMotionDev';
+import { PaperMoves, type Move } from './PaperMoves';
 import { PaperBackdrop, PaperFront, PaperWorld, type View } from './PaperRedwood';
-import { pictureNames, pictureTotals, usePictures } from './pictures';
+import { pictureNames, pictureTotals, STAR_PICTURES, usePictures } from './pictures';
 import { usePaperFrames } from './usePaperFrames';
 import './paper.css';
 
 /**
  * #/dev/redwood: the paper Redwood (docs/journeys.md, "Paper art") at any motion level, with its
- * frame times, and the zoomed-out view no journey screen has yet. Behind the developer tools' gate. Pretend books only: it reads no reader's data and saves nothing but the
- * page's own choices, for this tab.
+ * frame times, and the zoomed-out view no journey screen has yet. "Play pan" and "Play zoom-out" time
+ * the finish flow's moves, roughly (PaperMoves.tsx). Behind the developer tools' gate. Pretend books
+ * only: it reads no reader's data and saves nothing but the page's own choices, for this tab.
  */
 
 interface Choices {
@@ -45,6 +48,16 @@ function readChoices(): Choices {
   }
 }
 
+/** A move being played, or shown as it ended, in the view it was started in. */
+interface Playing {
+  id: number;
+  move: Move;
+  tier: Tier;
+  auto: boolean;
+  view: View;
+  over: boolean;
+}
+
 export default function PaperRedwoodPage() {
   const [choices, setChoices] = useState(readChoices);
   const [step, setStep] = useState(0);
@@ -57,12 +70,38 @@ export default function PaperRedwoodPage() {
   const barRef = useRef<HTMLElement>(null);
   const [bar, setBar] = useState(0);
   const reduced = useReducedMotion();
+  const [open, setOpen] = useState(false);
 
   const { length } = choices;
   const tier = tierNow(choices.tier, allowed, reduced);
-  const pictures = usePictures(pictureNames(wide));
+  const [stars, setStars] = useState(false);
+  const wanted = [...pictureNames(wide), ...(stars ? STAR_PICTURES : [])];
+  const pictures = usePictures(wanted);
+
+  // "Play pan" and "Play zoom-out": each run starts afresh from the chosen level, whatever the last one dropped to.
+  const [runs, setRuns] = useState<MoveRun[]>([]);
+  const [played, setPlayed] = useState<Playing | null>(null);
+  const plays = useRef(0);
+  // Turning the screen ends it.
+  const playing = played?.view === view ? played : null;
+  const arrived = pictures.settled && pictures.loaded.size + pictures.missing >= wanted.length;
+  const play = (move: Move) => {
+    if (!view || (playing && !playing.over)) return;
+    if (move === 'zoom') {
+      setWide(true);
+      setStars(true);
+    }
+    setOpen(false);
+    setZoomed(false);
+    setPlayed({ id: ++plays.current, move, tier: tierNow(choices.tier, 'full', reduced), auto: choices.tier === 'auto', view, over: false });
+  };
+  const onDone = (id: number, parts: Omit<MoveRun, 'id'>[]) => {
+    setPlayed((p) => (p?.id === id ? { ...p, over: true } : p));
+    setRuns((before) => [...parts.map((part) => ({ id, ...part })).reverse(), ...before.filter((run) => run.id !== id)].slice(0, RUNS_KEPT));
+  };
 
   const choose = (next: Partial<Choices>) => {
+    setPlayed(null);
     const all = { ...choices, ...next };
     setChoices(all);
     try {
@@ -108,9 +147,8 @@ export default function PaperRedwoodPage() {
     if (slow) setAllowed(lowerTier);
   }, []);
   const pretendSlow = useJourneySlow();
-  usePaperFrames({ scroller, tier, settled: pictures.settled, always: true, pretendSlow, onFrames });
+  usePaperFrames({ scroller, tier, settled: pictures.settled && !playing, always: true, pretendSlow, onFrames });
 
-  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => {
@@ -120,8 +158,12 @@ export default function PaperRedwoodPage() {
     return () => window.removeEventListener('keydown', close);
   }, [open]);
 
-  const hop = () => setStep((s) => (s >= length ? 0 : s + 1));
+  const hop = () => {
+    setPlayed(null);
+    setStep((s) => (s >= length ? 0 : s + 1));
+  };
   const zoom = () => {
+    setPlayed(null);
     setWide(true);
     setZoomed((z) => !z);
   };
@@ -129,17 +171,31 @@ export default function PaperRedwoodPage() {
   const allTotals = pictureTotals(pictureNames(true), pictures.scale);
   const kb = (bytes: number) => Math.round(bytes / 1024);
   const mb = (bytes: number) => (bytes / 1048576).toFixed(1);
-  const scene = view && { steps: length, tier, view, pictures, scroller };
+  // The page's own scene stays until the move's pictures are there.
+  const scene = view && !(playing && arrived) && { steps: length, tier, view, pictures, scroller };
 
   return (
-    <main className={`paper-page${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}`}>
+    <main className={`paper-page${pictures.settled ? ' paper-page--ready' : ''}${tier === 'still' ? ' paper-page--still' : ''}${playing && !playing.over ? ' paper-page--playing' : ''}`}>
       <h1 className="visually-hidden">{t.redwoodTitle}</h1>
       {scene && <PaperBackdrop {...scene} step={step} zoomed={zoomed} />}
       <div ref={scroller} className={`paper-scroller${zoomed ? ' paper-scroller--held' : ''}`} role="region" aria-label={t.redwoodTitle} tabIndex={0}>
         {scene && <PaperWorld {...scene} step={step} zoomed={zoomed} bar={bar} />}
       </div>
       {scene && <PaperFront {...scene} zoomed={zoomed} />}
-      <div className="paper-dim" aria-hidden="true" />
+      {scene && <div className="paper-dim" aria-hidden="true" />}
+      {playing && arrived && (
+        <PaperMoves
+          key={playing.id}
+          move={playing.move}
+          steps={length}
+          tier={playing.tier}
+          auto={playing.auto}
+          view={playing.view}
+          bar={bar}
+          pictures={pictures}
+          onDone={(parts) => onDone(playing.id, parts)}
+        />
+      )}
 
       <header ref={barRef} className="paper-bar">
         <a className="btn btn--small paper-bar__back" href={href('/dev')} aria-label={t.redwoodBack}>
@@ -193,6 +249,29 @@ export default function PaperRedwoodPage() {
           </p>
         </div>
       </header>
+
+      <section className="paper-tests" aria-label={t.redwoodRuns}>
+        <ul className="paper-tests__runs small" role="status">
+          {runs.map((run) => {
+            const said = { part: t.redwoodPart[run.part], count: run.steps, width: run.width, height: run.height, from: TIER_NAMES[run.from], to: TIER_NAMES[run.to] };
+            return (
+              <li key={`${run.id} ${run.part}`}>
+                {run.average === null || run.slowest === null
+                  ? fmt(t.redwoodRunStill, said)
+                  : fmt(t.redwoodRun, { ...said, average: run.average.toFixed(1), slowest: run.slowest.toFixed(0) })}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="paper-tests__buttons">
+          <button type="button" className="btn btn--small" onClick={() => play('pan')}>
+            {t.redwoodPlayPan}
+          </button>
+          <button type="button" className="btn btn--small" onClick={() => play('zoom')}>
+            {t.redwoodPlayZoom}
+          </button>
+        </div>
+      </section>
     </main>
   );
 }

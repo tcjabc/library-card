@@ -779,6 +779,12 @@ export const en = {
     redwoodReduced: 'This device asks for reduced motion.',
     redwoodSizes: 'Pictures loaded: {kb} KB, {mb} MB decoded, at {scale}x. Everything, with the zoomed-out forest: {allKb} KB, {allMb} MB.',
     redwoodMissing: 'Missing: {count}.',
+    redwoodPlayPan: 'Play pan',
+    redwoodPlayZoom: 'Play zoom-out',
+    redwoodRuns: 'Last runs',
+    redwoodPart: { pan: 'Pan', zoom: 'Zoom-out', stars: 'Well Done' },
+    redwoodRun: '{part}, {count} books, {width}×{height}: average {average} ms, slowest {slowest} ms. {from} → {to}',
+    redwoodRunStill: '{part}, {count} books, {width}×{height}: nothing moves at {to}',
 
     measureHeading: 'Measurements',
     measureSummary: 'Measurements: {fps} FPS, {dropped} dropped',

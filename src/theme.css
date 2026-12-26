@@ -270,6 +270,9 @@
   --paper-number-read: #4a2a18;
   --paper-number-unread: #55624f;
   --duration-paper-zoom: 800ms;
+  /* The finish's dusk, behind "Well Done" in stars. */
+  --paper-dusk: rgba(21, 24, 69, 0.68);
+  --duration-paper-twinkle: 1100ms;
   /* Dark mode dims the whole picture a little, with one sheet: the art itself has one version. */
   --paper-dim: transparent;
   --journey-scene-cliff-beam: rgba(255, 236, 153, 0.55);
