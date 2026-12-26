@@ -12,3 +12,24 @@ export async function requestPersistentStorage(storage: StorageManager | undefin
     return false;
   }
 }
+
+export interface StorageStatus {
+  /** unknown: the browser has no way to ask, or wouldn't say. */
+  protection: 'protected' | 'unprotected' | 'unknown';
+  /** Bytes used by this origin as the browser counts them (it may pad cached covers), or null. */
+  usage: number | null;
+}
+
+/** Whether the browser keeps this site's storage when space runs low, and how much is used. Asks for nothing. */
+export async function readStorageStatus(storage: StorageManager | undefined = globalThis.navigator?.storage): Promise<StorageStatus> {
+  const [persisted, usage] = await Promise.all([
+    Promise.resolve()
+      .then(() => storage?.persisted?.())
+      .catch(() => undefined),
+    Promise.resolve()
+      .then(() => storage?.estimate?.())
+      .then((estimate) => estimate?.usage ?? null)
+      .catch(() => null),
+  ]);
+  return { protection: persisted === undefined ? 'unknown' : persisted ? 'protected' : 'unprotected', usage };
+}

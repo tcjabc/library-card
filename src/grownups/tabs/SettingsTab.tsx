@@ -15,6 +15,7 @@ import { clearActiveReader, getActiveReaderId } from '../../session/activeReader
 import { fmt, strings } from '../../strings';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SYNC_ENABLED } from '../../sync/app';
+import { PAIRING_NOTE_KEY, pairingNote } from '../../sync/pairingNote';
 import { useSync } from '../../sync/useSync';
 import { ChoiceButton } from '../../ui/ChoiceButton';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
@@ -25,20 +26,41 @@ import { checkForUpdate, currentBuildInfo, formatVersionLine, type UpdateCheck }
 import { endGrownUpSession } from '../session';
 import { HouseholdPinSection } from '../pin/HouseholdPinSection';
 import { SkyDecorSection } from './SkyDecorSection';
+import { ThisDeviceSection } from './ThisDeviceSection';
 import { usePinGuard } from '../pin/pinGuardContext';
 import type { TabProps } from './types';
 
 const t = strings.grownups.settings;
 const ts = strings.grownups.sync;
 
-// Only builds with sync load the sync screens (and the engine behind them).
-const SyncSection = lazy(() => import('../sync/SyncSection'));
+// Only builds with sync load the sync screens (and the engine behind them). The app has no error
+// boundary, so a chunk that can't load says so here instead of blanking the page.
+const SyncSection = lazy(() =>
+  import('../sync/SyncSection').catch((error: unknown) => {
+    console.error('[settings] sync screens', error);
+    return { default: SyncUnavailable };
+  }),
+);
 
-/** Removes this app's keys from localStorage and sessionStorage (reader, flags, pretend dates…). */
+function SyncUnavailable() {
+  return (
+    <section className="stack card">
+      <h2>{ts.heading}</h2>
+      <p className="alert" role="status">
+        {ts.unavailable}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Removes this app's keys from localStorage and sessionStorage (reader, flags, pretend dates…),
+ * except the pairing note: it says this was a reset, not lost storage (dates only, no key).
+ */
 function clearAppStorage(): void {
   for (const storage of [window.localStorage, window.sessionStorage]) {
     try {
-      for (const key of Object.keys(storage)) if (isAppStorageKey(key)) storage.removeItem(key);
+      for (const key of Object.keys(storage)) if (isAppStorageKey(key) && key !== PAIRING_NOTE_KEY) storage.removeItem(key);
     } catch {
       // Storage blocked: nothing stored there to clear.
     }
@@ -179,7 +201,10 @@ export function SettingsTab({ store, household }: TabProps) {
     pin.runProtected('resetDevice', async () => {
       // With sync on: leave the household on this device only (the others keep it), then clear.
       if (syncOn && sync) await sync.stop(false);
-      else await store.resetDevice();
+      else {
+        pairingNote.recordLeft('reset');
+        await store.resetDevice();
+      }
       clearAppStorage();
       clearActiveReader();
       endGrownUpSession();
@@ -209,6 +234,8 @@ export function SettingsTab({ store, household }: TabProps) {
           <SyncSection />
         </Suspense>
       )}
+
+      <ThisDeviceSection />
 
       <section className="stack card">
         <form className="stack" onSubmit={(e) => void saveName(e)} noValidate>

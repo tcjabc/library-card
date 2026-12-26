@@ -154,6 +154,7 @@
 
 .grownups__compare dd {
   margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
 }
 
 .grownups__history summary {

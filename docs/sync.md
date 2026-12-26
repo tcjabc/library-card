@@ -313,6 +313,32 @@ asking.
 - **Delete household** (`deleteHousehold()`): deletes the room on the relay (its log and photos).
   Local data stays on every device.
 
+## When pairing is lost: the pairing note
+
+The household key is in the same IndexedDB database as the books, so a browser that clears the
+site's storage takes both, and nothing in the database can say so. `src/sync/pairingNote.ts` keeps
+a small note in localStorage (`library-card:pairing-note`): paired or not, since when, the last
+sync, and when and why pairing was last lost. Dates and a reason only: never the key, the words,
+the room id or a name. It isn't synced or put in backups.
+
+The service compares it with the database when it starts, after every action, and when sync goes
+off by itself:
+
+| Database | Note | Result |
+| --- | --- | --- |
+| has the key | any | paired (a device from before 1.53.0 gets its note here) |
+| no key, `was_paired` set since pairing | paired | `turnedOff` (an older version in another tab) |
+| no key, no data | paired | `storageMissing` |
+| no key, but data | paired | `keyMissing` (not expected) |
+| `deleted` flag | any | `deleted` |
+
+Turning off and resetting write the reason **before** the key goes, so closing the app halfway
+never looks like lost storage. "Reset this device" clears the app's other localStorage keys and
+keeps the note. For the two "missing" reasons, Sync devices offers **Join again** first and warns
+before starting a new household. Settings → This device shows the note and the storage state
+without needing the database or the sync code. If the browser clears localStorage as well (as
+"clear site data" does), there is no note and the device looks new.
+
 ## When the household is deleted (410)
 
 The relay keeps a marker for a deleted room and answers every request with 410, so nothing can

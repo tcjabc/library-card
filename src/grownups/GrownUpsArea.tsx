@@ -14,6 +14,7 @@ import { LibrariesTab } from './tabs/LibrariesTab';
 import { LoansTab } from './tabs/LoansTab';
 import { ReadersTab } from './tabs/ReadersTab';
 import { SettingsTab } from './tabs/SettingsTab';
+import { ThisDeviceSection } from './tabs/ThisDeviceSection';
 import type { TabProps } from './tabs/types';
 import './grownups.css';
 
@@ -78,6 +79,8 @@ export default function GrownUpsArea({ path }: { path: string }) {
             {fmt(t.storageError, { message: error.message })}
           </p>
         )}
+        {/* The rest of Settings needs the database; what this device knows about its storage doesn't. */}
+        {error && !household && tab === 'settings' && <ThisDeviceSection />}
         {store && household && tab && (
           <PinGuardProvider store={store} household={household}>
             <TabContent tab={tab} store={store} household={household} />

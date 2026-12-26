@@ -29,6 +29,7 @@
 import { HOUSEHOLD_ID, parseStandardJourneyId, withSyncLock, type SyncDataStore, type SyncFlags } from '../data';
 import { markAllCompletionsCelebrated, pauseCelebrations } from '../journeys/celebration';
 import { deviceTimeZone, isTimeZone } from '../lib/timezone';
+import { pairingNote, type PairingNoteStore } from './pairingNote';
 import { createPhotoSync, type PhotoKeys } from './photoSync';
 import * as crypto from './vendor/crypto.js';
 import { t } from './vendor/i18n.js';
@@ -185,6 +186,8 @@ export interface SyncServiceOptions {
   handOffSyncMs?: number;
   /** fetch for cover photos (tests; the engine uses `transport`). */
   fetch?: typeof fetch;
+  /** The pairing note in localStorage (tests pass their own). */
+  note?: PairingNoteStore;
 }
 
 const ACTION_LOCK_NAME = 'library-card-sync-action';
@@ -313,6 +316,21 @@ export async function createSyncService(options: SyncServiceOptions): Promise<Sy
   const track = (work: Promise<unknown>) => {
     background = Promise.all([background, work.catch((error) => log.error(error))]);
   };
+  const note = options.note ?? pairingNote;
+  /** Compare the pairing note with the database. Never fails an action: the note is only a help. */
+  async function checkNote(): Promise<void> {
+    try {
+      await note.reconcile(async () => {
+        const [config, f, lastSynced] = await Promise.all([store.getConfig(), store.getSyncFlags(), store.getLastSynced()]);
+        // Counting reads every table, so only when a key the note knows of is gone.
+        const counted = !config && note.read()?.paired ? Object.values(await localCounts()) : [];
+        return { ...f, hasKey: Boolean(config), enabledAt: config?.enabledAt || null, lastSynced, hasData: counted.some((n) => n > 0) };
+      }, now());
+    } catch (error) {
+      log.warn('[sync] pairing note', error);
+    }
+  }
+  await checkNote();
   const initial = await store.getConfig();
   let flags: SyncFlags = await store.getSyncFlags();
   let status: SyncStatus = {
@@ -367,6 +385,7 @@ export async function createSyncService(options: SyncServiceOptions): Promise<Sy
   /** The household is gone: remember it, so a reload shows it without asking the relay. */
   async function markDeleted(): Promise<void> {
     photos.stop(); // no more photo traffic either
+    note.recordLeft('deleted', now());
     if (flags.deletedAt) return;
     flags = await store.setSyncFlags({ deletedAt: stamp() });
     post({ type: 'config' });
@@ -394,8 +413,12 @@ export async function createSyncService(options: SyncServiceOptions): Promise<Sy
   engine.onStatus((s) => {
     // Any tab's engine may be the one that hears it (a delete from this tab, or a 410).
     if (s.state === 'deleted') track(markDeleted());
+    // Off without anyone turning it off: the database went away while the app was open.
+    if (s.state === 'off' && !acting) track(checkNote());
     if (!leader) return;
     if (s.state === 'ok') {
+      const at = iso(s.lastSyncedAt);
+      if (at) note.recordSynced(at);
       // The room exists and changes went through: move photos, and fill in a missing time zone.
       track(photos.kick());
       if (!zoneChecked) {
@@ -525,6 +548,7 @@ export async function createSyncService(options: SyncServiceOptions): Promise<Sy
       try {
         return await work();
       } finally {
+        await checkNote(); // done or failed halfway, the note says what the database says
         post({ type: 'busy', on: false });
       }
     };
@@ -719,6 +743,8 @@ export async function createSyncService(options: SyncServiceOptions): Promise<Sy
     stop: (keepData = true) =>
       guarded(async () => {
         const wasIn = Boolean((await store.getConfig()) || flags.deletedAt);
+        // Before the key goes, so closing the app halfway never looks like lost storage.
+        if (wasIn || !keepData) note.recordLeft(keepData ? 'turnedOff' : 'reset', now());
         await engine.disconnect();
         if (!keepData) await store.resetDevice(); // clears meta too; the flags are written after
         flags = await store.setSyncFlags({ deletedAt: null, ...(wasIn ? { wasPairedAt: stamp() } : {}) });

@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { getDataStore } from '../../data';
 import { fmt, strings } from '../../strings';
+import { wentMissing } from '../../sync/pairingNote';
 import type { JoinMode } from '../../sync/service';
+import { usePairingNote } from '../../sync/usePairingNote';
 import { useSync } from '../../sync/useSync';
 import { ChoiceButton } from '../../ui/ChoiceButton';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
@@ -29,6 +31,7 @@ type Open =
  */
 export default function SyncSection() {
   const { service, status } = useSync();
+  const note = usePairingNote();
   const toast = useToast();
   const pin = usePinGuard();
   const [open, setOpen] = useState<Open>(null);
@@ -84,6 +87,18 @@ export default function SyncSection() {
   const off = status.state === 'off';
   const removed = status.state === 'deleted';
   const disabled = Boolean(busy) || status.busyElsewhere;
+  // The household went missing without anyone turning sync off: joining it again comes first.
+  const missing = off && wentMissing(note);
+
+  const startChoice = (
+    <ChoiceButton
+      primary={!missing}
+      title={busy === t.starting ? t.starting : t.startTitle}
+      detail={t.startDetail}
+      disabled={disabled}
+      onClick={() => (missing || status.wasPairedAt ? setOpen({ sheet: 'startWarn' }) : void start())}
+    />
+  );
 
   return (
     <section className="stack card sync-section" aria-labelledby="sync-heading">
@@ -97,15 +112,22 @@ export default function SyncSection() {
 
       {off && (
         <>
-          <p>{t.intro}</p>
-          <ChoiceButton
-            primary
-            title={busy === t.starting ? t.starting : t.startTitle}
-            detail={t.startDetail}
-            disabled={disabled}
-            onClick={() => (status.wasPairedAt ? setOpen({ sheet: 'startWarn' }) : void start())}
-          />
-          <ChoiceButton title={t.joinTitle} detail={t.joinDetail} disabled={disabled} onClick={() => setOpen({ sheet: 'join' })} />
+          {missing ? (
+            <>
+              <div className="alert" role="status">
+                <p className="field-label">{t.missing.title}</p>
+                <p className="small">{note?.lost?.reason === 'keyMissing' ? t.missing.keyBody : t.missing.body}</p>
+              </div>
+              <ChoiceButton primary title={t.missing.join} detail={t.missing.joinDetail} disabled={disabled} onClick={() => setOpen({ sheet: 'join' })} />
+              {startChoice}
+            </>
+          ) : (
+            <>
+              <p>{t.intro}</p>
+              {startChoice}
+              <ChoiceButton title={t.joinTitle} detail={t.joinDetail} disabled={disabled} onClick={() => setOpen({ sheet: 'join' })} />
+            </>
+          )}
         </>
       )}
 
@@ -214,7 +236,9 @@ export default function SyncSection() {
             await start();
           }}
         >
-          <p>{fmt(t.startWarnBody, { date: status.wasPairedAt ? formatTimestampDate(status.wasPairedAt) : '' })}</p>
+          <p>
+            {missing ? t.missing.startWarnBody : fmt(t.startWarnBody, { date: status.wasPairedAt ? formatTimestampDate(status.wasPairedAt) : '' })}
+          </p>
         </ConfirmSheet>
       )}
       {open?.sheet === 'turnOff' && (

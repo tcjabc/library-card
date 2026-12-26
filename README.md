@@ -115,7 +115,9 @@ offline:
   space. Cross-origin `<img>` responses are opaque, so those are cached too.
 - Cover photos taken in the app are stored in IndexedDB, not in this cache.
 - At start-up the app asks for persistent storage (`navigator.storage.persist()`),
-  so the browser is less likely to clear books and photos. A refusal is ignored.
+  so the browser is less likely to clear books and photos. Grown-ups → Settings → This device
+  shows whether it said yes, with a button to ask again, the address and how the app was opened,
+  and when and why sync pairing was last lost.
 
 ## Project layout
 
