@@ -125,26 +125,6 @@
   --journey-scene-cloud-shade: #e3eef7;
   /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
   /* Skyscraper: a city dawn, the glass tower and its windows, the antenna, the street below. */
-  --journey-scene-tower-sky-high: #9fd0f2;
-  --journey-scene-tower-sky-mid: #f6c9c9;
-  --journey-scene-tower-sky-low: #ffe0cc;
-  --journey-scene-tower-skyline-far: #9fb3c4;
-  --journey-scene-tower-skyline-near: #7f95a8;
-  --journey-scene-tower-trail: #ffffff;
-  --journey-scene-tower-glass: #5f7f9c;
-  --journey-scene-tower-window: #8fb2cc;
-  --journey-scene-tower-window-lit: #ffd86b;
-  --journey-scene-tower-antenna: #495057;
-  --journey-scene-tower-beacon: #e03131;
-  --journey-scene-tower-heli: #e8590c;
-  --journey-scene-tower-neighbour: #6c7f92;
-  --journey-scene-tower-neighbour-line: #8ea2b5;
-  --journey-scene-tower-crane: #f2b705;
-  --journey-scene-tower-crane-line: #8a6a00;
-  --journey-scene-tower-pavement: #b8b2a8;
-  --journey-scene-tower-street: #495057;
-  --journey-scene-tower-street-line: #f8f9fa;
-  --journey-scene-tower-car: #1c7ed6;
 
 
 
@@ -201,6 +181,12 @@
   --paper-tower-ground: #4f8f49;
   --paper-tower-green: #5e9d53;
   --paper-tower-wall: #dccdb5;
+  /* Skyscraper: the sky, its colour over the street and over the roof, the road and the brick. */
+  --paper-skyscraper-sky: #a688c0;
+  --paper-skyscraper-start: #5b6cb4;
+  --paper-skyscraper-top: #1c2360;
+  --paper-skyscraper-ground: #50526c;
+  --paper-skyscraper-brick: #c06c54;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -211,9 +197,6 @@
   --duration-paper-twinkle: 1100ms;
   /* Dark mode dims the whole picture a little, with one sheet: the art itself has one version. */
   --paper-dim: transparent;
-  --journey-scene-tower-firework-a: #e64980;
-  --journey-scene-tower-firework-b: #f59f00;
-  --journey-scene-tower-firework-c: #7048e8;
 
   /* The launch shelf: wood, the shelf's back, and eight book colours (each 4:1 or more on the back). */
   --launch-wood: #b07a45;
@@ -845,26 +828,6 @@
     --journey-skyscraper: #56606b;
     /* Ocean Cliff: a warm sky over the sea, the rock face and its lighthouse, gulls, waves and foam. */
     /* Skyscraper: a city dawn, the glass tower and its windows, the antenna, the street below. */
-    --journey-scene-tower-sky-high: #222a55;
-    --journey-scene-tower-sky-mid: #4a3f6e;
-    --journey-scene-tower-sky-low: #6b4f6e;
-    --journey-scene-tower-skyline-far: #2c3550;
-    --journey-scene-tower-skyline-near: #222a42;
-    --journey-scene-tower-trail: #9aa4c0;
-    --journey-scene-tower-glass: #2b3a52;
-    --journey-scene-tower-window: #b89a4a;
-    --journey-scene-tower-window-lit: #ffd86b;
-    --journey-scene-tower-antenna: #9aa3b5;
-    --journey-scene-tower-beacon: #ff4d4d;
-    --journey-scene-tower-heli: #c4581c;
-    --journey-scene-tower-neighbour: #1f2838;
-    --journey-scene-tower-neighbour-line: #34405a;
-    --journey-scene-tower-crane: #c9980a;
-    --journey-scene-tower-crane-line: #6e5500;
-    --journey-scene-tower-pavement: #4a4844;
-    --journey-scene-tower-street: #262a30;
-    --journey-scene-tower-street-line: #9aa0a8;
-    --journey-scene-tower-car: #2f6fb0;
 
     --journey-rapunzel-tower: #9a3fb0;
     --journey-ladder-to-the-moon: #4a63d6;
@@ -875,9 +838,6 @@
     /* Finale flourishes (1.29.0). */
     --paper-dim: rgba(14, 20, 42, 0.32);
     --paper-dim-deep: rgba(14, 20, 42, 0.16);
-    --journey-scene-tower-firework-a: #f06595;
-    --journey-scene-tower-firework-b: #fcc419;
-    --journey-scene-tower-firework-c: #9775fa;
 
     --launch-wood: #7a5332;
     --launch-wood-shade: #5c3e25;

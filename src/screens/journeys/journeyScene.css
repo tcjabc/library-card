@@ -20,10 +20,6 @@
   pointer-events: none;
 }
 
-.journey-scene--skyscraper {
-  background: var(--journey-scene-tower-sky-mid);
-}
-
 .journey-scene__layer {
   position: absolute;
   top: 0;

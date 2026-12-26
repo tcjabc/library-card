@@ -1,16 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { createElement } from 'react';
+import { createElement, lazy } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getJourney } from '../../../journeys/journeys';
-import { SCENE_LAYERS, layerTravel, sceneFor } from '../../../journeys/scene';
+import { SCENE_LAYERS, layerTravel, SCENES } from '../../../journeys/scene';
 import { JourneyScene } from '../JourneyScene';
+import { SCENE_ART } from '../sceneArt';
 import { followScroll, layerDriver, placeLayers, type ScrollHost } from '../sceneScroll';
 
 // 1.20.1: the scene's layers get their own transforms, and the frame callback only writes.
 // Tests run in Node: the browser is a fake that counts every read and write.
 
-const SAMPLE = { ...sceneFor('skyscraper')!, travel: 640 };
+// No journey has a drawn scene of its own now: a sample stands in for one.
+const SAMPLE = { travel: 640, factors: { far: 0.2, mid: 0.6, near: 1 } };
 const TRAVELS = SCENE_LAYERS.map((layer) => layerTravel(SAMPLE, layer)); // 128, 384, 640
 
 function fakeBrowser(start: { scrollTop?: number; scrollHeight: number; viewHeight: number }) {
@@ -302,9 +304,13 @@ describe('JourneyScene: the shift lives on the three layers, not on a parent the
     (globalThis as { window?: unknown }).window = {
       matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     };
+    SCENES.skyscraper = { ...SAMPLE, travel: 420 };
+    SCENE_ART.skyscraper = lazy(async () => ({ default: () => null }));
   });
   afterAll(() => {
     (globalThis as { window?: unknown }).window = realWindow;
+    delete SCENES.skyscraper;
+    delete SCENE_ART.skyscraper;
   });
 
   it('renders three layer boxes and sets no --journey-shift anywhere', () => {

@@ -1,12 +1,12 @@
 # Paper journeys: the plan
 
 Approved 2026-12-26. Built so far (for 1.55.0): the finish flow, on Redwood, and the shortest journey of 5
-books. The seven journeys are being built on the branch `paper-journeys`, one commit each: Hot-Air Balloon is in 1.56.0, Ocean Deep in 1.57.0, Rocket in 1.58.0, Ladder to the Moon in 1.59.0, Ocean Cliff in 1.60.0, Rapunzel's Tower in 1.61.0. It covers cut-paper versions of the
-seven journeys that still have their old art, a new finish flow, and a shortest journey of 5 books.
-Redwood Tree is already in paper (1.54.0; `docs/journeys.md`, "Paper art").
+books. The other seven journeys are released, one minor version each: Hot-Air Balloon is in 1.56.0, Ocean Deep in 1.57.0, Rocket in 1.58.0, Ladder to the Moon in 1.59.0, Ocean Cliff in 1.60.0, Rapunzel's Tower in 1.61.0, Skyscraper in 1.62.0. It covers cut-paper versions of the
+other seven journeys, a new finish flow, and a shortest journey of 5 books.
+Redwood Tree was in paper first (1.54.0; `docs/journeys.md`, "Paper art").
 
 The design is complete. Stills of all seven journeys (start, middle and finish at 390x844, 15 books) and
-of the "Well Done" star screen were approved on 2026-12-26. The next step is building, in the order at
+of the "Well Done" star screen were approved on 2026-12-26. They were released in the order at
 the end.
 
 ## Shared by all seven

@@ -36,10 +36,8 @@ export const MAX_TRAVEL = 640;
 /** The biggest layer factor allowed. */
 export const MAX_FACTOR = 1.5;
 
-/** The journeys with a drawn scene, all but the paper ones (PAPER_THEMES). */
-export const SCENES: Partial<Record<JourneyId, SceneConfig>> = {
-  skyscraper: { travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } },
-};
+/** The journeys with a drawn scene: none now, all eight are cut paper (PAPER_THEMES). */
+export const SCENES: Partial<Record<JourneyId, SceneConfig>> = {};
 
 /** The journeys drawn in cut paper instead have none (paperThemes.ts). */
 export { isPaper, PAPER_THEMES } from './paperThemes';

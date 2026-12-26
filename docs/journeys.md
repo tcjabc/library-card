@@ -262,18 +262,14 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
 
 ## Scenes (since 1.18.0)
 
-Some journeys show flat art behind the track (`SCENES`); the others are drawn in cut paper instead
-(`PAPER_THEMES`, "Paper art" below; their flat scenes are gone). A unit test checks that every journey has one or
-the other. The plain track with the journey's emoji and colour is what a paper journey falls back to when its art can't be
+No journey uses these now: all eight are drawn in cut paper instead (`PAPER_THEMES`, "Paper art" below), their flat
+scenes are gone and `SCENES` is empty. The code that moved them is still here, and this section and the drawn finale's
+describe it. A unit test checks that every journey has one or the other. The plain track with the journey's emoji and colour is what a paper journey falls back to when its art can't be
 had, and what a new journey starts with.
 The gallery, the hub tile and the celebration are unchanged.
 
 **Oldest browsers:** Chrome / Edge 103 and Safari 15.4 (CLAUDE.md, "Build"). Safari 15.0–15.3 can't run
 the app at all: the celebration, like every sheet, is a `<dialog>` opened with `showModal()`, new in 15.4.
-
-| Journey | Since | Steps | Travel (px) | Factors far / mid / near | Loops | Far | Mid | Near |
-|---|---|---|---|---|---|---|---|---|
-| Skyscraper | 1.19.0 | 12 | 420 | 0.2 / 0.6 / 1 | 7 | city dawn, a distant skyline, a plane trail | the glass tower with windows (some lit, three twinkling), the antenna's blinking light at the top, a helicopter | neighbouring buildings, a crane arm, the street and a tiny car, a cloud passing |
 
 Travel grows with the steps, about 30–40 px a step (a unit test keeps it there, and within `MAX_TRAVEL`), so a
 short journey still shows its finish-end art (the canopy, the lighthouse, the antenna) near the finish. Journeys
@@ -379,7 +375,7 @@ longer than `MAX_TRAVEL` / 28 steps take the whole 640 px
 
 Journeys in cut paper: the journey screen, the finish and the celebration behind the card, at every length from 3 to 30
 (the built-in, the standard ones, the household's own), looked up by `theme`, never by id (`PAPER_NAMES`, `isPaper` in
-`src/journeys/paperThemes.ts`). The rest keep their drawn scenes.
+`src/journeys/paperThemes.ts`). All eight journeys are.
 
 | Journey | Name | Track | Traveller | Payoff |
 |---|---|---|---|---|
@@ -390,6 +386,7 @@ Journeys in cut paper: the journey screen, the finish and the celebration behind
 | Ladder to the Moon | `ladder` | a ladder, a coloured rung a book | an astronaut, climbing | it stands on the moon and plants a flag with an open book |
 | Ocean Cliff | `cliff` | ledges left and right on a sea cliff | a puffin, hopping | it hops to the nest, where its mate and chick pop up |
 | Rapunzel's Tower | `tower` | loose mossy stones up a tower | a frog, hopping | Rapunzel leans out of her window and gives it a tiny crown |
+| Skyscraper | `skyscraper` | a tower, a floor a book, its windows lit once it's read | a window cleaner's cradle with the reader in it, gliding | it docks at the roof and the windows light up floor by floor |
 
 - **Where**: `src/journeys/paperScene.ts` and `paperMoves.ts` (the arithmetic and the shape of a scene, pure, unit-tested), and in
   `src/screens/journeys/paper`: `PaperScenery.tsx` (the pieces: backdrop, track, traveller, what passes in front),

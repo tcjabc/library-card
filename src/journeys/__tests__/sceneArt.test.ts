@@ -3,24 +3,21 @@ import { readFileSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import SkyscraperScene from '../../screens/journeys/scenes/SkyscraperScene';
 import { SCENE_ART } from '../../screens/journeys/sceneArt';
 import { FLOURISH_KINDS } from '../../screens/journeys/scenes/art';
 import { FINALE_FLOURISH_START_MS } from '../finale';
-import { getJourney } from '../journeys';
+import { JOURNEYS } from '../journeys';
 import { MAX_LOOPS, SCENES, SCENE_LAYERS, type SceneLayer } from '../scene';
 
 // The scenes' art (src/screens/journeys/scenes), rendered as markup (tests run in Node).
 
 const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>> = {
-  skyscraper: SkyscraperScene,
 };
 
 const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => renderToStaticMarkup(createElement(ART[id], { layer, finale }))).join('');
 
 /** Each scene's art (all three layers, without `finale`) as 1.28.0 drew it: sha-256, first 16 hex digits. */
 const ART_1_28: Record<string, string> = {
-  skyscraper: 'dd9c99b8cb072964',
 };
 
 const finaleCss = readFileSync(new URL('../../screens/journeys/journeyFinale.css', import.meta.url), 'utf8');
@@ -118,14 +115,13 @@ describe('the journey scenes', () => {
     });
   }
 
-  it('the scene journeys have dark values for their theme colours too, still 4.5:1 with white text', () => {
+  it('the journeys have dark values for their theme colours too, still 4.5:1 with white text', () => {
     const { light, dark } = themeTokens();
     const luminance = (hex: string) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    for (const id of Object.keys(SCENES)) {
-      const token = getJourney(id)!.colorVar;
+    for (const { colorVar: token } of JOURNEYS) {
       for (const theme of [light, dark]) {
         const value = theme.get(token)!;
         expect(value, token).toMatch(/^#[0-9a-f]{6}$/i);

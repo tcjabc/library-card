@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isAppStorageKey } from '../../grownups/helpers';
 import { JOURNEYS } from '../journeys';
 import {
@@ -19,9 +19,7 @@ const OCEAN = { travel: 200, factors: { far: 0.2, mid: 0.5, near: 1 } };
 
 describe('scenes: which journeys have one', () => {
   it('every journey has art: a drawn scene, or cut paper, never both', () => {
-    expect(Object.keys(SCENES).sort()).toEqual([
-      'skyscraper',
-    ]);
+    expect(Object.keys(SCENES)).toEqual([]);
     for (const journey of JOURNEYS) expect(sceneFor(journey.id) !== null).toBe(journey.id in SCENES);
     for (const journey of JOURNEYS) expect(isPaper(journey)).toBe(!(journey.id in SCENES));
     expect(isPaper({ theme: 'redwood_tree' })).toBe(true);
@@ -267,10 +265,14 @@ describe('custom journeys’ scenes (1.25.0)', () => {
     for (let n = 3; n <= 30; n++) expect(customTravel(n)).toBeLessThanOrEqual(MAX_TRAVEL);
   });
 
+  // No journey has a drawn scene of its own now: a sample stands in for one.
+  const SAMPLE = { travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } };
+  beforeAll(() => void (SCENES.skyscraper = SAMPLE));
+  afterAll(() => void delete SCENES.skyscraper);
+
   it('every built-in keeps its own config object (travel and factors unchanged)', () => {
     for (const journey of JOURNEYS) expect(sceneForJourney(journey)).toBe(sceneFor(journey.id));
-    expect(SCENES.skyscraper).toEqual({ travel: 420, factors: { far: 0.2, mid: 0.6, near: 1 } });
-    expect(SCENES.skyscraper?.travel).toBe(420);
+    expect(sceneForJourney(JOURNEYS.find((j) => j.id === 'skyscraper')!)).toBe(SAMPLE);
   });
 
   it('a custom journey uses its theme’s layer factors with the custom travel', () => {
