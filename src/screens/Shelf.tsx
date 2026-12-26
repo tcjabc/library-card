@@ -38,7 +38,7 @@ export function Shelf({ reader }: { reader: Reader }) {
   /** The home item whose focus view is open, and the cover that opened it. */
   const [focus, setFocus] = useState<{ id: string; from: HTMLElement } | null>(null);
 
-  const query = useCallback((s: DataStore) => loadShelf(s, reader), [reader]);
+  const query = useCallback((s: DataStore) => loadShelf(s, reader.household_id, reader.id), [reader.household_id, reader.id]);
   const { data, store, loading } = useDataQuery(query, SHELF_TABLES);
   const { read, pending, sheet, waiting } = useReadAction(store, reader);
 

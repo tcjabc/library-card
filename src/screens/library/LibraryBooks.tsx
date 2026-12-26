@@ -44,7 +44,7 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
     setLibraryView(reader.id, next);
   };
 
-  const query = useCallback((s: DataStore) => loadLibrary(s, reader), [reader]);
+  const query = useCallback((s: DataStore) => loadLibrary(s, reader.household_id, reader.id), [reader.household_id, reader.id]);
   const { data, store, loading } = useDataQuery(query, LIBRARY_TABLES);
   const { read, pending, withPending, sheet: readSheet, waiting } = useReadAction(store, reader);
 

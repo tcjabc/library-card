@@ -39,7 +39,7 @@ const tc = strings.collections;
 
 /** My Bookshelf's books and sets, in the shelf's order. */
 export function useHomeSpines(reader: Reader): SpineSource {
-  const query = useCallback((s: DataStore) => loadShelf(s, reader), [reader]);
+  const query = useCallback((s: DataStore) => loadShelf(s, reader.household_id, reader.id), [reader.household_id, reader.id]);
   const { data, store, loading } = useDataQuery(query, SHELF_TABLES);
   const { read, pending, sheet, waiting } = useReadAction(store, reader);
   const [openSet, setOpenSet] = useState<string | null>(null);
@@ -167,7 +167,7 @@ export function useHomeSpines(reader: Reader): SpineSource {
 /** Library Books' books that are out, in the reader's own view (Mine or My house), soonest due first. */
 export function useLibrarySpines(reader: Reader): SpineSource {
   const today = useToday();
-  const query = useCallback((s: DataStore) => loadLibrary(s, reader), [reader]);
+  const query = useCallback((s: DataStore) => loadLibrary(s, reader.household_id, reader.id), [reader.household_id, reader.id]);
   const { data, store, loading } = useDataQuery(query, LIBRARY_TABLES);
   const { read, pending, withPending, sheet, waiting } = useReadAction(store, reader);
   const titleOf = useCallback((loan: Loan) => data?.books.get(loan.isbn)?.title ?? strings.shelf.thisBook, [data]);

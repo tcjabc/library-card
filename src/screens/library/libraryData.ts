@@ -1,4 +1,4 @@
-import type { Book, DataStore, Loan, Reader } from '../../data';
+import type { Book, DataStore, Id, Loan, Reader } from '../../data';
 
 /** Library Books' data (LibraryBooks.tsx, and the spine shelf prototype): the household's loans, its readers, the books, the reader's read counts. */
 
@@ -9,11 +9,12 @@ export interface LibraryData {
   readCounts: Map<string, number>;
 }
 
-export async function loadLibrary(store: DataStore, reader: Reader): Promise<LibraryData> {
+/** Everything Library Books shows. Takes ids, not the reader record, as loadShelf does (shelfData.ts says why). */
+export async function loadLibrary(store: DataStore, householdId: Id, readerId: Id): Promise<LibraryData> {
   const [loans, readers, summaries] = await Promise.all([
-    store.listLoans(reader.household_id),
-    store.listReaders(reader.household_id),
-    store.listReadSummaries(reader.id),
+    store.listLoans(householdId),
+    store.listReaders(householdId),
+    store.listReadSummaries(readerId),
   ]);
   const books = await store.getBooks([...new Set(loans.map((loan) => loan.isbn))]);
   return {
