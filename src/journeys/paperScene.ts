@@ -41,6 +41,8 @@ export interface Piece {
   /** Stretched across the whole view. */
   stretch?: boolean;
   flip?: boolean;
+  /** Fine detail: gone while the world is zoomed out, where it would only shimmer. */
+  near?: boolean;
   /** A colour (a token) going on below it, this many px. */
   fill?: { token: string; h: number };
 }

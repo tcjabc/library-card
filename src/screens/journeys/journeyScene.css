@@ -32,10 +32,6 @@
   background: var(--journey-scene-rapunzel-sky-mid);
 }
 
-.journey-scene--ladder_to_the_moon {
-  background: var(--journey-scene-ladder-sky-mid);
-}
-
 .journey-scene__layer {
   position: absolute;
   top: 0;

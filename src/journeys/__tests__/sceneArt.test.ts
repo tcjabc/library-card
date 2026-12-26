@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import LadderToTheMoonScene from '../../screens/journeys/scenes/LadderToTheMoonScene';
 import OceanCliffScene from '../../screens/journeys/scenes/OceanCliffScene';
 import RapunzelTowerScene from '../../screens/journeys/scenes/RapunzelTowerScene';
 import SkyscraperScene from '../../screens/journeys/scenes/SkyscraperScene';
@@ -19,7 +18,6 @@ const ART: Record<string, ComponentType<{ layer: SceneLayer; finale?: boolean }>
   ocean_cliff: OceanCliffScene,
   skyscraper: SkyscraperScene,
   rapunzel_tower: RapunzelTowerScene,
-  ladder_to_the_moon: LadderToTheMoonScene,
 };
 
 const markup = (id: string, finale = false) => SCENE_LAYERS.map((layer) => renderToStaticMarkup(createElement(ART[id], { layer, finale }))).join('');
@@ -29,7 +27,6 @@ const ART_1_28: Record<string, string> = {
   ocean_cliff: '89747ba4850c660b',
   skyscraper: 'dd9c99b8cb072964',
   rapunzel_tower: '2e87e8c8c38ea056',
-  ladder_to_the_moon: '9c438f0557a0fc4e',
 };
 
 const finaleCss = readFileSync(new URL('../../screens/journeys/journeyFinale.css', import.meta.url), 'utf8');

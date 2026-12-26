@@ -61,7 +61,7 @@ const CENTRE = 'var(--paper-centre, 50%)';
 /** One picture in its place: from the track's middle, or from its layer's. */
 export function PieceArt({ piece, pictures, middle = CENTRE, className = '' }: { piece: Piece; pictures: Pictures; middle?: string; className?: string }) {
   const own = pictures.size(piece.pic);
-  const { x = 0, y, w = own.width, h = own.height, edge, tile, stretch, flip, fill } = piece;
+  const { x = 0, y, w = own.width, h = own.height, edge, tile, stretch, flip, fill, near } = piece;
   const across = tile === 'x' || stretch;
   const style: CSSProperties = { top: y, height: h, backgroundImage: pictures.background(piece.pic) };
   if (!across) Object.assign(style, edge ? { [edge < 0 ? 'left' : 'right']: x, width: w } : { left: `calc(${middle} + ${x - w / 2}px)`, width: w });
@@ -70,7 +70,7 @@ export function PieceArt({ piece, pictures, middle = CENTRE, className = '' }: {
   if (flip) style.transform = 'scaleX(-1)';
   return (
     <>
-      <div className={`paper-piece${across ? ' paper-piece--across' : ''}${className}`} style={style} />
+      <div className={`paper-piece${across ? ' paper-piece--across' : ''}${near ? ' paper-piece--near' : ''}${className}`} style={style} />
       {/* Its picture's colour going on below it, from a hair's breadth up, so no gap shows. */}
       {fill && <div className={`paper-piece paper-piece--across${className}`} style={{ top: y + h - 1, height: fill.h, backgroundColor: `var(${fill.token})` }} />}
     </>

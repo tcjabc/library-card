@@ -1823,7 +1823,7 @@ export const en = {
     },
     ladder_to_the_moon: {
       title: 'Ladder to the Moon',
-      stages: ['The rooftops', 'Above the clouds', 'Among the stars', 'Moon dust', 'The moon'],
+      stages: ['The rooftops', 'Above the clouds', 'Among the stars', 'Past the space station', 'The moon'],
     },
     rocket_through_space: {
       title: 'Rocket Through Space',

@@ -136,6 +136,11 @@
   width: calc(100% / var(--paper-scale));
 }
 
+/* Fine detail would only shimmer at the small size. */
+.paper-world--wide .paper-piece--near {
+  opacity: 0;
+}
+
 /* The plain track and ground, under the pictures: what's left if they're missing. */
 .paper-track {
   position: absolute;

@@ -46,6 +46,10 @@
   will-change: auto;
 }
 
+.paper-finish--landed .paper-piece--near {
+  opacity: 0;
+}
+
 .paper-finish__dusk,
 .paper-finish__stars {
   position: absolute;

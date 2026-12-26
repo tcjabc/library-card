@@ -210,6 +210,7 @@ function Finish({ art, steps, avatar, phase, tier: first, lowers, paused, settle
         const place = (top: number) => moveTo(0, layerAt(layer, climbedAt(scene, top, steps, height)));
         add(find(`[data-layer="${i}"]`), across(place(zoom.top), place(layer.air ? pan.from : zoom.top)), timing);
       });
+      el.querySelectorAll('.paper-piece--near').forEach((piece) => add(piece, [{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], timing));
       // One set of layers gives way to the other early on: painting both is the zoom-out's biggest cost.
       add(find('.paper-back__close-up'), [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
       add(find('.paper-back__wide'), [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], timing);

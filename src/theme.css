@@ -189,24 +189,6 @@
   --journey-scene-rapunzel-flower-yellow: #fcc419;
   --journey-scene-rapunzel-flower-white: #ffffff;
 
-  --journey-scene-ladder-sky-high: #8a8fd8;
-  --journey-scene-ladder-sky-mid: #5f66b8;
-  --journey-scene-ladder-sky-low: #3c4590;
-  --journey-scene-ladder-star: #fff8dc;
-  --journey-scene-ladder-star-bright: #ffe680;
-  --journey-scene-ladder-moon-glow: rgba(255, 248, 220, 0.25);
-  --journey-scene-ladder-moon: #fdf3c8;
-  --journey-scene-ladder-crater: #e6d9a2;
-  --journey-scene-ladder-planet: #e8a87c;
-  --journey-scene-ladder-wood: #a0703f;
-  --journey-scene-ladder-rung: #c08a52;
-  --journey-scene-ladder-streak: rgba(255, 255, 255, 0.7);
-  --journey-scene-ladder-owl: #4a3f5e;
-  --journey-scene-ladder-owl-face: #c9b8a0;
-  --journey-scene-ladder-cloud: #4a5299;
-  --journey-scene-ladder-cloud-shade: #3c4485;
-  --journey-scene-ladder-hill: #2a2f66;
-  --journey-scene-ladder-window: #ffd86b;
 
   /* Finale flourishes (1.29.0, journeyFinale.css): drawn only for the finale. */
   /* Redwood Tree in cut paper (src/screens/journeys/paper): what's behind and under the baked pictures, and the numbers on them. */
@@ -237,6 +219,18 @@
   --paper-rocket-air-1: #36398a;
   --paper-rocket-air-2: #4a68b8;
   --paper-rocket-air-3: #74a9d6;
+  /* Ladder to the Moon: the night, its colour over the town and round the moon, the grass and the ladder; the dusk's bands, and the night's. */
+  --paper-ladder-sky: #232461;
+  --paper-ladder-start: #232461;
+  --paper-ladder-top: #141539;
+  --paper-ladder-ground: #467a4d;
+  --paper-ladder-track: #d8a870;
+  --paper-ladder-dusk-1: #4a3f8a;
+  --paper-ladder-dusk-2: #8a5a9e;
+  --paper-ladder-dusk-3: #d98592;
+  --paper-ladder-night-1: #333985;
+  --paper-ladder-night-2: #4d63b0;
+  --paper-ladder-night-3: #a9c8e2;
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -252,7 +246,6 @@
   --journey-scene-tower-firework-b: #f59f00;
   --journey-scene-tower-firework-c: #7048e8;
   --journey-scene-rapunzel-sparkle: #fff3b0;
-  --journey-scene-ladder-halo: rgba(255, 248, 220, 0.35);
 
   /* The launch shelf: wood, the shelf's back, and eight book colours (each 4:1 or more on the back). */
   --launch-wood: #b07a45;
@@ -952,24 +945,6 @@
     --journey-scene-rapunzel-flower-yellow: #c9a22a;
     --journey-scene-rapunzel-flower-white: #c9cfe0;
 
-    --journey-scene-ladder-sky-high: #3a3f8a;
-    --journey-scene-ladder-sky-mid: #23285e;
-    --journey-scene-ladder-sky-low: #12163a;
-    --journey-scene-ladder-star: #e8e4c8;
-    --journey-scene-ladder-star-bright: #ffd86b;
-    --journey-scene-ladder-moon-glow: rgba(255, 248, 220, 0.14);
-    --journey-scene-ladder-moon: #e8dfb4;
-    --journey-scene-ladder-crater: #c9bd8c;
-    --journey-scene-ladder-planet: #b8805a;
-    --journey-scene-ladder-wood: #7a5230;
-    --journey-scene-ladder-rung: #94603e;
-    --journey-scene-ladder-streak: rgba(255, 255, 255, 0.5);
-    --journey-scene-ladder-owl: #2e2640;
-    --journey-scene-ladder-owl-face: #8a7a66;
-    --journey-scene-ladder-cloud: #2c3266;
-    --journey-scene-ladder-cloud-shade: #22285a;
-    --journey-scene-ladder-hill: #0c0f2a;
-    --journey-scene-ladder-window: #e6b84a;
 
     /* Finale flourishes (1.29.0). */
     --paper-dim: rgba(14, 20, 42, 0.32);
@@ -979,7 +954,6 @@
     --journey-scene-tower-firework-b: #fcc419;
     --journey-scene-tower-firework-c: #9775fa;
     --journey-scene-rapunzel-sparkle: #f0e1a0;
-    --journey-scene-ladder-halo: rgba(255, 248, 220, 0.2);
 
     --launch-wood: #7a5332;
     --launch-wood-shade: #5c3e25;

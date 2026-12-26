@@ -1,0 +1,658 @@
+{
+  "sky": {
+    "width": 16,
+    "height": 1000,
+    "files": {
+      "2": {
+        "file": "sky@1x.webp",
+        "bytes": 418,
+        "pixels": 16000
+      },
+      "1.5": {
+        "file": "sky@1x.webp",
+        "bytes": 418,
+        "pixels": 16000
+      }
+    }
+  },
+  "stars": {
+    "width": 420,
+    "height": 520,
+    "files": {
+      "2": {
+        "file": "stars@2x.webp",
+        "bytes": 10392,
+        "pixels": 873600
+      },
+      "1.5": {
+        "file": "stars@1.5x.webp",
+        "bytes": 7134,
+        "pixels": 491400
+      }
+    }
+  },
+  "far-moon": {
+    "width": 170,
+    "height": 170,
+    "files": {
+      "2": {
+        "file": "far-moon@2x.webp",
+        "bytes": 14114,
+        "pixels": 115600
+      },
+      "1.5": {
+        "file": "far-moon@1.5x.webp",
+        "bytes": 9324,
+        "pixels": 65025
+      }
+    }
+  },
+  "earth": {
+    "width": 180,
+    "height": 180,
+    "files": {
+      "2": {
+        "file": "earth@2x.webp",
+        "bytes": 17864,
+        "pixels": 129600
+      },
+      "1.5": {
+        "file": "earth@1.5x.webp",
+        "bytes": 12134,
+        "pixels": 72900
+      }
+    }
+  },
+  "night-1": {
+    "width": 660,
+    "height": 100,
+    "files": {
+      "2": {
+        "file": "night-1@1x.webp",
+        "bytes": 3536,
+        "pixels": 66000
+      },
+      "1.5": {
+        "file": "night-1@1x.webp",
+        "bytes": 3536,
+        "pixels": 66000
+      }
+    }
+  },
+  "night-2": {
+    "width": 660,
+    "height": 100,
+    "files": {
+      "2": {
+        "file": "night-2@1x.webp",
+        "bytes": 3538,
+        "pixels": 66000
+      },
+      "1.5": {
+        "file": "night-2@1x.webp",
+        "bytes": 3538,
+        "pixels": 66000
+      }
+    }
+  },
+  "night-3": {
+    "width": 660,
+    "height": 360,
+    "files": {
+      "2": {
+        "file": "night-3@1x.webp",
+        "bytes": 3734,
+        "pixels": 237600
+      },
+      "1.5": {
+        "file": "night-3@1x.webp",
+        "bytes": 3734,
+        "pixels": 237600
+      }
+    }
+  },
+  "dusk-1": {
+    "width": 660,
+    "height": 100,
+    "files": {
+      "2": {
+        "file": "dusk-1@1x.webp",
+        "bytes": 3562,
+        "pixels": 66000
+      },
+      "1.5": {
+        "file": "dusk-1@1x.webp",
+        "bytes": 3562,
+        "pixels": 66000
+      }
+    }
+  },
+  "dusk-2": {
+    "width": 660,
+    "height": 100,
+    "files": {
+      "2": {
+        "file": "dusk-2@1x.webp",
+        "bytes": 3696,
+        "pixels": 66000
+      },
+      "1.5": {
+        "file": "dusk-2@1x.webp",
+        "bytes": 3696,
+        "pixels": 66000
+      }
+    }
+  },
+  "dusk-3": {
+    "width": 660,
+    "height": 100,
+    "files": {
+      "2": {
+        "file": "dusk-3@1x.webp",
+        "bytes": 3362,
+        "pixels": 66000
+      },
+      "1.5": {
+        "file": "dusk-3@1x.webp",
+        "bytes": 3362,
+        "pixels": 66000
+      }
+    }
+  },
+  "dusk-4": {
+    "width": 660,
+    "height": 220,
+    "files": {
+      "2": {
+        "file": "dusk-4@1x.webp",
+        "bytes": 3560,
+        "pixels": 145200
+      },
+      "1.5": {
+        "file": "dusk-4@1x.webp",
+        "bytes": 3560,
+        "pixels": 145200
+      }
+    }
+  },
+  "clouds-pink": {
+    "width": 780,
+    "height": 190,
+    "files": {
+      "2": {
+        "file": "clouds-pink@1x.webp",
+        "bytes": 3080,
+        "pixels": 148200
+      },
+      "1.5": {
+        "file": "clouds-pink@1x.webp",
+        "bytes": 3080,
+        "pixels": 148200
+      }
+    }
+  },
+  "clouds-white": {
+    "width": 780,
+    "height": 200,
+    "files": {
+      "2": {
+        "file": "clouds-white@1x.webp",
+        "bytes": 5958,
+        "pixels": 156000
+      },
+      "1.5": {
+        "file": "clouds-white@1x.webp",
+        "bytes": 5958,
+        "pixels": 156000
+      }
+    }
+  },
+  "town": {
+    "width": 900,
+    "height": 260,
+    "files": {
+      "2": {
+        "file": "town@1x.webp",
+        "bytes": 13724,
+        "pixels": 234000
+      },
+      "1.5": {
+        "file": "town@1x.webp",
+        "bytes": 13724,
+        "pixels": 234000
+      }
+    }
+  },
+  "green": {
+    "width": 900,
+    "height": 170,
+    "files": {
+      "2": {
+        "file": "green@1x.webp",
+        "bytes": 3116,
+        "pixels": 153000
+      },
+      "1.5": {
+        "file": "green@1x.webp",
+        "bytes": 3116,
+        "pixels": 153000
+      }
+    }
+  },
+  "home": {
+    "width": 170,
+    "height": 278,
+    "files": {
+      "2": {
+        "file": "home@2x.webp",
+        "bytes": 12014,
+        "pixels": 189040
+      },
+      "1.5": {
+        "file": "home@1.5x.webp",
+        "bytes": 8004,
+        "pixels": 106335
+      }
+    }
+  },
+  "path": {
+    "width": 200,
+    "height": 130,
+    "files": {
+      "2": {
+        "file": "path@1x.webp",
+        "bytes": 1666,
+        "pixels": 26000
+      },
+      "1.5": {
+        "file": "path@1x.webp",
+        "bytes": 1666,
+        "pixels": 26000
+      }
+    }
+  },
+  "garden": {
+    "width": 900,
+    "height": 90,
+    "files": {
+      "2": {
+        "file": "garden@1x.webp",
+        "bytes": 6056,
+        "pixels": 81000
+      },
+      "1.5": {
+        "file": "garden@1x.webp",
+        "bytes": 6056,
+        "pixels": 81000
+      }
+    }
+  },
+  "rails": {
+    "width": 160,
+    "height": 104,
+    "files": {
+      "2": {
+        "file": "rails@2x.webp",
+        "bytes": 820,
+        "pixels": 66560
+      },
+      "1.5": {
+        "file": "rails@1.5x.webp",
+        "bytes": 604,
+        "pixels": 37440
+      }
+    }
+  },
+  "rungs": {
+    "width": 160,
+    "height": 104,
+    "files": {
+      "2": {
+        "file": "rungs@2x.webp",
+        "bytes": 3046,
+        "pixels": 66560
+      },
+      "1.5": {
+        "file": "rungs@1.5x.webp",
+        "bytes": 2244,
+        "pixels": 37440
+      }
+    }
+  },
+  "rung-unread": {
+    "width": 172,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "rung-unread@2x.webp",
+        "bytes": 5118,
+        "pixels": 41280
+      },
+      "1.5": {
+        "file": "rung-unread@1.5x.webp",
+        "bytes": 3578,
+        "pixels": 23220
+      }
+    }
+  },
+  "rung-red": {
+    "width": 172,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "rung-red@2x.webp",
+        "bytes": 5454,
+        "pixels": 41280
+      },
+      "1.5": {
+        "file": "rung-red@1.5x.webp",
+        "bytes": 3830,
+        "pixels": 23220
+      }
+    }
+  },
+  "rung-orange": {
+    "width": 172,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "rung-orange@2x.webp",
+        "bytes": 5444,
+        "pixels": 41280
+      },
+      "1.5": {
+        "file": "rung-orange@1.5x.webp",
+        "bytes": 3822,
+        "pixels": 23220
+      }
+    }
+  },
+  "rung-green": {
+    "width": 172,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "rung-green@2x.webp",
+        "bytes": 5352,
+        "pixels": 41280
+      },
+      "1.5": {
+        "file": "rung-green@1.5x.webp",
+        "bytes": 3830,
+        "pixels": 23220
+      }
+    }
+  },
+  "rung-blue": {
+    "width": 172,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "rung-blue@2x.webp",
+        "bytes": 5468,
+        "pixels": 41280
+      },
+      "1.5": {
+        "file": "rung-blue@1.5x.webp",
+        "bytes": 3860,
+        "pixels": 23220
+      }
+    }
+  },
+  "rung-purple": {
+    "width": 172,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "rung-purple@2x.webp",
+        "bytes": 5402,
+        "pixels": 41280
+      },
+      "1.5": {
+        "file": "rung-purple@1.5x.webp",
+        "bytes": 3870,
+        "pixels": 23220
+      }
+    }
+  },
+  "hooks": {
+    "width": 220,
+    "height": 80,
+    "files": {
+      "2": {
+        "file": "hooks@2x.webp",
+        "bytes": 2610,
+        "pixels": 70400
+      },
+      "1.5": {
+        "file": "hooks@1.5x.webp",
+        "bytes": 2042,
+        "pixels": 39600
+      }
+    }
+  },
+  "hooks-front": {
+    "width": 220,
+    "height": 80,
+    "files": {
+      "2": {
+        "file": "hooks-front@2x.webp",
+        "bytes": 928,
+        "pixels": 70400
+      },
+      "1.5": {
+        "file": "hooks-front@1.5x.webp",
+        "bytes": 836,
+        "pixels": 39600
+      }
+    }
+  },
+  "moon": {
+    "width": 520,
+    "height": 520,
+    "files": {
+      "2": {
+        "file": "moon@2x.webp",
+        "bytes": 60910,
+        "pixels": 1081600
+      },
+      "1.5": {
+        "file": "moon@1.5x.webp",
+        "bytes": 38674,
+        "pixels": 608400
+      }
+    }
+  },
+  "moon-glow": {
+    "width": 640,
+    "height": 640,
+    "files": {
+      "2": {
+        "file": "moon-glow@0.5x.webp",
+        "bytes": 13612,
+        "pixels": 102400
+      },
+      "1.5": {
+        "file": "moon-glow@0.5x.webp",
+        "bytes": 13612,
+        "pixels": 102400
+      }
+    }
+  },
+  "flag": {
+    "width": 84,
+    "height": 118,
+    "files": {
+      "2": {
+        "file": "flag@2x.webp",
+        "bytes": 4778,
+        "pixels": 39648
+      },
+      "1.5": {
+        "file": "flag@1.5x.webp",
+        "bytes": 3392,
+        "pixels": 22302
+      }
+    }
+  },
+  "climbing": {
+    "width": 90,
+    "height": 118,
+    "files": {
+      "2": {
+        "file": "climbing@2x.webp",
+        "bytes": 7082,
+        "pixels": 42480
+      },
+      "1.5": {
+        "file": "climbing@1.5x.webp",
+        "bytes": 4916,
+        "pixels": 23895
+      }
+    }
+  },
+  "waving": {
+    "width": 90,
+    "height": 118,
+    "files": {
+      "2": {
+        "file": "waving@2x.webp",
+        "bytes": 8182,
+        "pixels": 42480
+      },
+      "1.5": {
+        "file": "waving@1.5x.webp",
+        "bytes": 5648,
+        "pixels": 23895
+      }
+    }
+  },
+  "glint": {
+    "width": 20,
+    "height": 14,
+    "files": {
+      "2": {
+        "file": "glint@2x.webp",
+        "bytes": 306,
+        "pixels": 1120
+      },
+      "1.5": {
+        "file": "glint@1.5x.webp",
+        "bytes": 260,
+        "pixels": 630
+      }
+    }
+  },
+  "birds": {
+    "width": 80,
+    "height": 60,
+    "files": {
+      "2": {
+        "file": "birds@2x.webp",
+        "bytes": 3120,
+        "pixels": 19200
+      },
+      "1.5": {
+        "file": "birds@1.5x.webp",
+        "bytes": 2152,
+        "pixels": 10800
+      }
+    }
+  },
+  "station": {
+    "width": 134,
+    "height": 98,
+    "files": {
+      "2": {
+        "file": "station@2x.webp",
+        "bytes": 11248,
+        "pixels": 52528
+      },
+      "1.5": {
+        "file": "station@1.5x.webp",
+        "bytes": 7990,
+        "pixels": 29547
+      }
+    }
+  },
+  "star-warm": {
+    "width": 120,
+    "height": 66,
+    "files": {
+      "2": {
+        "file": "star-warm@2x.webp",
+        "bytes": 3332,
+        "pixels": 31680
+      },
+      "1.5": {
+        "file": "star-warm@1.5x.webp",
+        "bytes": 2362,
+        "pixels": 17820
+      }
+    }
+  },
+  "star-cool": {
+    "width": 96,
+    "height": 54,
+    "files": {
+      "2": {
+        "file": "star-cool@2x.webp",
+        "bytes": 2406,
+        "pixels": 20736
+      },
+      "1.5": {
+        "file": "star-cool@1.5x.webp",
+        "bytes": 1598,
+        "pixels": 11664
+      }
+    }
+  },
+  "satellite": {
+    "width": 110,
+    "height": 86,
+    "files": {
+      "2": {
+        "file": "satellite@2x.webp",
+        "bytes": 5276,
+        "pixels": 37840
+      },
+      "1.5": {
+        "file": "satellite@1.5x.webp",
+        "bytes": 3764,
+        "pixels": 21285
+      }
+    }
+  },
+  "close-cloud": {
+    "width": 340,
+    "height": 230,
+    "files": {
+      "2": {
+        "file": "close-cloud@0.5x.webp",
+        "bytes": 2602,
+        "pixels": 19550
+      },
+      "1.5": {
+        "file": "close-cloud@0.5x.webp",
+        "bytes": 2602,
+        "pixels": 19550
+      }
+    }
+  },
+  "wide-night": {
+    "width": 1000,
+    "height": 320,
+    "files": {
+      "2": {
+        "file": "wide-night@1x.webp",
+        "bytes": 6554,
+        "pixels": 320000
+      },
+      "1.5": {
+        "file": "wide-night@1x.webp",
+        "bytes": 6554,
+        "pixels": 320000
+      }
+    }
+  }
+}

@@ -10,8 +10,8 @@ import { followScroll, layerDriver, placeLayers, type ScrollHost } from '../scen
 // 1.20.1: the scene's layers get their own transforms, and the frame callback only writes.
 // Tests run in Node: the browser is a fake that counts every read and write.
 
-const LADDER = sceneFor('ladder_to_the_moon')!;
-const TRAVELS = SCENE_LAYERS.map((layer) => layerTravel(LADDER, layer)); // 128, 384, 640
+const SAMPLE = { ...sceneFor('skyscraper')!, travel: 640 };
+const TRAVELS = SCENE_LAYERS.map((layer) => layerTravel(SAMPLE, layer)); // 128, 384, 640
 
 function fakeBrowser(start: { scrollTop?: number; scrollHeight: number; viewHeight: number }) {
   const state = { scrollTop: start.scrollTop ?? 0, scrollHeight: start.scrollHeight, viewHeight: start.viewHeight };
@@ -308,15 +308,15 @@ describe('JourneyScene: the shift lives on the three layers, not on a parent the
   });
 
   it('renders three layer boxes and sets no --journey-shift anywhere', () => {
-    const journey = getJourney('ladder_to_the_moon')!;
+    const journey = getJourney('skyscraper')!;
     const html = renderToStaticMarkup(createElement(JourneyScene, { journey, progress: 15, readerId: 'r', recordId: 'j', trackRef: { current: null } }));
     expect(html.match(/class="journey-scene__layer journey-scene__layer--(far|mid|near)"/g)).toHaveLength(3);
     expect(html).not.toContain('--journey-shift');
     // Full motion on a fresh visit (1.21.0: the level is on the root for the developer tools and checks).
     expect(html).toContain('data-motion="full"');
     expect(html).toContain('journey-scene--loops');
-    expect(html).toContain('--travel:128px');
-    expect(html).toContain('--travel:640px');
+    expect(html).toContain('--travel:84px');
+    expect(html).toContain('--travel:420px');
   });
 
   it('the stylesheet moves no layer by an inherited value, and keeps each layer its own compositor layer', () => {
