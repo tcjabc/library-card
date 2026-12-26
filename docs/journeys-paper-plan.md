@@ -4,9 +4,9 @@ Approved 2026-12-26. Design only: nothing here is built yet. It covers cut-paper
 seven journeys that still have their old art, a new finish flow, and a shortest journey of 5 books.
 Redwood Tree is already in paper (1.54.0; `docs/journeys.md`, "Paper art").
 
-Stills come first, one or two journeys at a time (start, middle and finish at 390x844), and each
-journey waits for the user's notes before it is built. Approved so far (2026-12-26): Hot-Air Balloon,
-Ocean Deep, Rocket, Ladder to the Moon, Ocean Cliff and Rapunzel's Tower.
+The design is complete. Stills of all seven journeys (start, middle and finish at 390x844, 15 books) and
+of the "Well Done" star screen were approved on 2026-12-26. The next step is building, in the order at
+the end.
 
 ## Shared by all seven
 
@@ -27,7 +27,7 @@ Ocean Deep, Rocket, Ladder to the Moon, Ocean Cliff and Rapunzel's Tower.
   a minimum size.
 - **Size:** each journey stays within Redwood's test limits, 700 KB and 26 MB decoded. The sizes
   below are guesses until the first bake.
-- **Offline cache:** `journey-pictures` holds 60 pictures and Redwood uses about 23, so the cap must
+- **Offline cache:** `journey-pictures` holds 60 pictures and Redwood uses 24, so the cap must
   rise as journeys are added.
 - **Shared pieces:** one chain shape (Balloon, Ocean Deep, Rocket); stars and satellites (Ladder,
   Rocket); clouds and birds; the finish stars (all eight).
@@ -125,27 +125,34 @@ Ocean Deep, Rocket, Ladder to the Moon, Ocean Cliff and Rapunzel's Tower.
 - **Traveller:** a window-cleaning cradle, the reader's avatar in it, gliding up its cables with no
   sway.
 - **Steps:** one floor per book, and the whole floor lights up.
-- **Zones:** street, neighbouring rooftops, above the city, the roof.
+- **Zones:** street, neighbouring rooftops, above the city, the roof. The sky darkens from dusk to night
+  on the way up, so the lit floors stand out.
 - **Layers:** far skyline, near buildings, the tower.
 - **Passers-by:** pigeons, a helicopter and a plane with a banner. Close: a blurred crane hook.
-- **Start:** the cradle at street level by the lobby.
+- **Start:** the cradle at street level by the lobby, with "The lobby" label next to the doors.
 - **Finish:** it docks at the roof and every window lights in a wave.
 - **Zoom-out:** a city skyline with random lit windows.
-- **Risks:** many lit windows are slow, so only about six change at once. Some show silhouettes.
+- **Risks:** many lit windows are slow, so only about six change at once. Some show
+  silhouettes: people, cats, plants and lamps.
 
 ## The finish flow
 
 1. **Not on the journey screen when it finishes:** a pop-up offers "See the finish" or "Later". The
-   art loads while it shows.
+   art loads while it shows. On the journey screen there is no pop-up: the finish starts at once. With
+   several waiting, the oldest comes first.
 2. **After "Later":** the hub's journey tile says "See your finish!" and the pop-up asks again at the
    next sign-in. A new journey can start meanwhile.
 3. **On arrival:** a pan from start to finish with the traveller riding along (3 to 6 s by length),
    the journey's payoff (2 s), the zoom-out (1.5 s), "Well Done" in twinkling stars (2.5 s), then
-   today's medal pop-up. About 9 to 12 s in all.
+   today's medal pop-up. About 9 to 12 s in all. The payoff is each journey's **Finish** above.
+   Redwood's isn't agreed yet; proposed: the squirrel lands on the very top of the crown and
+   butterflies burst out round it (pictures it already has).
 4. **Every new finish can't be skipped the first time it plays on a device.** That is per finished
-   journey, not per journey type: a second Redwood finish plays in full too. Playing the same finish
-   again on that device can be skipped.
-5. **Pale skies:** the scene fades to dusk before the stars, so they show.
+   journey, not per journey type: a second Redwood finish plays in full too. It has played once the medal
+   shows; if it comes up again after that (the app was closed before "Next"), it can be skipped.
+5. **The star screen:** the zoomed-out scene fades to dusk, so the stars show on pale skies too. "Well"
+   over "Done" is written in gold and white stars, some twinkling. The traveller stays brightly lit, and
+   loose stars keep to the open sky.
 6. **Leaving part-way:** taps don't skip it. Back still leaves, but the finish isn't marked as seen
    and plays again. Hiding the app pauses it.
 7. **Reduced motion:** no pan, hops or twinkle. Still pictures of the finish and of the zoom-out with
@@ -153,9 +160,10 @@ Ocean Deep, Rocket, Ladder to the Moon, Ocean Cliff and Rapunzel's Tower.
 8. **Slow devices:** close things go first, then ambient motion. The lowest level cuts to those
    stills.
 9. **Art missing or offline:** it waits up to 5 s, then shows the plain celebration.
-10. **Journeys not yet in paper:** they get the pop-up and keep today's finale.
+10. **Journeys not yet in paper:** they get the pop-up and keep today's finale, skip and 800 ms art wait.
 
-**Main risk:** the G Pad's speed during a pan and zoom-out hasn't been measured. Test it first.
+**Main risk:** the G Pad's speed during a pan and zoom-out hasn't been measured. Measure both on the
+Chrome 103 emulator early in the build, then check them on the G Pad.
 
 ## Shortest journey: 5 books
 
@@ -171,6 +179,7 @@ journey; only the places where a length is chosen change.
 - **Existing 3 and 4 book journeys** must still load, sync, restore from a backup, display, finish
   and print. Editing a household's own one still allows its current length and up. Posters for the
   household's own journeys keep each journey's own length.
+- **Developer tools** ("Play finale") still allow 3 and 4, to test those journeys.
 - **Tests:** a new 3 or 4 is refused in all three places; an existing 3 and 4 passes every check
   above.
 
@@ -183,10 +192,14 @@ journey; only the places where a length is chosen change.
 | Rapunzel's Tower | "Winding stairs" becomes "Mossy stones"; "Tower room" becomes "Rapunzel's window" |
 | Ladder to the Moon | "Moon dust" becomes "Past the space station" |
 
+Each change ships with that journey's release. Labels not listed stay as they are, as do Hot-Air
+Balloon's, Rocket's and Skyscraper's.
+
 Ocean Deep's first label also moves: "Open water" goes a quarter of the way down, where the open water
 ends (book 4 of 15, now book 6). Only where the label sits changes, not the journey's length.
 
-Rapunzel's "Tower door" label sits beside the door at the bottom, not at its book (book 3 of 15).
+Two labels sit beside what they name, at the bottom, instead of at their book: Rapunzel's "Tower door"
+(book 3 of 15) and Skyscraper's "The lobby" (book 4 of 15).
 
 ## Release order
 
@@ -198,6 +211,3 @@ Rapunzel's "Tower door" label sits beside the door at the bottom, not at its boo
 6. Ocean Cliff
 7. Rapunzel's Tower
 8. Skyscraper
-
-Stills follow the same order: Balloon and Ocean Deep; Rocket and Ladder; Cliff and Rapunzel;
-Skyscraper and the finish flow's star screen.
