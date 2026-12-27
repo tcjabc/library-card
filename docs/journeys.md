@@ -436,7 +436,7 @@ What follows is said of Redwood; the others work the same way.
 - **No CSS gradients** behind moving layers (they crashed the Chrome 103 emulator): the sky is a baked picture.
 - **Loading and offline**: the pictures are fetched only when that journey's screen, its finish or the finish's pop-up opens, never with the app, the
   gallery, the hub or another journey, and they aren't precached. After that they're kept in the `journey-pictures`
-  cache (cache-first, at most 60, `vite.config.ts`). On a device's first visit they can load before the service worker is
+  cache (cache-first, at most 300, `vite.config.ts`: room for all eight journeys in paper). On a device's first visit they can load before the service worker is
   in charge, so `pictures.ts` puts them in the same cache itself. Their file names hold a hash of the picture, so a
   changed one is fetched again after an update.
 - **Failures**: a picture that can't load is a CSS background that doesn't show. Without the trunk or the crown, or

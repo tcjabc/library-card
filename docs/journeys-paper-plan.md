@@ -28,8 +28,7 @@ the end.
   a minimum size.
 - **Size:** each journey stays within Redwood's test limits, 700 KB and 26 MB decoded. The sizes
   below are guesses until the first bake.
-- **Offline cache:** `journey-pictures` holds 60 pictures and Redwood uses 24, so the cap must
-  rise as journeys are added.
+- **Offline cache:** `journey-pictures` holds 300 pictures (60 before 1.56.0), room for all eight journeys.
 - **Shared pieces:** one chain shape (Balloon, Ocean Deep, Rocket); stars and satellites (Ladder,
   Rocket); clouds and birds; the finish stars (all eight).
 

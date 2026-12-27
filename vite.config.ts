@@ -76,14 +76,14 @@ export default defineConfig(({ mode }) => {
             // The journeys' paper pictures (src/screens/journeys/paper): fetched only when their
             // journey's screen or finale opens, never precached, then kept, so the journey works
             // offline. The names hold a hash of the picture, so a changed one has a new address and
-            // is fetched again. One journey is about 21 pictures at a device's scale: 60 holds one
-            // through two redraws, the longest unused going first. pictures.ts puts what loads
+            // is fetched again. A journey is about 30 pictures at a device's scale, and the cap has
+            // room for all eight in paper, the longest unused going first. pictures.ts puts what loads
             // before this worker is in charge (a device's first visit) in the same cache.
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[\w-]+@[\d.]+x-[\w-]+\.webp$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'journey-pictures',
-              expiration: { maxEntries: 60, purgeOnQuotaError: true },
+              expiration: { maxEntries: 300, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
