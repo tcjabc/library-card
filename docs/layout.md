@@ -209,10 +209,10 @@ typed ISBN) with the main actions pinned under it.
 LANDSCAPE_BAND                          elsewhere
 ┌───────────────────────────────┐       ┌──────────────────┐
 │ Scan to add                 ✕ │       │ Scan to add    ✕ │
-│ hint, result   │ ┌──────────┐ │       │ ┌──────────────┐ │
-│ (scrolls)      │ │  camera  │ │       │ │    camera    │ │
-│ ───────────────│ │          │ │       │ └──────────────┘ │
-│ [Add] [Another]│ └──────────┘ │       │ hint, result     │
+│ ┌──────────┐ │ hint, result   │       │ ┌──────────────┐ │
+│ │  camera  │ │ (scrolls)      │       │ │    camera    │ │
+│ │          │ │ ───────────────│       │ └──────────────┘ │
+│ └──────────┘ │ [Add] [Another]│       │ hint, result     │
 └───────────────────────────────┘       │ [Add] [Another]  │
                                         └──────────────────┘
 ```
@@ -222,6 +222,8 @@ LANDSCAPE_BAND                          elsewhere
   share: half the width and the body's whole height in the band, 11/20 of the body's height elsewhere. The info
   side and its actions share one box, so nothing in them moves the camera: it is the same size while it starts,
   scans, fails and after a scan (then the slot says "Camera off").
+- **In the band the camera is on the left**, where a phone's own camera is when its top is turned to the left.
+  Header and body keep clear of the cutout there (`env(safe-area-inset-left/right)`).
 - Only the info side scrolls. Hint, switch camera and ✕ keep their places. With a soft keyboard open and very
   little height left the camera hides and the sheet scrolls as one.
 - **`camera`** is a scanner, `'off'`, or `null` for a step without one (a plain sheet, the same dialog): the

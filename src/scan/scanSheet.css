@@ -88,7 +88,8 @@
   }
 }
 
-/* The landscape band: half and half, the info on the left, the camera the body's whole height. */
+/* The landscape band: half and half, the camera the body's whole height and on the left, the side a
+   phone's own camera is on when its top is turned to the left. */
 @media (orientation: landscape) and (max-height: 50rem) {
   .sheet.sheet--scan {
     max-width: var(--content-max-wide);
@@ -100,8 +101,11 @@
     gap: var(--sheet-columns-gap);
   }
 
-  .scan-sheet__camera {
-    order: 1;
+  /* Clear of a phone's camera cutout, on whichever side it is. */
+  .sheet--scan .sheet__header,
+  .sheet--scan .sheet__body {
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
   }
 }
 

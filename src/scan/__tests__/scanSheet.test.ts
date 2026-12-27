@@ -52,6 +52,14 @@ describe('the scan sheet', () => {
     expect(band).toMatch(/grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
   });
 
+  it('has the camera on the left in landscape, clear of the phone’s cutout', () => {
+    // First in the markup and never reordered: on the left in the band, on top elsewhere.
+    expect(markup({ camera: 'off', children: 'Found' })).toMatch(/<div class="sheet__body"><div class="scan-sheet__camera">/);
+    expect(css).not.toMatch(/\border:/);
+    expect(css).toContain('padding-left: max(var(--space-4), env(safe-area-inset-left))');
+    expect(css).toContain('padding-right: max(var(--space-4), env(safe-area-inset-right))');
+  });
+
   it('is where every camera is, apart from a reader’s card on the splash', () => {
     const cameras = files.filter((f) => /<(Book)?Scanner\b/.test(f.text)).map((f) => f.name);
     expect(cameras.sort()).toEqual([
