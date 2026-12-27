@@ -8,13 +8,12 @@ import { fmt, strings } from '../strings';
 import { FinalePanel } from './FinalePanel';
 import { JourneyMotionPanel } from './JourneyMotionPanel';
 import { SelfTestPanel } from './SelfTestPanel';
-import { StaircasePanel } from './StaircasePanel';
 import '../grownups/grownups.css';
 import './DevPage.css';
 
 /**
  * #/dev — developer tools, reached from Grown-ups > Settings (behind the
- * same gate): a pretend date, staircase test data and the storage self-test.
+ * same gate): a pretend date, the previews and the storage self-test.
  */
 
 const t = strings.dev;
@@ -42,7 +41,6 @@ export default function DevPage() {
       )}
 
       <PretendTodayPanel />
-      <StaircasePanel />
       <section className="stack card">
         <h2>{t.stackHeading}</h2>
         <p className="muted small">{t.stackIntro}</p>

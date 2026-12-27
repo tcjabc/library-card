@@ -486,3 +486,15 @@ Scan (`grownups/scan/ScanAnything.tsx`, in the bar and the rail) takes any barco
 can be read; anything else is added to the shelf, made a set, or borrowed for someone. An unknown sticker
 is kept for the book scanned next. One loan's Returned and Renewed are in the pinned footer, so they show
 without scrolling on an upright phone. A grown-up's "I read this!" is `grownups/books/MyRead.tsx`.
+
+## The grown-ups' Bookstack (1.69.0)
+
+`#/grownups/stack` (`grownups/stack/GrownUpStack.tsx`, its own chunk): the signed-in grown-up's confirmed reads,
+re-reads included, newest first, by the month they counted in (`myStack.ts`, pure and unit-tested). All time, this
+year or this month. With only the PIN used there is no reader, and it opens Home.
+
+- Upright phone (where `SPINE_ROOM_QUERY` doesn't match): the spines lie in a pile. The chosen one slides out and
+  shows above, which stays put while the pile scrolls.
+- Wider: the spine shelf's row (`SpineShelf`, panel look, no variation) standing on a line, with a month's stamp under
+  its first book (`SpineBook.stamp`). The chosen book is beside the row in the landscape band and from 64rem, else above.
+- Details: each time it was read, what it's about, and "Read again!". Back closes it (`useBackClose`).

@@ -37,6 +37,8 @@ export interface SpineBook {
   waiting: boolean;
   /** A box set or series: a slipcase as thick as its books, with its progress on it. */
   set: { books: number; progress: string } | null;
+  /** What's stamped under the row from this book on (the grown-ups' Bookstack: the month; `now`: this one). */
+  stamp?: { text: string; now: boolean; books: number };
   /** The option's name for screen readers (title and read state). */
   label: string;
 }
@@ -988,6 +990,11 @@ const Spine = memo(function Spine({ book, index, id, selected, palette, vary }: 
   return (
     <div id={id} className={classes} role="option" aria-selected={selected} aria-label={book.label} data-index={index} style={style}>
       <SpineFace book={book} palette={palette} className="spine__book" />
+      {book.stamp && (
+        <span className={`spine__stamp month-stamp${book.stamp.now ? ' spine__stamp--now' : ''}`} aria-hidden="true">
+          {book.stamp.text}
+        </span>
+      )}
     </div>
   );
 });

@@ -234,8 +234,6 @@
   --reader-6: #0c8599; /* teal */
   --reader-7: #f06595; /* pink */
   --reader-8: #a0522d; /* brown */
-  --color-stair: #ffe8cc;
-  --color-stair-edge: #f4c38a;
   --color-milestone: #f59f00;
   --color-on-milestone: #2b1d00;
 
@@ -453,6 +451,9 @@
      its side (below) has narrower, shorter spines that rise less, the panel in a
      --spine-side-width column. */
   --spine-width: 2.75rem;
+  /* Under the grown-ups' Bookstack's line: room for a month's stamp. */
+  --spine-stamp-room: 2rem;
+  --spine-stand-height: 28rem;
   --spine-height: 15rem;
   --spine-gap: 0.125rem;
   --spine-raise: 1.75rem;
@@ -548,12 +549,9 @@
   --card-aspect: 1.586;
   /* Camera viewfinders are at most this tall (less on short landscape screens, below). */
   --scanner-max-height: 70vh;
-  /* Journeys and the staircase */
+  /* Journeys */
   --journey-step: 4.5rem;
   --journey-cover: 2.5rem;
-  --stair-step: 5rem;
-  --stair-width: 62%;
-  --stair-cover: 2.25rem;
   /* The Bookstack's book sheet: the bar under the pile (a drag handle over a 56px tap
      target), its handle, the bigger cover, the least the half state shows over the bar, and how
      many lines of a description show before "Read more". */
@@ -826,8 +824,6 @@
     --spine-wall-edge: rgba(0, 0, 0, 0.5);
     --spine-real-pages: #cfc5b0;
     --spine-real-page-line: #a3936f;
-    --color-stair: #3a2c1c;
-    --color-stair-edge: #5c4630;
     /* A dusk sky and a meadow in the evening (no stars). */
     --stack-sky-low: #6b5578;
     --stack-sky-high: #3a4276;

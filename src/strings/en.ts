@@ -172,16 +172,7 @@ export const en = {
 
   staircase: {
     title: 'Bookstack',
-    /** The old zig-zag page (#/staircase/old, from developer tools) keeps its own name. */
-    oldTitle: 'Family Staircase',
-    intro: 'Every new book anyone in your family reads adds a step.',
-    total: 'books read together',
-    totalOne: 'book read together',
-    empty: 'No books read yet. Read a book to build the very first step!',
-    milestone: '{count} books together!',
-    stepLabel: 'Step {step}: {reader} read {title}',
     someone: 'Someone',
-    first: 'The very first book!',
     // The pile of books (the Bookstack screen).
     stackTotal: '{count} books!',
     stackTotalOne: '1 book!',
@@ -295,18 +286,6 @@ export const en = {
     sheetMoreOpenLibrary: 'More on Open Library',
     sheetNewTab: '(opens in a new tab)',
     fake: 'Test data: {count} pretend steps (grown-up tools). Nothing is saved.',
-    novelties: {
-      bird: 'A bird',
-      kite: 'A kite',
-      cloudCastle: 'A castle in the clouds',
-      balloon: 'A hot-air balloon',
-      dragon: 'A friendly dragon',
-      lighthouse: 'A lighthouse',
-      rainbow: 'A rainbow',
-      plane: 'A plane',
-      star: 'A star',
-      moon: 'The moon',
-    },
   },
 
   shelf: {
@@ -670,13 +649,6 @@ export const en = {
     pretendToday: 'Pretend today is (this tab only)',
     pretendReset: 'Back to the real date ({today})',
 
-    staircaseHeading: 'Old staircase',
-    staircaseIntro: 'Shows the old staircase with pretend steps, to check it scrolls smoothly. This tab only; nothing is saved.',
-    staircaseFake: 'Show {count} pretend steps',
-    staircaseFakeOff: 'Back to real steps',
-    staircaseFakeOn: 'The old staircase shows {count} pretend steps in this tab.',
-    staircaseOld: 'Old staircase',
-    staircaseOldIntro: 'The zig-zag staircase from before the pile of books, kept for comparison.',
 
     journeyHeading: 'Journey scenes on slow devices',
     journeyIntro: 'Slow frames on a journey screen lower its scene’s motion for the rest of the visit, a level at a time: Full (ambient loops and parallax), Reduced (parallax only), None (a still scene at the reader’s step). The Sky decoration setting stays as it is; the next visit starts from it again. Redwood Tree’s paper scene has four levels: Full, No close passes, No ambient motion, Still.',
@@ -794,10 +766,6 @@ export const en = {
     measureCopy: 'Copy results',
     measureCopied: 'Copied.',
     measureCopyFailed: 'Couldn’t copy on this device. The results are in the panel above.',
-    measureMode: 'Mode',
-    measureMode3d: '3D (old)',
-    measureModeLite: 'Lite (old, flat 2D)',
-    measureModeCanvas: 'Canvas',
     measureTwist: 'Twist per book',
     measureTwistValue: 'Twist per book: {degrees}°',
     measureDegrees: '{degrees}°',
@@ -809,7 +777,6 @@ export const en = {
     measureRenders: 'Book renders per second (same 2 s)',
     measureDraw: 'Draw time per frame (same 2 s)',
     measureDrawValue: '{average} ms average, {max} ms longest',
-    measureDrawCanvasOnly: 'Canvas mode only',
     measureFaces: 'Faces drawn per frame (same 2 s)',
     measureOps: 'Canvas ops per frame (same 2 s)',
     measurePerFrameValue: '{average} average, {max} most',
@@ -1099,6 +1066,7 @@ export const en = {
     parts: {
       home: 'Home',
       check: 'Reads to check',
+      stack: 'Bookstack',
       books: 'Our shelf',
       loans: 'Borrowed',
       returned: 'Returned',
@@ -1106,6 +1074,19 @@ export const en = {
       cards: 'Cards',
       settings: 'Settings',
       libraries: 'Libraries',
+    },
+    /** A grown-up's own Bookstack (1.69.0). */
+    stack: {
+      count: '{count} books read',
+      countOne: '1 book read',
+      family: 'Family',
+      empty: 'Nothing here yet. Press “I read this!” on a book to start your Bookstack.',
+      emptyPeriod: 'No books read in this time.',
+      finished: 'Finished {date}',
+      nthTime: 'Your {nth} time',
+      ordinals: { one: 'st', two: 'nd', few: 'rd', other: 'th', many: 'th', zero: 'th' },
+      details: 'Details',
+      rowLabel: 'Books you’ve read, newest first',
     },
     /** The one Scan button (1.68.0). */
     scan: {

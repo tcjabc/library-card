@@ -12,7 +12,8 @@ export type Look = 'plain' | 'kids';
 /** Grown-ups' pages and the developer tools are plain whoever opened them; so is a grown-up's own reading. The sign-in screen isn't. */
 export function lookFor(path: string, reader: Pick<Reader, 'kind'> | null): Look {
   if (isGrownUpPath(path)) return 'plain';
-  return path !== '/' && reader?.kind === 'grown_up' ? 'plain' : 'kids';
+  // The family Bookstack is the children's, whoever looks.
+  return path !== '/' && path !== '/staircase' && reader?.kind === 'grown_up' ? 'plain' : 'kids';
 }
 
 /** Puts the look on the page, and the page's own colour behind the status bar for grown-ups (less colour round a white page). */

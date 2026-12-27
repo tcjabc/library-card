@@ -9,7 +9,7 @@
  * faces the reader square-on and its neighbours fan out by twist degrees each (the fan model
  * below). The camera only tips; each book gets its turn relative to the camera.
  *
- * STACK_CAMERA is the fixed camera of the CSS 3D version (BookStack.tsx), kept so the geometry
+ * STACK_CAMERA is the fixed camera of an earlier CSS 3D version (removed in 1.69.0), kept so the geometry
  * can be checked against CSS.
  *
  * Coordinates follow CSS: x to the right, y down (down the pile), z towards the viewer. A book's

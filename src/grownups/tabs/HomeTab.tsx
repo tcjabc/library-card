@@ -115,7 +115,7 @@ export function HomeTab({ store, household }: TabProps) {
 
         {me && (
           <Rows heading={t.mine}>
-            <Row icon="stack" label={strings.hub.staircase} href={href('/staircase')} />
+            <Row icon="stack" label={strings.hub.staircase} href={href(tabPath('stack'))} />
           </Rows>
         )}
       </div>

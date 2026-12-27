@@ -1,0 +1,238 @@
+/* The grown-ups' Bookstack (GrownUpStack.tsx). Sizes and colours are tokens (theme.css). */
+.gu-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.gu-stack__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gu-stack__back {
+  min-width: var(--tap-target-grownup);
+}
+
+.gu-stack__name {
+  flex: 1 1 8rem;
+}
+
+.gu-stack__name h1 {
+  font-size: var(--text-xl);
+}
+
+.gu-stack__when {
+  order: 1;
+  flex: 1 0 100%;
+}
+
+/* The month a run of books was read in, stamped: this month's in red. */
+.month-stamp {
+  color: var(--color-brand);
+  font-family: var(--font-stamp);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- An upright phone: the pile ---- */
+
+/* The chosen book keeps to the top while the pile scrolls under it. */
+.gu-stack__chosen {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-3);
+  background: var(--color-bg);
+}
+
+.gu-stack__cover {
+  flex: 0 0 var(--home-cover);
+}
+
+.gu-stack__about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gu-stack__about h2 {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.lying__month {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.lying__month::after {
+  content: '';
+  flex: 1 1 auto;
+  border-top: var(--border-thin) solid var(--color-border);
+}
+
+.lying__month--now .month-stamp {
+  color: var(--color-danger);
+}
+
+.lying__books {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A spine on its side, a ruled band near each end. As thick as in every Bookstack: 35 to
+   45 px, the pile's whole width wide. */
+.lying__book {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: var(--lying-length);
+  height: var(--lying-height);
+  margin: 0 0 var(--border-thin) var(--lying-inset);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--spine-radius);
+  background-image: linear-gradient(to bottom, transparent 55%, var(--color-book-shade));
+  color: var(--color-on-book);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--duration-spine-settle) var(--ease-glide);
+}
+
+.lying__book::before,
+.lying__book::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--border-thick);
+  border: solid currentColor;
+  border-width: 0 var(--border-thin);
+  opacity: 0.55;
+}
+
+.lying__book::before {
+  left: var(--space-3);
+}
+
+.lying__book::after {
+  right: var(--space-3);
+}
+
+.lying__book[aria-pressed='true'] {
+  transform: translateX(var(--space-4));
+  box-shadow: 0 0 0 var(--border-thin) var(--color-bg), 0 0 0 var(--border-thick) var(--color-brand);
+  z-index: 1;
+}
+
+.lying__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-title);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lying__book {
+    transition: none;
+  }
+}
+
+/* ---- Wider: the spines standing on a line ---- */
+
+/* The view beside the rail, never scrolled itself (no viewport units: fixed to its edges). */
+.gu-stack--standing {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) var(--space-4);
+  overflow: hidden;
+  background: var(--color-bg);
+  /* The plank is a line, with room under it for the months' stamps. */
+  --shelf-board-height: var(--spine-stamp-room);
+}
+
+@media (min-width: 40rem) {
+  .gu-stack--standing {
+    left: calc(var(--grownups-rail) + env(safe-area-inset-left));
+  }
+
+  .gu-stack__when {
+    order: 0;
+    flex: 0 1 20rem;
+  }
+}
+
+.gu-stack--standing .spine-row::after {
+  top: calc(100% - var(--spine-stamp-room));
+  bottom: auto;
+  height: var(--border-thin);
+  border-radius: 0;
+  background: var(--color-text-muted);
+  box-shadow: none;
+}
+
+.gu-stack--standing .spine__title {
+  font-family: var(--font-title);
+}
+
+.gu-stack--standing .spine__book {
+  border-radius: var(--spine-radius);
+}
+
+/* Room to spare on both sides (GrownUpStack's WIDE): the chosen book beside the row, as in the landscape band. */
+@media (min-width: 64rem) {
+  .gu-stack--standing .spine-shelf--side {
+    flex-direction: row;
+    gap: var(--space-5);
+  }
+
+  .gu-stack--standing .spine-shelf--side .spine-focus {
+    flex: 0 0 var(--spine-side-width);
+    flex-direction: column;
+    width: var(--spine-side-width);
+  }
+
+  .gu-stack--standing .spine-shelf--side .spine-row {
+    flex: 1 1 0;
+    align-self: flex-end;
+    min-width: 0;
+    max-height: calc(var(--spine-stand-height) + var(--spine-raise) + var(--spine-stamp-room));
+    height: 100%;
+  }
+}
+
+/* A month's stamp under its first book. */
+.spine__stamp {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  padding-top: var(--space-1);
+  pointer-events: none;
+}
+
+.spine__stamp--now {
+  color: var(--color-danger);
+}
+
+.gu-stack__times {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

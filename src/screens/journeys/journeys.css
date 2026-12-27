@@ -289,18 +289,15 @@
   width: var(--journey-cover);
 }
 
-.journey-step__cover .cover--placeholder,
-.stair__cover .cover--placeholder {
+.journey-step__cover .cover--placeholder {
   padding: var(--space-1);
 }
 
-.journey-step__cover .cover__title,
-.stair__cover .cover__title {
+.journey-step__cover .cover__title {
   display: none;
 }
 
-.journey-step__cover .cover__emoji,
-.stair__cover .cover__emoji {
+.journey-step__cover .cover__emoji {
   font-size: var(--text-md);
 }
 
@@ -320,8 +317,7 @@
   line-height: 1;
 }
 
-.journey-avatar,
-.stair__avatar {
+.journey-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -576,114 +572,9 @@
   }
 }
 
-/* Family Staircase ----------------------------------------------------------- */
-
-.stairs__probe {
-  position: absolute;
-  width: 0;
-  height: var(--stair-step);
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.stairs {
-  position: relative;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.stair {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--stair-step);
-  display: flex;
-  contain: layout style;
-}
-
-.stair--right {
-  flex-direction: row-reverse;
-}
-
-.stair__block {
-  flex: 0 0 var(--stair-width);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-1) 0;
-  padding: var(--space-1) var(--space-3);
-  border-top: var(--border-guide) solid var(--reader-color);
-  border-bottom: var(--border-thick) solid var(--color-stair-edge);
-  border-radius: var(--radius-md);
-  background: var(--color-stair);
-  box-shadow: var(--shadow-card);
-}
-
-.stair__number {
-  min-width: 2.5ch;
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  color: var(--color-text-muted);
-}
-
-.stair__cover {
-  flex-shrink: 0;
-  width: var(--stair-cover);
-}
-
-.stair__avatars {
-  margin-left: auto;
-  display: flex;
-  gap: var(--space-1);
-}
-
-.stair__avatar {
-  width: var(--avatar-size);
-  height: var(--avatar-size);
-  border: var(--border-thick) solid var(--reader-color);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  font-size: var(--text-xl);
-}
-
-.stair__beside {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-1);
-  text-align: center;
-}
-
-.stair__novelty {
-  font-size: var(--text-2xl);
-  line-height: 1;
-}
-
-.stair__milestone {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-milestone);
-  color: var(--color-on-milestone);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  line-height: 1.25;
-}
-
-.stair__first {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--color-text-muted);
-  line-height: 1.25;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .journey-card,
   .journey-avatar,
-  .stair__avatar,
   .celebration__badge,
   .celebration__body--card {
     animation: none;

@@ -13,6 +13,7 @@ export type GrownUpTab = (typeof GROWN_UP_TABS)[number];
 export const GROWN_UP_PAGES = {
   home: 'home',
   check: 'home',
+  stack: 'home',
   books: 'books',
   loans: 'books',
   returned: 'books',

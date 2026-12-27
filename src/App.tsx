@@ -6,7 +6,6 @@ import { matchPath, navigate, useHashPath } from './router';
 import { CardLink } from './screens/CardLink';
 import { Hub } from './screens/Hub';
 import { CelebrationHost } from './screens/journeys/CelebrationHost';
-import { FamilyStaircase } from './screens/journeys/FamilyStaircase';
 import { JourneyGallery } from './screens/journeys/JourneyGallery';
 import { LibraryBooks } from './screens/library/LibraryBooks';
 import { Shelf } from './screens/Shelf';
@@ -107,9 +106,6 @@ function Routes() {
           )}
         </RequireReader>
       );
-    case '/staircase/old':
-      // The zig-zag staircase from before the pile, kept for comparison (developer tools link here).
-      return <RequireReader>{(reader) => <FamilyStaircase reader={reader} />}</RequireReader>;
     case '/dev':
       return (
         <GrownUpGate>

@@ -138,10 +138,10 @@ src/
   scan/          Camera scanner (QR mode and book mode)
   session/       The active reader on this device
   screens/       Kid screens: splash, card sign-in, hub, bookshelf, library,
-                 journeys/ (gallery, journey track, celebration, staircase)
+                 journeys/ (gallery, journey track, celebration, Bookstack)
   sync/vendor/   Vendored sync core, recovery words and crypto (see VENDORED.md)
   journeys/      Journey config (journeys.ts) and pure, unit-tested helpers:
-                 progress, staircase layout, completion check, celebration flag
+                 progress, reader colours, completion check, celebration flag
   lib/           Small helpers: dates, text, image resizing
   strings/       All UI text (en.ts)
   ui/            Shared styles and components

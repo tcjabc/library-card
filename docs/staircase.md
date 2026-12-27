@@ -7,8 +7,11 @@ show the whole family's books or the reader's own, of all time, this year or thi
 swipe on the pile goes to the next or previous stack at the same book number (see "Swipe between stacks" below).
 
 "Bookstack" is the name people see (1.30.0; it was the Family Staircase). The route, the code (`src/staircase`,
-`FamilyStack.tsx`, `CanvasStack.tsx`), the CSS classes and the storage keys keep their old names. The old zig-zag
-page keeps its own title, "Family Staircase", and Developer tools still call it the "Old staircase".
+`FamilyStack.tsx`, `CanvasStack.tsx`), the CSS classes and the storage keys keep their old names. The old
+zig-zag page (`#/staircase/old`), its pretend steps and the CSS 3D and flat piles were removed in 1.69.0.
+
+This is the children's Bookstack, and the family's. A grown-up's own is `#/grownups/stack` (docs/layout.md, "The
+grown-ups' Bookstack"); their reads still count here.
 
 Code: `src/screens/journeys/FamilyStack.tsx` (the screen, loaded on its own), `src/staircase/CanvasStack.tsx`
 (the canvas renderer, shared with the developer tools' pretend piles at `#/dev/stack`) and the pure helpers in
@@ -16,8 +19,7 @@ Code: `src/screens/journeys/FamilyStack.tsx` (the screen, loaded on its own), `s
 (`src/screens/journeys/BookDetailsSheet.tsx`; see "The book sheet" below). The filters are `src/staircase/stackFilter.ts`
 (pure, unit-tested) and `src/ui/Segmented.tsx`; the overview is `src/staircase/compareStacks.ts` (pure,
 unit-tested) and `src/staircase/StackOverview.tsx`; the swipe between stacks is `src/staircase/stackSwipe.ts`
-(pure, unit-tested). The old zig-zag staircase is still at `#/staircase/old`, linked from
-Developer tools, until it's retired.
+(pure, unit-tested).
 
 ## What's on the pile
 
@@ -43,7 +45,7 @@ Developer tools, until it's retired.
 - **Journeys are unchanged**: they count a reader's FIRST confirmed read of each book (read summaries,
   `countReadsSince`), dated by when it was read. Re-reads never fill a journey step.
 - **Spines**: the colour comes from a hash of the ISBN; the band and avatar are the reader's (the reader colours
-  `--reader-1` … `--reader-8`, assigned as on the old staircase). A missing title shows "A book"; covers aren't used.
+  `--reader-1` … `--reader-8`, assigned by `assignReaderColors`). A missing title shows "A book"; covers aren't used.
 - No synced data changes: the pile is built from the read events every device already has.
 
 ## Filters
@@ -505,8 +507,7 @@ constants are in `src/staircase/stackModel.ts`.
   ("Nov 2026"). The oldest month gets one too (at the bottom of the pile). The year is larger in January and on
   the oldest month. Months without books have no line.
 - **Book-number flags**, at the left, level with the book: **#1 ("First book!"), 10, 50, 100, then every 100**
-  (200, 300, …). These are separate from the old staircase's milestones (10, 25, 50, 100, every 100), which are
-  unchanged.
+  (200, 300, …).
 - Only markers next to books in the draw window are drawn, and their labels are drawn once and reused. A label
   that would cover the book in the middle of the view (the one being looked at) moves just above or below it,
   always inside the pile's area (never under the bar).

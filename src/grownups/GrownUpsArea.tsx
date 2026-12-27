@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useDataQuery, type DataStore } from '../data';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useDataQuery, type DataStore, type Reader } from '../data';
 import { useToday } from '../lib/clock';
 import { formatLongDate } from '../lib/dates';
 import { href, navigate } from '../router';
@@ -28,6 +28,9 @@ import { SettingsTab } from './tabs/SettingsTab';
 import { ThisDeviceSection } from './tabs/ThisDeviceSection';
 import type { TabProps } from './tabs/types';
 import './grownups.css';
+
+/** The grown-ups' Bookstack is its own chunk (the spine shelf comes with it). */
+const GrownUpStack = lazy(() => import('./stack/GrownUpStack'));
 
 const TAB_ICONS: Record<GrownUpTab, IconName> = { home: 'home', books: 'books', family: 'family', settings: 'settings' };
 
@@ -87,24 +90,26 @@ export default function GrownUpsArea({ path }: { path: string }) {
       </nav>
 
       <main className="grownups__main">
-        <header className="grownups__header">
-          <div className="grownups__title">
-            {page === 'home' && <p className="muted small">{formatLongDate(today)}</p>}
-            {page === 'check' && (
-              <a className="btn btn--small grownups__back" href={href(tabPath('home'))}>
-                <Icon name="back" /> {t.tabs.home}
-              </a>
+        {page !== 'stack' && (
+          <header className="grownups__header">
+            <div className="grownups__title">
+              {page === 'home' && <p className="muted small">{formatLongDate(today)}</p>}
+              {page === 'check' && (
+                <a className="btn btn--small grownups__back" href={href(tabPath('home'))}>
+                  <Icon name="back" /> {t.tabs.home}
+                </a>
+              )}
+              <h1>{page === 'home' ? greeting : page === 'check' ? strings.reads.toCheckHeading : t.tabs[tab ?? 'home']}</h1>
+            </div>
+            {SYNC_ENABLED && <SyncIndicator />}
+            {page === 'home' && (
+              <button type="button" className="btn grownups__leave" onClick={leave}>
+                {reader ? <span aria-hidden="true">{reader.avatar}</span> : <Icon name="leave" />}
+                {reader ? t.homeTab.notYou : t.backToReaders}
+              </button>
             )}
-            <h1>{page === 'home' ? greeting : page === 'check' ? strings.reads.toCheckHeading : t.tabs[tab ?? 'home']}</h1>
-          </div>
-          {SYNC_ENABLED && <SyncIndicator />}
-          {page === 'home' && (
-            <button type="button" className="btn grownups__leave" onClick={leave}>
-              {reader ? <span aria-hidden="true">{reader.avatar}</span> : <Icon name="leave" />}
-              {reader ? t.homeTab.notYou : t.backToReaders}
-            </button>
-          )}
-        </header>
+          </header>
+        )}
         {page && tab !== 'home' && parts.length > 1 && (
           <Segmented
             className="grownups__parts"
@@ -123,7 +128,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
         {error && !household && tab === 'settings' && <ThisDeviceSection />}
         {store && household && page && (
           <PinGuardProvider store={store} household={household}>
-            <PageContent page={page} store={store} household={household} />
+            <PageContent page={page} reader={reader} store={store} household={household} />
             {scanning && <ScanAnything store={store} household={household} onClose={() => setScanning(false)} />}
           </PinGuardProvider>
         )}
@@ -132,10 +137,24 @@ export default function GrownUpsArea({ path }: { path: string }) {
   );
 }
 
-function PageContent({ page, ...props }: TabProps & { page: GrownUpPage }) {
+/** The Bookstack is a signed-in grown-up's own: anyone else's opens Home. */
+function GoHome() {
+  useEffect(() => navigate(tabPath('home'), { replace: true }), []);
+  return null;
+}
+
+function PageContent({ page, reader, ...props }: TabProps & { page: GrownUpPage; reader: Reader | null }) {
   switch (page) {
     case 'home':
       return <HomeTab {...props} />;
+    case 'stack':
+      return reader ? (
+        <Suspense fallback={<p className="muted">{strings.common.loading}</p>}>
+          <GrownUpStack key={reader.id} store={props.store} reader={reader} />
+        </Suspense>
+      ) : (
+        <GoHome />
+      );
     case 'check':
       return <CheckTab {...props} />;
     case 'books':

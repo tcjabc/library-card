@@ -45,17 +45,13 @@ import './StackDevPage.css';
 /**
  * #/dev/stack — the Family Staircase as a 3D pile of pretend books (stage 1 prototype), with a
  * small panel measuring how smoothly it scrolls. Behind the same gate as the other developer
- * tools. Pretend data only: nothing is read from or written to storage. The canvas mode is the
+ * tools. Pretend data only: nothing is read from or written to storage. The pile is the
  * Family Staircase's own component, given pretend books with dates over several years, so the
  * month lines and book-number flags are measured too.
  */
 
-const BookStack = lazy(() => import('../staircase/BookStack'));
 const CanvasStack = lazy(() => import('../staircase/CanvasStack'));
 
-/** Canvas = the fan of books drawn on one canvas (stage 2a); 3D and Lite = the old stage 1 modes. */
-type StackMode = 'canvas' | '3d' | 'lite';
-const MODES: readonly StackMode[] = ['canvas', '3d', 'lite'];
 /** The twist slider's step (degrees). */
 const TWIST_STEP = 0.5;
 
@@ -81,7 +77,6 @@ function versionLine(): string {
 
 export default function StackDevPage() {
   const [count, setCount] = useState<number>(1000);
-  const [mode, setMode] = useState<StackMode>('canvas');
   const [twist, setTwist] = useState<number>(TWIST_DEG);
   const [settle, setSettle] = useState(true);
   const [raster, setRaster] = useState(false);
@@ -136,7 +131,7 @@ export default function StackDevPage() {
   );
 
   // A new pile starts its counts afresh.
-  useEffect(() => reset(), [count, mode, twist, settle, raster, covers, gap, coverShapes, sky, ground, clouds, foreground, decor, slow, reset]);
+  useEffect(() => reset(), [count, twist, settle, raster, covers, gap, coverShapes, sky, ground, clouds, foreground, decor, slow, reset]);
   const label = fmt(t.stackLabel, { count: count.toLocaleString() });
 
   return (
@@ -148,47 +143,35 @@ export default function StackDevPage() {
         <h1 className="stack-dev__title">{t.stackTitle}</h1>
       </header>
       <Suspense fallback={<p className="muted stack-dev__loading">{strings.common.loading}</p>}>
-        {mode === 'canvas' ? (
-          <CanvasStack
-            // A fresh canvas when "Measure raster" changes: Chrome may move a canvas that's been
-            // read back to the CPU, and keep it there.
-            key={`${count}-${raster}`}
-            items={items}
-            markers={markers}
-            seed={SEED}
-            twist={twist}
-            settle={settle}
-            inset
-            describeCentre={describeCentre}
-            label={label}
-            onScroller={onScroller}
-            onScroll={meter.onScroll}
-            measureRaster={raster}
-            onDraw={meter.onDraw}
-            onBench={onBench}
-            covers={covers}
-            coverShapes={coverShapes}
-            gap={gap}
-            sky={sky}
-            ground={ground}
-            clouds={clouds}
-            foreground={foreground}
-            decor={decor}
-            pretendSlow={slow}
-            drop={drop}
-            onLanding={landed}
-          />
-        ) : (
-          <BookStack
-            key={`${count}-${mode}`}
-            entries={entries}
-            seed={SEED}
-            lite={mode === 'lite'}
-            label={label}
-            onScroller={onScroller}
-            onScroll={meter.onScroll}
-          />
-        )}
+        <CanvasStack
+          // A fresh canvas when "Measure raster" changes: Chrome may move a canvas that's been
+          // read back to the CPU, and keep it there.
+          key={`${count}-${raster}`}
+          items={items}
+          markers={markers}
+          seed={SEED}
+          twist={twist}
+          settle={settle}
+          inset
+          describeCentre={describeCentre}
+          label={label}
+          onScroller={onScroller}
+          onScroll={meter.onScroll}
+          measureRaster={raster}
+          onDraw={meter.onDraw}
+          onBench={onBench}
+          covers={covers}
+          coverShapes={coverShapes}
+          gap={gap}
+          sky={sky}
+          ground={ground}
+          clouds={clouds}
+          foreground={foreground}
+          decor={decor}
+          pretendSlow={slow}
+          drop={drop}
+          onLanding={landed}
+        />
       </Suspense>
       {benchmark.state === 'running' ? (
         <BenchRunning progress={benchmark.progress} onCancel={benchmark.cancel} />
@@ -197,7 +180,7 @@ export default function StackDevPage() {
           version={version}
           bench={
             <BenchControls
-              canRun={mode === 'canvas'}
+              canRun
               hasLast={benchmark.last !== null}
               status={benchmark.status}
               onStart={() => void benchmark.start()}
@@ -206,11 +189,9 @@ export default function StackDevPage() {
           }
           benchText={benchmark.last ? formatBenchResult(benchmark.last) : null}
           count={count}
-          mode={mode}
           twist={twist}
           settle={settle}
           onCount={setCount}
-          onMode={setMode}
           onTwist={setTwist}
           onSettle={setSettle}
           raster={raster}
@@ -250,12 +231,12 @@ interface Readout {
   fps: number | null;
   /** Book renders per second over the same frames, or null before any scrolling. */
   renders: number | null;
-  /** Canvas only: draw time per frame (ms) over the same 2 s, or null before any drawing while scrolling. */
+  /** Draw time per frame (ms) over the same 2 s, or null before any drawing while scrolling. */
   draw: SampleStats | null;
-  /** Canvas only: faces and canvas drawing calls per frame over the same 2 s. */
+  /** Faces and canvas drawing calls per frame over the same 2 s. */
   faces: SampleStats | null;
   ops: SampleStats | null;
-  /** Canvas only: the latest frame's backing size (px) and scale, or null before the first frame. */
+  /** The latest frame's backing size (px) and scale, or null before the first frame. */
   canvas: { width: number; height: number; scale: number } | null;
   /** Canvas, "Measure raster" on: the sampled flushes (ms) over the same 2 s. */
   raster: SampleStats | null;
@@ -569,11 +550,6 @@ function CoverDiagnostics({ version }: { version: string }) {
   );
 }
 
-function modeName(mode: StackMode): string {
-  if (mode === 'canvas') return t.measureModeCanvas;
-  return mode === 'lite' ? t.measureModeLite : t.measureMode3d;
-}
-
 function perFrame(stats: SampleStats | null): string {
   return stats === null ? t.measureFpsNone : fmt(t.measurePerFrameValue, { average: stats.average.toFixed(1), max: Math.round(stats.max) });
 }
@@ -581,7 +557,6 @@ function perFrame(stats: SampleStats | null): string {
 function readoutLines(
   readout: Readout,
   count: number,
-  mode: StackMode,
   twist: number,
   settle: boolean,
   raster: boolean,
@@ -594,40 +569,31 @@ function readoutLines(
   foreground: boolean,
   slow: boolean,
 ): [string, string][] {
-  const canvas = mode === 'canvas';
-  const only = t.measureDrawCanvasOnly;
   const size = readout.canvas;
   const draw =
-    mode !== 'canvas'
-      ? t.measureDrawCanvasOnly
-      : readout.draw === null
+    readout.draw === null
         ? t.measureFpsNone
         : fmt(t.measureDrawValue, { average: readout.draw.average.toFixed(2), max: readout.draw.max.toFixed(2) });
   return [
     [t.measureBooks, count.toLocaleString()],
-    [t.measureMode, modeName(mode)],
-    [t.measureTwist, canvas ? fmt(t.measureDegrees, { degrees: twist }) : t.measureDrawCanvasOnly],
-    [t.measureSettle, canvas ? (settle ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
-    [t.measureCovers, canvas ? (covers ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
-    [t.measureGap, canvas ? (gap ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
-    [t.measureShapes, canvas ? (coverShapes ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
-    [t.measureSky, canvas ? (sky ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
+    [t.measureTwist, fmt(t.measureDegrees, { degrees: twist })],
+    [t.measureSettle, settle ? t.measureOn : t.measureOff],
+    [t.measureCovers, covers ? t.measureOn : t.measureOff],
+    [t.measureGap, gap ? t.measureOn : t.measureOff],
+    [t.measureShapes, coverShapes ? t.measureOn : t.measureOff],
+    [t.measureSky, sky ? t.measureOn : t.measureOff],
     [
       t.measureSkyT,
-      !canvas
-        ? t.measureDrawCanvasOnly
-        : readout.sky === null
+      readout.sky === null
           ? t.measureSkyNone
           : fmt(t.measureSkyTValue, { top: readout.sky.top.toFixed(3), bottom: readout.sky.bottom.toFixed(3) }),
     ],
-    [t.measureGround, canvas ? (ground ? (readout.ground ? t.measureGroundShown : t.measureGroundAway) : t.measureOff) : t.measureDrawCanvasOnly],
-    [t.measureClouds, canvas ? (clouds ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
-    [t.measureForeground, canvas ? (foreground ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
+    [t.measureGround, ground ? (readout.ground ? t.measureGroundShown : t.measureGroundAway) : t.measureOff],
+    [t.measureClouds, clouds ? t.measureOn : t.measureOff],
+    [t.measureForeground, foreground ? t.measureOn : t.measureOff],
     [
       t.measureDecorDrawn,
-      !canvas
-        ? t.measureDrawCanvasOnly
-        : readout.decor === null
+      readout.decor === null
           ? t.measureFpsNone
           : fmt(t.measureDecorDrawnValue, {
               drawn: t.decorLevel[readout.decor.drawn],
@@ -636,21 +602,18 @@ function readoutLines(
               cap: t.decorLevel[readout.decor.cap],
             }),
     ],
-    [t.measureCloudsDrawn, canvas ? String(readout.clouds) : t.measureDrawCanvasOnly],
-    [t.measureForegroundDrawn, canvas ? String(readout.cloudsFg) : t.measureDrawCanvasOnly],
+    [t.measureCloudsDrawn, String(readout.clouds)],
+    [t.measureForegroundDrawn, String(readout.cloudsFg)],
     [
       t.measurePages,
-      !canvas
-        ? t.measureDrawCanvasOnly
-        : readout.pages === null
+      readout.pages === null
           ? t.measureFpsNone
           : fmt(t.measurePagesValue, { level: t.pagesLevel[readout.pages.level], range: readout.pages.range.toFixed(1) }),
     ],
-    [t.measureSlow, canvas ? (slow ? t.measureOn : t.measureOff) : t.measureDrawCanvasOnly],
+    [t.measureSlow, slow ? t.measureOn : t.measureOff],
     [
       t.measureShapeConstants,
-      canvas
-        ? fmt(t.measureShapeConstantsValue, {
+      fmt(t.measureShapeConstantsValue, {
             strength: STRENGTH,
             variety: VARIETY,
             width: STANDARD_WIDTH,
@@ -660,30 +623,25 @@ function readoutLines(
             maxWidth: WIDTH_RANGE[1],
             minAspect: ASPECT_RANGE[0],
             maxAspect: ASPECT_RANGE[1],
-          })
-        : t.measureDrawCanvasOnly,
+          }),
     ],
     [
       t.measureGapConstants,
-      canvas
-        ? fmt(t.measureGapConstantsValue, {
+      fmt(t.measureGapConstantsValue, {
             up: GAP_UP,
             down: GAP_DOWN,
             upPx: Math.round(GAP_UP_PX),
             downPx: Math.round(GAP_DOWN_PX),
             from: GAP_RAMP[0],
             to: GAP_RAMP[1],
-          })
-        : t.measureDrawCanvasOnly,
+          }),
     ],
     [t.measureFps, readout.fps === null ? t.measureFpsNone : readout.fps.toFixed(1)],
     [t.measureRenders, readout.renders === null ? t.measureFpsNone : readout.renders.toFixed(1)],
     [t.measureDraw, draw],
     [
       t.measureBreakdown,
-      !canvas
-        ? only
-        : readout.breakdown === null
+      readout.breakdown === null
           ? t.measureFpsNone
           : fmt(t.measureBreakdownValue, {
               labels: readout.breakdown.labelMs.toFixed(2),
@@ -692,30 +650,26 @@ function readoutLines(
               camera: readout.breakdown.cameraMs.toFixed(2),
             }),
     ],
-    [t.measureLabels, !canvas ? only : readout.breakdown === null ? t.measureFpsNone : readout.breakdown.labels.toFixed(2)],
-    [t.measureRebuilds, canvas ? String(readout.rebuilds) : only],
+    [t.measureLabels, readout.breakdown === null ? t.measureFpsNone : readout.breakdown.labels.toFixed(2)],
+    [t.measureRebuilds, String(readout.rebuilds)],
     [
       t.measureCoverPictures,
-      !canvas
-        ? only
-        : readout.coverPictures === null
+      readout.coverPictures === null
           ? t.measureFpsNone
           : fmt(t.measureCoverPicturesValue, {
               count: readout.coverPictures.pictures,
               size: (readout.coverPictures.bytes / (1024 * 1024)).toFixed(2),
             }),
     ],
-    [t.measureFaces, canvas ? perFrame(readout.faces) : only],
-    [t.measureOps, canvas ? perFrame(readout.ops) : only],
+    [t.measureFaces, perFrame(readout.faces)],
+    [t.measureOps, perFrame(readout.ops)],
     [
       t.measureCanvas,
-      !canvas || size === null ? only : fmt(t.measureCanvasValue, { width: size.width, height: size.height, scale: size.scale }),
+      size === null ? t.measureFpsNone : fmt(t.measureCanvasValue, { width: size.width, height: size.height, scale: size.scale }),
     ],
     [
       t.measureRasterLine,
-      !canvas
-        ? only
-        : !raster
+      !raster
           ? t.measureOff
           : readout.raster === null
             ? t.measureFpsNone
@@ -765,11 +719,9 @@ interface MeasurePanelProps {
   /** The last benchmark as text, added to "Copy results" when there is one. */
   benchText: string | null;
   count: number;
-  mode: StackMode;
   twist: number;
   settle: boolean;
   onCount: (count: number) => void;
-  onMode: (mode: StackMode) => void;
   onTwist: (twist: number) => void;
   onSettle: (settle: boolean) => void;
   raster: boolean;
@@ -809,11 +761,9 @@ function MeasurePanel({
   bench,
   benchText,
   count,
-  mode,
   twist,
   settle,
   onCount,
-  onMode,
   onTwist,
   onSettle,
   raster,
@@ -850,7 +800,7 @@ function MeasurePanel({
   const foregroundNoteId = useId();
   const decorNoteId = useId();
   const slowNoteId = useId();
-  const lines = readoutLines(readout, count, mode, twist, settle, raster, covers, gap, coverShapes, sky, ground, clouds, foreground, slow);
+  const lines = readoutLines(readout, count, twist, settle, raster, covers, gap, coverShapes, sky, ground, clouds, foreground, slow);
 
   const copy = async () => {
     const parts = [version, t.stackTitle, ...lines.map(([label, value]) => `${label}: ${value}`)];
@@ -875,94 +825,83 @@ function MeasurePanel({
         </div>
       </div>
       <div className="stack-dev__controls">
-        <div className="chip-row" role="group" aria-label={t.measureMode}>
-          {MODES.map((m) => (
-            <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => onMode(m)}>
-              {modeName(m)}
+        <label className="stack-dev__slider">
+          <span>{fmt(t.measureTwistValue, { degrees: twist })}</span>
+          <input
+            type="range"
+            min={0}
+            max={MAX_TWIST_DEG}
+            step={TWIST_STEP}
+            value={twist}
+            onChange={(e) => onTwist(Number(e.target.value))}
+          />
+        </label>
+        <button type="button" className="chip" aria-pressed={settle} onClick={() => onSettle(!settle)}>
+          {t.measureSettle}
+        </button>
+        <button type="button" className="chip" aria-pressed={raster} onClick={() => onRaster(!raster)}>
+          {t.measureRasterChip}
+        </button>
+        <button type="button" className="chip" aria-pressed={covers} aria-describedby={coversNoteId} onClick={() => onCovers(!covers)}>
+          {t.measureCovers}
+        </button>
+        <p id={coversNoteId} className="small muted">
+          {t.measureCoversNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={gap} aria-describedby={gapNoteId} onClick={() => onGap(!gap)}>
+          {t.measureGap}
+        </button>
+        <p id={gapNoteId} className="small muted">
+          {t.measureGapNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={coverShapes} aria-describedby={shapesNoteId} onClick={() => onCoverShapes(!coverShapes)}>
+          {t.measureShapes}
+        </button>
+        <p id={shapesNoteId} className="small muted">
+          {t.measureShapesNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={sky} aria-describedby={skyNoteId} onClick={() => onSky(!sky)}>
+          {t.measureSky}
+        </button>
+        <p id={skyNoteId} className="small muted">
+          {t.measureSkyNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={ground} aria-describedby={groundNoteId} onClick={() => onGround(!ground)}>
+          {t.measureGround}
+        </button>
+        <p id={groundNoteId} className="small muted">
+          {t.measureGroundNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={clouds} aria-describedby={cloudsNoteId} onClick={() => onClouds(!clouds)}>
+          {t.measureClouds}
+        </button>
+        <p id={cloudsNoteId} className="small muted">
+          {t.measureCloudsNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={foreground} aria-describedby={foregroundNoteId} onClick={() => onForeground(!foreground)}>
+          {t.measureForeground}
+        </button>
+        <p id={foregroundNoteId} className="small muted">
+          {t.measureForegroundNote}
+        </p>
+        <div className="chip-row" role="group" aria-label={t.measureDecor} aria-describedby={decorNoteId}>
+          {[...DECOR_LEVELS].reverse().map((level) => (
+            <button key={level} type="button" className="chip" aria-pressed={decor === level} onClick={() => onDecor(level)}>
+              {t.decorLevel[level]}
             </button>
           ))}
         </div>
+        <p id={decorNoteId} className="small muted">
+          {t.measureDecorNote}
+        </p>
+        <button type="button" className="chip" aria-pressed={slow} aria-describedby={slowNoteId} onClick={() => onSlow(!slow)}>
+          {t.measureSlow}
+        </button>
+        <p id={slowNoteId} className="small muted">
+          {t.measureSlowNote}
+        </p>
       </div>
-      {mode === 'canvas' && (
-        <div className="stack-dev__controls">
-          <label className="stack-dev__slider">
-            <span>{fmt(t.measureTwistValue, { degrees: twist })}</span>
-            <input
-              type="range"
-              min={0}
-              max={MAX_TWIST_DEG}
-              step={TWIST_STEP}
-              value={twist}
-              onChange={(e) => onTwist(Number(e.target.value))}
-            />
-          </label>
-          <button type="button" className="chip" aria-pressed={settle} onClick={() => onSettle(!settle)}>
-            {t.measureSettle}
-          </button>
-          <button type="button" className="chip" aria-pressed={raster} onClick={() => onRaster(!raster)}>
-            {t.measureRasterChip}
-          </button>
-          <button type="button" className="chip" aria-pressed={covers} aria-describedby={coversNoteId} onClick={() => onCovers(!covers)}>
-            {t.measureCovers}
-          </button>
-          <p id={coversNoteId} className="small muted">
-            {t.measureCoversNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={gap} aria-describedby={gapNoteId} onClick={() => onGap(!gap)}>
-            {t.measureGap}
-          </button>
-          <p id={gapNoteId} className="small muted">
-            {t.measureGapNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={coverShapes} aria-describedby={shapesNoteId} onClick={() => onCoverShapes(!coverShapes)}>
-            {t.measureShapes}
-          </button>
-          <p id={shapesNoteId} className="small muted">
-            {t.measureShapesNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={sky} aria-describedby={skyNoteId} onClick={() => onSky(!sky)}>
-            {t.measureSky}
-          </button>
-          <p id={skyNoteId} className="small muted">
-            {t.measureSkyNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={ground} aria-describedby={groundNoteId} onClick={() => onGround(!ground)}>
-            {t.measureGround}
-          </button>
-          <p id={groundNoteId} className="small muted">
-            {t.measureGroundNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={clouds} aria-describedby={cloudsNoteId} onClick={() => onClouds(!clouds)}>
-            {t.measureClouds}
-          </button>
-          <p id={cloudsNoteId} className="small muted">
-            {t.measureCloudsNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={foreground} aria-describedby={foregroundNoteId} onClick={() => onForeground(!foreground)}>
-            {t.measureForeground}
-          </button>
-          <p id={foregroundNoteId} className="small muted">
-            {t.measureForegroundNote}
-          </p>
-          <div className="chip-row" role="group" aria-label={t.measureDecor} aria-describedby={decorNoteId}>
-            {[...DECOR_LEVELS].reverse().map((level) => (
-              <button key={level} type="button" className="chip" aria-pressed={decor === level} onClick={() => onDecor(level)}>
-                {t.decorLevel[level]}
-              </button>
-            ))}
-          </div>
-          <p id={decorNoteId} className="small muted">
-            {t.measureDecorNote}
-          </p>
-          <button type="button" className="chip" aria-pressed={slow} aria-describedby={slowNoteId} onClick={() => onSlow(!slow)}>
-            {t.measureSlow}
-          </button>
-          <p id={slowNoteId} className="small muted">
-            {t.measureSlowNote}
-          </p>
-        </div>
-      )}
-      {mode === 'canvas' && <DropControls onReplay={onReplay} />}
+      <DropControls onReplay={onReplay} />
       <CoverDiagnostics version={version} />
       <dl className="stack-dev__readout">
         {lines.map(([label, value]) => (
