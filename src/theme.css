@@ -452,6 +452,9 @@
      --spine-side-width column. */
   --spine-width: 2.75rem;
   /* Under the grown-ups' Bookstack's line: room for a month's stamp. */
+  /* An on/off switch at the end of a row (base.css). */
+  --switch-width: 2.75rem;
+  --switch-height: 1.625rem;
   --spine-stamp-room: 2rem;
   --spine-stand-height: 28rem;
   --spine-height: 15rem;

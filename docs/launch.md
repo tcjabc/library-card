@@ -24,7 +24,7 @@ shelf); every tap after that works as usual. The plan and the measurements behin
   this device" needn't clear it). A resumed app or a page restored from the back/forward cache
   doesn't reload, so nothing replays. Later visits to the splash in the same page show the finished
   shelf (`launchPage.ts`).
-- **Motion**: Sky decoration Full builds it all, large, and zooms it out into its place while the
+- **Motion**: Motion and decoration Full builds it all, large, and zooms it out into its place while the
   splash's content fades in; Reduced keeps the case built and fades the books in, in place, with the
   content shown (no zoom); None, or the system's reduced motion, shows the finished splash at once.
   Turning reduced motion or None on while it plays finishes it; turning Full down to Reduced stops

@@ -116,7 +116,7 @@ own length, and its name as the title (or "<Theme> · N books"), under the same 
 reading journey: N books".
 - **Chips:** they come after the eight built-ins, and "All" prints both, one A4 page each, built-ins
   first. Archived journeys aren't listed.
-- **"Create custom journey"** in the section opens the same form as Grown-ups → Readers → Journeys,
+- **"Create custom journey"** in the section opens the same form as Grown-ups → Family → Journeys,
   and picks the new poster once it's saved.
 - **Titles** fit the label band whatever their length (`fitPosterTitle`):
   - as before when they fit (every built-in title);

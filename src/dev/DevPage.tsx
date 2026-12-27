@@ -5,9 +5,12 @@ import { PAPER_NAMES } from '../journeys/paperThemes';
 import { getPretendToday, setPretendToday, useToday } from '../lib/clock';
 import { href } from '../router';
 import { fmt, strings } from '../strings';
+import { Icon } from '../ui/Icon';
+import { Row, Rows } from '../ui/Rows';
 import { FinalePanel } from './FinalePanel';
 import { JourneyMotionPanel } from './JourneyMotionPanel';
 import { SelfTestPanel } from './SelfTestPanel';
+import { turnOffTestSwitches, useTestSwitches } from './testSwitches';
 import '../grownups/grownups.css';
 import './DevPage.css';
 
@@ -22,12 +25,13 @@ const householdQuery = (s: DataStore) => s.getCurrentHousehold();
 
 export default function DevPage() {
   const { store, error } = useDataQuery(householdQuery, ['households']);
+  const switches = useTestSwitches();
 
   return (
     <main className="page page--wide dev grownups-page">
       <header className="stack">
         <a href={href(tabPath('settings'))} className="btn btn--small back-link">
-          <span aria-hidden="true">←</span> {t.back}
+          <Icon name="back" /> {t.back}
         </a>
         <h1>{t.title}</h1>
         <p className="muted">{t.intro}</p>
@@ -40,37 +44,26 @@ export default function DevPage() {
         </p>
       )}
 
+      {switches > 0 && (
+        <div className="alert row" role="status">
+          <span>
+            <strong>{switches === 1 ? t.switchesOne : fmt(t.switchesOn, { count: switches })}</strong> {t.switchesNote}
+          </span>
+          <button type="button" className="btn btn--small" onClick={turnOffTestSwitches}>
+            {t.switchesOff}
+          </button>
+        </div>
+      )}
+
       <PretendTodayPanel />
-      <section className="stack card">
-        <h2>{t.stackHeading}</h2>
-        <p className="muted small">{t.stackIntro}</p>
-        <div className="row">
-          <a className="btn" href={href('/dev/stack')}>
-            {t.stackOpen}
-          </a>
-        </div>
-      </section>
-      <section className="stack card">
-        <h2>{t.spineHeading}</h2>
-        <p className="muted small">{t.spineIntro}</p>
-        <div className="row">
-          <a className="btn" href={href('/dev/shelf')}>
-            {t.spineOpen}
-          </a>
-        </div>
-      </section>
-      <section className="stack card">
-        <h2>{t.paperHeading}</h2>
-        <p className="muted small">{t.paperIntro}</p>
-        <div className="row">
-          {Object.entries(PAPER_NAMES).map(([name, theme]) => (
-            <a key={name} className="btn" href={href(`/dev/${name}`)}>
-              {strings.journeys[theme].title}
-            </a>
-          ))}
-        </div>
-      </section>
       <JourneyMotionPanel />
+      <Rows heading={t.previewHeading}>
+        <Row icon="stack" label={t.stackOpen} detail={t.stackIntro} href={href('/dev/stack')} />
+        <Row icon="books" label={t.spineOpen} detail={t.spineIntro} href={href('/dev/shelf')} />
+        {Object.entries(PAPER_NAMES).map(([name, theme]) => (
+          <Row key={name} icon="journey" label={fmt(t.paperOpen, { title: strings.journeys[theme].title })} href={href(`/dev/${name}`)} />
+        ))}
+      </Rows>
       <FinalePanel />
       <SelfTestPanel />
     </main>

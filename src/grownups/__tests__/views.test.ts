@@ -83,9 +83,9 @@ describe('the remembered Grid / List choice', () => {
   };
 
   it('each grown-up tab has its own default: Books Grid, the others List', () => {
-    expect(GROWN_UP_VIEW_DEFAULTS).toEqual({ books: 'grid', readers: 'list', libraries: 'list', loans: 'list', cards: 'list', notes: 'list' });
+    expect(GROWN_UP_VIEW_DEFAULTS).toEqual({ books: 'grid', libraries: 'list', loans: 'list', cards: 'list', notes: 'list' });
     const keys = Object.keys(GROWN_UP_VIEW_DEFAULTS).map((tab) => grownUpViewKey(tab as keyof typeof GROWN_UP_VIEW_DEFAULTS));
-    expect(new Set(keys).size).toBe(6);
+    expect(new Set(keys).size).toBe(5);
     // Under the library-card: prefix, so "Reset this device" clears them.
     expect(keys.every(isAppStorageKey)).toBe(true);
   });
@@ -97,7 +97,7 @@ describe('the remembered Grid / List choice', () => {
     expect([readViewChoice(books, 'grid'), readViewChoice(loans, 'list')]).toEqual(['grid', 'list']);
     writeViewChoice(books, 'list', 'grid');
     writeViewChoice(loans, 'grid', 'list');
-    expect([readViewChoice(books, 'grid'), readViewChoice(loans, 'list'), readViewChoice(grownUpViewKey('readers'), 'list')]).toEqual(['list', 'grid', 'list']);
+    expect([readViewChoice(books, 'grid'), readViewChoice(loans, 'list'), readViewChoice(grownUpViewKey('notes'), 'list')]).toEqual(['list', 'grid', 'list']);
     writeViewChoice(books, 'grid', 'grid');
     expect([...data.keys()]).toEqual([loans]);
   });

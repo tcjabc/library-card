@@ -377,7 +377,7 @@ three layers (`LAYERS`). Only with the sky on.
   - **Full**: the backdrop (up to five) and the foreground wisps (up to three).
   - **Reduced**: about half the backdrop (its core clouds, up to three), no wisps.
   - **None**: no clouds; the sky and ground stay.
-- **The setting**: Grown-ups → Settings → "Sky decoration", next to Sounds: Full / Reduced / None as three big
+- **The setting**: Grown-ups → Settings → "Motion and decoration", next to Sounds: Full / Reduced / None as three big
   choices (`SkyDecorSection.tsx`, the shared `ChoiceButton` with its pressed state). The device's level is
   localStorage `library-card:stack-decor` (Full unless chosen; never synced, not in backups, cleared by "Reset this
   device"). The developer tools' decor chips are the same setting; both follow it live, and so does an open pile.
@@ -409,7 +409,7 @@ three layers (`LAYERS`). Only with the sky on.
 
 Developer tools → Book stack: "Clouds" (on unless switched off, `library-card:stack-clouds`), "Foreground clouds"
 (on unless switched off, `library-card:stack-clouds-fg`), the decor level (Full / Reduced / None, the same setting as
-Grown-ups → Settings → Sky decoration) and "Pretend slow frames" (off unless switched on, `library-card:stack-slow`:
+Grown-ups → Settings → Motion and decoration) and "Pretend slow frames" (off unless switched on, `library-card:stack-slow`:
 every moving frame counts as at least `PRETEND_SLOW_FRAME_MS`, 40 ms, for the budget only, so the drop-out can be
 seen on a fast device). All apply on the Bookstack on this device too. The readout shows the decor drawn and
 why (the setting, this visit's cap, reduced motion), and the clouds behind the pile and the foreground wisps drawn

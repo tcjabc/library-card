@@ -3,7 +3,6 @@ import { useViewChoice, type ViewChoice } from '../lib/viewChoice';
 /** The grown-up pages with a Grid / List toggle, and each one's default (src/lib/viewChoice.ts). */
 export const GROWN_UP_VIEW_DEFAULTS = {
   books: 'grid',
-  readers: 'list',
   libraries: 'list',
   loans: 'list',
   cards: 'list',

@@ -498,3 +498,16 @@ year or this month. With only the PIN used there is no reader, and it opens Home
 - Wider: the spine shelf's row (`SpineShelf`, panel look, no variation) standing on a line, with a month's stamp under
   its first book (`SpineBook.stamp`). The chosen book is beside the row in the landscape band and from 64rem, else above.
 - Details: each time it was read, what it's about, and "Read again!". Back closes it (`useBackClose`).
+
+## Family, Settings and the developer tools (1.70.0)
+
+Pages under a tab are in `GROWN_UP_PAGES` (`grownups/helpers.ts`); each has a way back to its tab and its own title
+(`GrownUpsArea.tsx`), and `settingsPages.test.tsx` checks that every one can be reached.
+
+- **Family** lists the readers; each has a page (`#/grownups/family?reader=id`, `tabs/ReaderPage.tsx`): their reading,
+  notes and "Needs a grown-up to check reads", their card, the barcodes on its back, Replace and Delete. Below the
+  list: reads to check, notes, your own journeys, cards and posters.
+- **Settings** is a list of rows in groups (`SettingsList` in `tabs/SettingsTab.tsx`), each opening its own page. "Motion
+  and decoration" is what was Sky decoration (the same stored setting).
+- **Developer tools** are one row in Settings, which says how many test switches are on (`dev/testSwitches.ts`). Their page
+  has one button that turns them all off.

@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useDataQuery, type DataStore, type Reader } from '../data';
 import { useToday } from '../lib/clock';
 import { formatLongDate } from '../lib/dates';
-import { href, navigate } from '../router';
+import { NotesSection } from '../notes/NotesSection';
+import { href, navigate, useHashQuery } from '../router';
 import { getActiveReaderId } from '../session/activeReader';
 import { signOutGrownUpReader } from '../session/grownUpReader';
 import { useSignedInGrownUp } from '../session/useSignedInGrownUp';
@@ -28,6 +29,9 @@ import { SettingsTab } from './tabs/SettingsTab';
 import { ThisDeviceSection } from './tabs/ThisDeviceSection';
 import type { TabProps } from './tabs/types';
 import './grownups.css';
+
+/** Custom journeys (1.26.0): their own chunk. */
+const JourneysSection = lazy(() => import('./journeys/JourneysSection'));
 
 /** The grown-ups' Bookstack is its own chunk (the spine shelf comes with it). */
 const GrownUpStack = lazy(() => import('./stack/GrownUpStack'));
@@ -68,6 +72,9 @@ export default function GrownUpsArea({ path }: { path: string }) {
   };
   const part = t.homeTab.greeting[dayPart(new Date().getHours())];
   const greeting = reader ? fmt(t.homeTab.greetingName, { greeting: part, name: reader.display_name }) : part;
+  // A page under a tab has a way back to it, and its own title. Books' three are side by side instead.
+  const under = page && tab && page !== tab && tab !== 'books' ? tab : null;
+  const person = useHashQuery().get('reader');
   const parts = (Object.keys(GROWN_UP_PAGES) as GrownUpPage[]).filter((p) => GROWN_UP_PAGES[p] === tab);
 
   return (
@@ -90,16 +97,16 @@ export default function GrownUpsArea({ path }: { path: string }) {
       </nav>
 
       <main className="grownups__main">
-        {page !== 'stack' && (
+        {page !== 'stack' && !(page === 'family' && person) && (
           <header className="grownups__header">
             <div className="grownups__title">
               {page === 'home' && <p className="muted small">{formatLongDate(today)}</p>}
-              {page === 'check' && (
-                <a className="btn btn--small grownups__back" href={href(tabPath('home'))}>
-                  <Icon name="back" /> {t.tabs.home}
+              {under && (
+                <a className="btn btn--small grownups__back" href={href(tabPath(under))}>
+                  <Icon name="back" /> {t.tabs[under]}
                 </a>
               )}
-              <h1>{page === 'home' ? greeting : page === 'check' ? strings.reads.toCheckHeading : t.tabs[tab ?? 'home']}</h1>
+              <h1>{page === 'home' ? greeting : under && page ? t.parts[page] : t.tabs[tab ?? 'home']}</h1>
             </div>
             {SYNC_ENABLED && <SyncIndicator />}
             {page === 'home' && (
@@ -110,7 +117,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
             )}
           </header>
         )}
-        {page && tab !== 'home' && parts.length > 1 && (
+        {page && tab === 'books' && (
           <Segmented
             className="grownups__parts"
             label={t.partsLabel}
@@ -128,7 +135,9 @@ export default function GrownUpsArea({ path }: { path: string }) {
         {error && !household && tab === 'settings' && <ThisDeviceSection />}
         {store && household && page && (
           <PinGuardProvider store={store} household={household}>
-            <PageContent page={page} reader={reader} store={store} household={household} />
+            <div className={under ? 'grownups__page grownups__page--under' : 'grownups__page'}>
+              <PageContent page={page} reader={reader} store={store} household={household} />
+            </div>
             {scanning && <ScanAnything store={store} household={household} onClose={() => setScanning(false)} />}
           </PinGuardProvider>
         )}
@@ -167,9 +176,17 @@ function PageContent({ page, reader, ...props }: TabProps & { page: GrownUpPage;
       return <ReadersTab {...props} />;
     case 'cards':
       return <CardsTab {...props} />;
-    case 'settings':
-      return <SettingsTab {...props} />;
+    case 'notes':
+      return <NotesSection {...props} />;
+    case 'journeys':
+      return (
+        <Suspense fallback={<p className="muted">{strings.common.loading}</p>}>
+          <JourneysSection {...props} />
+        </Suspense>
+      );
     case 'libraries':
       return <LibrariesTab {...props} />;
+    default:
+      return <SettingsTab {...props} page={page} />;
   }
 }

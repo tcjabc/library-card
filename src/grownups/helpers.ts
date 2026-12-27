@@ -19,10 +19,23 @@ export const GROWN_UP_PAGES = {
   returned: 'books',
   family: 'family',
   cards: 'family',
+  notes: 'family',
+  journeys: 'family',
   settings: 'settings',
+  household: 'settings',
+  pin: 'settings',
   libraries: 'settings',
+  sync: 'settings',
+  backup: 'settings',
+  decor: 'settings',
+  device: 'settings',
+  about: 'settings',
+  reset: 'settings',
 } as const satisfies Record<string, GrownUpTab>;
 export type GrownUpPage = keyof typeof GROWN_UP_PAGES;
+
+/** The pages of the Settings list, one group each (tabs/SettingsTab.tsx shows them all). */
+export type SettingsPage = { [P in GrownUpPage]: (typeof GROWN_UP_PAGES)[P] extends 'settings' ? P : never }[GrownUpPage];
 
 /** Addresses from before the four tabs (1.65.0 and older): where each is now. */
 const OLD_PAGES: Record<string, GrownUpPage> = { readers: 'family' };

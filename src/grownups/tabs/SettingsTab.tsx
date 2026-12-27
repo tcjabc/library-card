@@ -1,10 +1,12 @@
-import { lazy, Suspense, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   backupFileName,
   parseBackupText,
   summariseBackup,
+  useDataQuery,
   type Backup,
   type BackupSummary,
+  type DataStore,
 } from '../../data';
 import { markAllCompletionsCelebrated } from '../../journeys/celebration';
 import { toCalendarDate } from '../../lib/dates';
@@ -13,15 +15,18 @@ import { deviceTimeZone, isTimeZone, listTimeZones } from '../../lib/timezone';
 import { href, navigate } from '../../router';
 import { clearActiveReader, getActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
+import { useTestSwitches } from '../../dev/testSwitches';
+import { useStackDecor } from '../../staircase/decorSetting';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SYNC_ENABLED } from '../../sync/app';
 import { PAIRING_NOTE_KEY, pairingNote } from '../../sync/pairingNote';
 import { useSync } from '../../sync/useSync';
 import { ChoiceButton } from '../../ui/ChoiceButton';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
+import { Row, Rows } from '../../ui/Rows';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
-import { formatBytes, formatTimestampDate, isAppStorageKey } from '../helpers';
+import { formatBytes, formatTimestampDate, isAppStorageKey, tabPath, type SettingsPage } from '../helpers';
 import { checkForUpdate, currentBuildInfo, formatVersionLine, type UpdateCheck } from '../version';
 import { endGrownUpSession } from '../session';
 import { HouseholdPinSection } from '../pin/HouseholdPinSection';
@@ -68,27 +73,58 @@ function clearAppStorage(): void {
   }
 }
 
-/** Grown-ups > Settings: household name, backup and restore, reset, developer tools. */
-/** "Family Staircase sounds": the thud (and Android's little buzz) as new books land. This device only. */
-function StackSoundsSection() {
-  const t = strings.grownups.settings;
-  const noteId = useId();
+/** Settings itself: a few groups of rows, each to its own page (1.70.0). */
+function SettingsList({ household }: Pick<TabProps, 'household'>) {
+  const query = useCallback((s: DataStore) => s.listLibraries(household.id), [household.id]);
+  const { data: libraries } = useDataQuery(query, ['libraries']);
+  const { status: sync } = useSync();
   const sounds = useStackSounds();
+  const decor = useStackDecor();
+  const switches = useTestSwitches();
+  const g = t.groups;
   return (
-    <section className="stack card">
-      <h2>{t.soundsHeading}</h2>
-      <label className="grownups__check">
-        <input type="checkbox" checked={sounds} aria-describedby={noteId} onChange={() => writeStackSounds(!sounds)} />
-        {t.stackSounds}
-      </label>
-      <p id={noteId} className="small muted">
-        {t.stackSoundsNote}
-      </p>
-    </section>
+    <div className="gu-groups">
+      <div className="stack">
+        <Rows heading={g.household}>
+          <Row icon="home" label={g.nameAndZone} value={household.name} href={href(tabPath('household'))} />
+          <Row icon="pin" label={strings.grownups.pin.heading} value={household.parent_pin_hash ? g.on : g.off} href={href(tabPath('pin'))} />
+          <Row icon="library" label={strings.grownups.parts.libraries} value={libraries?.length} href={href(tabPath('libraries'))} />
+        </Rows>
+        <Rows heading={g.devices}>
+          {SYNC_ENABLED && (
+            <Row icon="renew" label={ts.heading} value={sync?.leaderSilent ? undefined : ts.state[sync?.state ?? 'off']} href={href(tabPath('sync'))} />
+          )}
+          <Row icon="save" label={g.backup} href={href(tabPath('backup'))} />
+        </Rows>
+      </div>
+      <div className="stack">
+        <Rows heading={t.device.heading}>
+          <Row
+            icon="sounds"
+            label={t.stackSounds}
+            detail={t.stackSoundsNote}
+            control={<input type="checkbox" role="switch" checked={sounds} onChange={() => writeStackSounds(!sounds)} />}
+          />
+          <Row icon="motion" label={t.skyHeading} value={{ full: t.skyFull, reduced: t.skyReduced, none: t.skyNone }[decor]} href={href(tabPath('decor'))} />
+          <Row icon="device" label={g.device} href={href(tabPath('device'))} />
+          <Row icon="info" label={t.aboutHeading} value={currentBuildInfo().version} href={href(tabPath('about'))} />
+        </Rows>
+        <Rows heading={g.leave}>
+          <Row icon="remove" label={t.resetHeading} danger href={href(tabPath('reset'))} />
+        </Rows>
+        <Rows>
+          <Row icon="tools" label={t.devHeading} detail={switches > 0 ? (switches === 1 ? g.switchOne : fmt(g.switches, { count: switches })) : undefined} href={href('/dev')} />
+        </Rows>
+      </div>
+    </div>
   );
 }
 
-export function SettingsTab({ store, household }: TabProps) {
+/**
+ * Grown-ups > Settings, and the pages under it but Libraries: `page` says which. One component, so a
+ * restore or a reset that is under way keeps its sheets whichever page is open.
+ */
+export function SettingsTab({ store, household, page }: TabProps & { page: SettingsPage }) {
   const toast = useToast();
   const pin = usePinGuard();
   const [name, setName] = useState(household.name);
@@ -230,133 +266,129 @@ export function SettingsTab({ store, household }: TabProps) {
 
   return (
     <>
-      {SYNC_ENABLED && (
+      {page === 'settings' && <SettingsList household={household} />}
+
+      {page === 'sync' && SYNC_ENABLED && (
         <Suspense fallback={null}>
           <SyncSection />
         </Suspense>
       )}
 
-      <ThisDeviceSection />
+      {page === 'device' && <ThisDeviceSection />}
 
-      <section className="stack card">
-        <form className="stack" onSubmit={(e) => void saveName(e)} noValidate>
-          <label htmlFor={ids.name} className="field-label">
-            {t.household}
-          </label>
-          <div className="row">
-            <input id={ids.name} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-            <button type="submit" className="btn" disabled={name.trim() === household.name}>
-              {t.householdSave}
-            </button>
-          </div>
-          {nameError && (
-            <p className="alert alert--danger" role="alert">
-              {nameError}
-            </p>
-          )}
-        </form>
-        <form className="stack" onSubmit={(e) => void saveZone(e)} noValidate>
-          <label htmlFor={ids.zone} className="field-label">
-            {t.timeZone}
-          </label>
-          <p className="small muted">{fmt(t.timeZoneIntro, { zone: device })}</p>
-          <div className="row">
-            <input
-              id={ids.zone}
-              className="input"
-              list={ids.zones}
-              value={zone}
-              onChange={(e) => setZone(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <datalist id={ids.zones}>
-              {zones.map((z) => (
-                <option key={z} value={z} />
-              ))}
-            </datalist>
-            <button type="submit" className="btn" disabled={zone.trim() === (household.time_zone ?? '')}>
-              {t.timeZoneSave}
-            </button>
-          </div>
-          {zone !== device && (
+      {page === 'household' && (
+        <section className="stack card">
+          <form className="stack" onSubmit={(e) => void saveName(e)} noValidate>
+            <label htmlFor={ids.name} className="field-label">
+              {t.household}
+            </label>
             <div className="row">
-              <button type="button" className="btn btn--quiet btn--small" onClick={() => setZone(device)}>
-                {fmt(t.timeZoneUseDevice, { zone: device })}
+              <input id={ids.name} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+              <button type="submit" className="btn" disabled={name.trim() === household.name}>
+                {t.householdSave}
               </button>
             </div>
-          )}
-          {zoneError && (
-            <p className="alert alert--danger" role="alert">
-              {zoneError}
+            {nameError && (
+              <p className="alert alert--danger" role="alert">
+                {nameError}
+              </p>
+            )}
+          </form>
+          <form className="stack" onSubmit={(e) => void saveZone(e)} noValidate>
+            <label htmlFor={ids.zone} className="field-label">
+              {t.timeZone}
+            </label>
+            <p className="small muted">{fmt(t.timeZoneIntro, { zone: device })}</p>
+            <div className="row">
+              <input
+                id={ids.zone}
+                className="input"
+                list={ids.zones}
+                value={zone}
+                onChange={(e) => setZone(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <datalist id={ids.zones}>
+                {zones.map((z) => (
+                  <option key={z} value={z} />
+                ))}
+              </datalist>
+              <button type="submit" className="btn" disabled={zone.trim() === (household.time_zone ?? '')}>
+                {t.timeZoneSave}
+              </button>
+            </div>
+            {zone !== device && (
+              <div className="row">
+                <button type="button" className="btn btn--quiet btn--small" onClick={() => setZone(device)}>
+                  {fmt(t.timeZoneUseDevice, { zone: device })}
+                </button>
+              </div>
+            )}
+            {zoneError && (
+              <p className="alert alert--danger" role="alert">
+                {zoneError}
+              </p>
+            )}
+          </form>
+        </section>
+      )}
+
+      {page === 'pin' && <HouseholdPinSection store={store} household={household} />}
+
+      {page === 'backup' && (
+        <section className="stack card">
+          <h2>{t.backupHeading}</h2>
+          <p>{t.backupIntro}</p>
+          <p className="alert">
+            <Icon name="pin" /> 
+            {t.privacy}
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn--primary" disabled={downloading} onClick={() => void download()}>
+              <Icon name="save" /> {downloading ? t.preparing : t.download}
+            </button>
+            {/* The input comes first so its focus can style the label (see base.css). */}
+            <input
+              ref={fileInput}
+              id={ids.file}
+              className="visually-hidden"
+              type="file"
+              accept="application/json,.json"
+              onChange={(e) => void pickFile(e)}
+            />
+            <label htmlFor={ids.file} className="btn">
+              <Icon name="restore" /> {t.restore}
+            </label>
+          </div>
+          {lastDownload && (
+            <p className="small muted" role="status">
+              {lastDownload}
             </p>
           )}
-        </form>
-      </section>
+          {restoreError && (
+            <p className="alert alert--danger" role="alert">
+              {restoreError}
+            </p>
+          )}
+        </section>
+      )}
 
-      <HouseholdPinSection store={store} household={household} />
+      {page === 'decor' && <SkyDecorSection />}
 
-      <section className="stack card">
-        <h2>{t.backupHeading}</h2>
-        <p>{t.backupIntro}</p>
-        <p className="alert">
-          <Icon name="pin" /> 
-          {t.privacy}
-        </p>
-        <div className="row">
-          <button type="button" className="btn btn--primary" disabled={downloading} onClick={() => void download()}>
-            <Icon name="save" /> {downloading ? t.preparing : t.download}
-          </button>
-          {/* The input comes first so its focus can style the label (see base.css). */}
-          <input
-            ref={fileInput}
-            id={ids.file}
-            className="visually-hidden"
-            type="file"
-            accept="application/json,.json"
-            onChange={(e) => void pickFile(e)}
-          />
-          <label htmlFor={ids.file} className="btn">
-            <Icon name="restore" /> {t.restore}
-          </label>
-        </div>
-        {lastDownload && (
-          <p className="small muted" role="status">
-            {lastDownload}
-          </p>
-        )}
-        {restoreError && (
-          <p className="alert alert--danger" role="alert">
-            {restoreError}
-          </p>
-        )}
-      </section>
+      {page === 'reset' && (
+        <section className="stack card">
+          <h2>{t.resetHeading}</h2>
+          <p>{t.resetIntro}</p>
+          <div className="row">
+            <button type="button" className="btn btn--danger" onClick={() => void pin.runProtected('resetDevice', () => setResetting(true))}>
+              {t.reset}
+            </button>
+          </div>
+        </section>
+      )}
 
-      <StackSoundsSection />
-
-      <SkyDecorSection />
-
-      <section className="stack card">
-        <h2>{t.resetHeading}</h2>
-        <p>{t.resetIntro}</p>
-        <div className="row">
-          <button type="button" className="btn btn--danger" onClick={() => void pin.runProtected('resetDevice', () => setResetting(true))}>
-            {t.reset}
-          </button>
-        </div>
-      </section>
-
-      <section className="stack card">
-        <h2>{t.devHeading}</h2>
-        <p className="muted">{t.devIntro}</p>
-        <div className="row">
-          <a className="btn" href={href('/dev')}>
-            <Icon name="tools" /> {t.devLink}
-          </a>
-        </div>
-      </section>
-
-      <AboutSection timeZone={household.time_zone ?? device} />
+      {page === 'about' && <AboutSection timeZone={household.time_zone ?? device} />}
 
       {restoring && syncOn && (
         <Sheet title={ts.backup.restoreTitle} onClose={() => setRestoring(null)}>

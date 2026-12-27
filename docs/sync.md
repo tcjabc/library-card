@@ -335,7 +335,7 @@ off by itself:
 Turning off and resetting write the reason **before** the key goes, so closing the app halfway
 never looks like lost storage. "Reset this device" clears the app's other localStorage keys and
 keeps the note. For the two "missing" reasons, Sync devices offers **Join again** first and warns
-before starting a new household. Settings → This device shows the note and the storage state
+before starting a new household. Settings → Storage and address shows the note and the storage state
 without needing the database or the sync code. If the browser clears localStorage as well (as
 "clear site data" does), there is no note and the device looks new.
 
@@ -487,7 +487,7 @@ from all devices**, **Reset this device**, **Restore from backup**, and **Change
   none): the guarded actions ask to set one first, and a synced household is reminded once per
   session.
 - **The database can't open:** there is no PIN to check, so the PIN screen says so and shows only what
-  this device knows about its storage (Settings → This device). It opens nothing.
+  this device knows about its storage (Settings → Storage and address). It opens nothing.
 - **Settings → Household PIN:** Set (when there is none), Change (asks the current one), Remove
   (local-only households; asks the current one), Forgot the PIN.
 - **Forgot the PIN:** a syncing device types the 12 words (the same word boxes as Join); they

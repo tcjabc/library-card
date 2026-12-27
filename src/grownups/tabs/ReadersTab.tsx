@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { useCardQr } from '../../cards/useCardQr';
 import {
   READER_KINDS,
@@ -10,25 +10,19 @@ import {
   type Reader,
   type ReaderKind,
 } from '../../data';
-import { NotesSection } from '../../notes/NotesSection';
-
-/** Custom journeys (1.26.0): their own chunk. */
-const JourneysSection = lazy(() => import('../journeys/JourneysSection'));
 import { AvatarPicker } from '../../readers/AvatarPicker';
 import { DEFAULT_AVATAR } from '../../readers/avatars';
-import { href, navigate } from '../../router';
+import { href, navigate, useHashQuery } from '../../router';
 import { clearActiveReader, getActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
-import { MoreMenu } from '../../ui/MoreMenu';
 import { Row, Rows } from '../../ui/Rows';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
-import { ViewToggle } from '../../ui/ViewToggle';
 import { tabPath } from '../helpers';
 import { loadReaders, READER_TABLES, type ReaderRow } from '../readerProgress';
 import { useGrownUpSession } from '../useGrownUpSession';
-import { useGrownUpView } from '../views';
+import { ReaderPage } from './ReaderPage';
 import type { TabProps } from './types';
 import { Icon } from '../../ui/Icon';
 
@@ -49,7 +43,7 @@ function journeyLine({ journey, completed }: ReaderRow): string {
   return completed > 0 ? `${now} · ${completed === 1 ? t.completedOne : fmt(t.completed, { count: completed })}` : now;
 }
 
-/** Grown-ups > Readers: who reads here, how much, and their cards (a List, or a Grid of cards). */
+/** Grown-ups > Family: who reads here, each with a page of their own (ReaderPage), and what's for everyone. */
 export function ReadersTab({ store, household }: TabProps) {
   const toast = useToast();
   const { runAsGrownUp } = useGrownUpSession();
@@ -60,7 +54,13 @@ export function ReadersTab({ store, household }: TabProps) {
   const { data: pendingReads = [] } = useDataQuery(pendingQuery, ['read_events']);
   const toCheck = new Map<string, number>();
   for (const event of pendingReads) toCheck.set(event.reader_id, (toCheck.get(event.reader_id) ?? 0) + 1);
-  const [view, setView] = useGrownUpView('readers');
+  /** One reader's page (?reader=id); a reader who's gone, or none: the list. */
+  const readerId = useHashQuery().get('reader');
+  const open = rows?.find((row) => row.reader.id === readerId);
+  const gone = Boolean(readerId && rows && !open);
+  useEffect(() => {
+    if (gone) navigate(tabPath('family'), { replace: true });
+  }, [gone]);
 
   const askDelete = async (reader: Reader) => {
     const preview = await store.previewDeleteReader(reader.id);
@@ -69,105 +69,56 @@ export function ReadersTab({ store, household }: TabProps) {
 
   return (
     <>
-      {pendingReads.length > 0 && (
-        <Rows>
-          <Row icon="check" label={strings.reads.toCheckHeading} value={pendingReads.length} href={href(tabPath('check'))} />
-        </Rows>
-      )}
-      <section className="stack card">
-        <div className="row grownups__section-head">
-          <h2>{fmt(t.heading, { count: rows?.length ?? 0 })}</h2>
-          <div className="row">
-            {!!rows?.length && <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />}
-            <button type="button" className="btn btn--primary" onClick={() => setDialog({ kind: 'edit', reader: null })}>
-              {t.add}
-            </button>
-          </div>
-        </div>
-        {rows && rows.length === 0 && <p className="muted">{t.none}</p>}
-        {view === 'grid' ? (
-          <ul className="gu-grid">
+      {open ? (
+        <ReaderPage
+          key={open.reader.id}
+          store={store}
+          household={household}
+          row={open}
+          toCheck={toCheck.get(open.reader.id) ?? 0}
+          onEdit={() => setDialog({ kind: 'edit', reader: open.reader })}
+          onReplace={() => setDialog({ kind: 'replace', reader: open.reader })}
+          onDelete={() => void askDelete(open.reader)}
+        />
+      ) : (
+        <>
+          <Rows>
             {rows?.map((row) => {
               const { reader } = row;
               const waiting = toCheck.get(reader.id) ?? 0;
               return (
-                <li key={reader.id} className="gu-card">
-                  <div className="gu-card__head">
-                    <span className="avatar avatar--md" aria-hidden="true">
-                      {reader.avatar}
-                    </span>
-                    <div className="stack grownups-reader__body">
-                      <p className="gu-card__title">{reader.display_name}</p>
-                      <p className="small muted">{t.kinds[reader.kind]}</p>
-                    </div>
-                  </div>
-                  <p className="small">{statsLine(row)}</p>
-                  {reader.kind === 'child' && <p className="small muted">{journeyLine(row)}</p>}
-                  {waiting > 0 && (
-                    <div className="row">
-                      <button type="button" className="btn btn--small" onClick={() => navigate(tabPath('check'))}>
-                        <Icon name="check" /> {fmt(t.toCheck, { count: waiting })}
-                      </button>
-                    </div>
-                  )}
-                  <MoreMenu
-                    label={fmt(strings.grownups.moreFor, { name: reader.display_name })}
-                    items={[
-                      { label: t.edit, onSelect: () => setDialog({ kind: 'edit', reader }) },
-                      { label: t.replaceCard, onSelect: () => setDialog({ kind: 'replace', reader }) },
-                      { label: t.delete, onSelect: () => void askDelete(reader), danger: true },
-                    ]}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <ul className="dev-list">
-            {rows?.map((row) => {
-              const { reader } = row;
-              return (
-              <li key={reader.id} className="dev-list__row">
-                <div className="grownups-reader">
-                  <span className="avatar avatar--md" aria-hidden="true">
-                    {reader.avatar}
-                  </span>
-                  <div className="stack grownups-reader__body">
-                    <p className="grownups__item-title">
-                      {reader.display_name}
-                      {reader.kind === 'grown_up' && <span className="small muted"> · {t.grownUpTag}</span>}
-                      {(toCheck.get(reader.id) ?? 0) > 0 && (
-                        <button type="button" className="btn btn--small grownups__to-check" onClick={() => navigate(tabPath('check'))}>
-                          <Icon name="check" /> {fmt(t.toCheck, { count: toCheck.get(reader.id) ?? 0 })}
-                        </button>
+                <Row
+                  key={reader.id}
+                  face={reader.avatar}
+                  label={reader.display_name}
+                  detail={
+                    <>
+                      {reader.kind === 'grown_up' && `${t.grownUpTag} · `}
+                      {statsLine(row)}
+                      {reader.kind === 'child' && (
+                        <>
+                          <br />
+                          {journeyLine(row)}
+                        </>
                       )}
-                    </p>
-                    <p className="small">{statsLine(row)}</p>
-                    {reader.kind === 'child' && <p className="small muted">{journeyLine(row)}</p>}
-                  </div>
-                </div>
-                <div className="row">
-                  <button type="button" className="btn btn--small" onClick={() => setDialog({ kind: 'edit', reader })}>
-                    {t.edit}
-                  </button>
-                  <button type="button" className="btn btn--small" onClick={() => setDialog({ kind: 'replace', reader })}>
-                    {t.replaceCard}
-                  </button>
-                  <button type="button" className="btn btn--small btn--quiet" onClick={() => void askDelete(reader)}>
-                    {t.delete}
-                  </button>
-                </div>
-              </li>
+                    </>
+                  }
+                  value={waiting > 0 ? fmt(t.toCheck, { count: waiting }) : undefined}
+                  href={href(tabPath('family', { reader: reader.id }))}
+                />
               );
             })}
-          </ul>
-        )}
-      </section>
-
-      <NotesSection store={store} household={household} />
-      <Suspense fallback={null}>
-        <JourneysSection store={store} household={household} />
-      </Suspense>
+            <Row icon="add" label={t.add} onClick={() => setDialog({ kind: 'edit', reader: null })} />
+          </Rows>
+          {rows && rows.length === 0 && <p className="muted">{t.none}</p>}
+          <Rows heading={strings.grownups.readerPage.forEveryone}>
+            {pendingReads.length > 0 && <Row icon="check" label={strings.reads.toCheckHeading} value={pendingReads.length} href={href(tabPath('check'))} />}
+            <Row icon="note" label={strings.grownups.parts.notes} href={href(tabPath('notes'))} />
+            <Row icon="journey" label={strings.grownups.parts.journeys} href={href(tabPath('journeys'))} />
+            <Row icon="card" label={strings.grownups.parts.cards} href={href(tabPath('cards'))} />
+          </Rows>
+        </>
+      )}
 
       {dialog?.kind === 'edit' && (
         <ReaderForm key={dialog.reader?.id ?? 'new'} store={store} household={household} reader={dialog.reader} onClose={() => setDialog(null)} />

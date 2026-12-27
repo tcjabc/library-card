@@ -16,7 +16,7 @@ finish at the top for rising journeys, at the bottom for Ocean Deep (it goes dow
 custom journey (`custom:<id>`, the `custom_journeys` table: a theme, a length of 3–30 and an
 optional name). Everything that shows or checks a reader's journey resolves it through
 `src/journeys/resolve.ts` (`resolveJourney(id, customs)`, `loadJourney(store, id)`):
-- status, completion, the celebration, Grown-ups → Readers, the journey screen and its scene, and
+- status, completion, the celebration, Grown-ups → Family, the journey screen and its scene, and
   the poster;
 - a built-in resolves to its own definition, unchanged, without reading storage;
 - a custom one takes its theme's scene, art, colours and direction, its own length and name
@@ -36,7 +36,7 @@ change: readers on a built-in, and their history, depend on them. A new start pi
   the start, in one transaction: fixed id, fixed times, no name, archived from the start (docs/sync.md).
 - **On screen it is the built-in**: its title, emoji, colour, scene and finale, with stages and scene
   travel scaled to the length. `resolve.ts` reads theme and length from the id alone, so it is right
-  even before the row has synced. It is never listed under "Our journeys", in Grown-ups → Readers →
+  even before the row has synced. It is never listed under "Our journeys", in Grown-ups → Family →
   Journeys, or in the sync counts.
 - **In the gallery** a built-in's card shows 15 books, or the reader's own length while they're on it;
   its ✓ count adds every length together.
@@ -57,7 +57,7 @@ tap, confirming first only if another journey is going. Who needs what is `start
 (`src/journeys/startFlow.ts`).
 
 **Custom journeys on screen (since 1.26.0).**
-- **Making them:** grown-ups make them in Grown-ups → Readers → Journeys (or "Create custom journey"
+- **Making them:** grown-ups make them in Grown-ups → Family → Journeys (or "Create custom journey"
   under Cards → Journey posters):
   - a picture (one of the eight themes, fixed once made);
   - a length of 5–30 books, only ever made longer (one of 3 or 4 made before 1.55.0 keeps its length);
@@ -146,7 +146,7 @@ about in the same way, then play their "Finale", below.
   always leave: not seen, the same as "Later". So does the dialog closing with no cancel event (newer Android Chrome).
 - **Hiding the app** pauses the moves and the time (`phaseClock.ts`); it carries on when it's back. Turning the screen carries on
   from the same moment.
-- **Still**: with reduced motion or Sky decoration None, two still pictures, the finish and the zoomed-out "Well Done", each with
+- **Still**: with reduced motion or Motion and decoration None, two still pictures, the finish and the zoomed-out "Well Done", each with
   Next, then the medal (no confetti with reduced motion). Slow frames lower the level as on the journey screen, for the rest of
   the finish; the lowest goes to those stills, never straight to the medal.
 - **Pictures**: it waits up to `FINISH_ART_WAIT_MS` (5 s), then shows the plain celebration; also without the trunk, the crown, the
@@ -193,7 +193,7 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
 - **Motion levels**:
   - Full: the glide, with the scene's ambient loops (they stop when the party starts);
   - Reduced: the glide, no loops;
-  - None (Sky decoration): the still finished picture for `FINALE_STILL_MS` (1.5 s), then the party;
+  - None (Motion and decoration): the still finished picture for `FINALE_STILL_MS` (1.5 s), then the party;
   - the system's reduced motion: the still finished picture with the card at once and no confetti.
   - Slow devices: frames are measured while the finale plays, with the journey screen's rule
     (`sceneFrame`; Developer tools → "Pretend slow frames on journey screens" counts here too). A
@@ -233,7 +233,7 @@ before. It is keyed by the journey's `theme` through the resolver, so custom jou
     one animation, transform and opacity only, from a `from`-only keyframe to the element's resting
     style, which is the finished state (the lid open, the beam at its last angle, the balloon up).
     At the party (skipped, ended, slow frames down to None, the tab hidden) and when the finale is
-    still (Sky decoration None, reduced motion: `.journey-finale--still`) they have `animation: none`
+    still (Motion and decoration None, reduced motion: `.journey-finale--still`) they have `animation: none`
     and show finished; with reduced motion too. A flourish never loops; the scene's own loops (Full)
     stop at the party as before. Colours from `--journey-scene-*` tokens with light and dark values
     (new: `balloon-banner`, `balloon-banner-shade`, `ocean-glow`, `cliff-beam`,
@@ -317,7 +317,7 @@ longer than `MAX_TRAVEL` / 28 steps take the whole 640 px
   step the reader last saw for that journey (a new journey starts fresh). Device-local: not synced, not in backups,
   cleared by "Reset this device" with the app's other `library-card:` keys. Decided while rendering by reading only,
   written in an effect (the Bookstack's `stackSeen.ts` pattern).
-- **Motion** (`sceneMotion`), from Grown-ups → Settings → Sky decoration (`library-card:stack-decor`, shared with
+- **Motion** (`sceneMotion`), from Grown-ups → Settings → Motion and decoration (`library-card:stack-decor`, shared with
   the Bookstack's clouds): Full = gentle ambient loops (bob, drift, rise, sway, glimmer, fall, blink, flicker: CSS animations only,
   at most `MAX_LOOPS` 15 per scene) and parallax; Reduced = parallax and the settle, no loops; None = a still
   picture at the reader's step. The system's reduced motion is always still: no loops, no parallax, no settle (and
@@ -329,9 +329,9 @@ longer than `MAX_TRAVEL` / 28 steps take the whole 640 px
   frames averaging over 22 ms lower the scene a level for the rest of the visit: Full → Reduced (the ambient
   loops stop: the `journey-scene--loops` class goes, nothing re-mounts) → None (the parallax stops and each layer
   is frozen exactly where it is: no move, and nothing moves it again this visit, not a resize or a step change;
-  `layerDriver` in `sceneScroll.ts`). A scene that opens still (Sky decoration None, reduced motion) has no
+  `layerDriver` in `sceneScroll.ts`). A scene that opens still (Motion and decoration None, reduced motion) has no
   earlier position, so its layers go to the reader's step's place (`placeLayers`), as before. Never back up within the visit, and
-  the Sky decoration setting is never changed: the next visit starts from it again. The level drawn is the least
+  the Motion and decoration setting is never changed: the next visit starts from it again. The level drawn is the least
   of the setting, this visit's cap and, with reduced motion, None (`sceneLevel`, which also says why), on the
   scene's root as `data-motion`. Frames are measured with requestAnimationFrame only while there's something to
   measure: while the page scrolls (and `SCROLL_SAMPLE_MS`, 250 ms, after the last scroll event), during the
@@ -369,7 +369,7 @@ longer than `MAX_TRAVEL` / 28 steps take the whole 640 px
    background colour for `.journey-scene--<id>` in `journeyScene.css` (shown while the art loads).
 4. Add it to `ART` in `src/journeys/__tests__/sceneArt.test.ts` (loops, tokens only, both theme values).
 5. Check it on a phone and a tablet, portrait and landscape, light and dark, at the start, middle and finish, with
-   Sky decoration Full / Reduced / None and with reduced motion.
+   Motion and decoration Full / Reduced / None and with reduced motion.
 
 ## Paper art (since 1.54.0)
 
@@ -420,7 +420,7 @@ What follows is said of Redwood; the others work the same way.
   the journey screen itself doesn't zoom.
 - **`#/dev/<name>`** (`#/dev/redwood`, `#/dev/balloon`): "Play finish" plays it from the chosen level and shows each part's average and slowest frame (the pan,
   the payoff, the zoom-out, "Well Done"), and the level each started and ended on.
-- **Motion levels**: Full, No close passes, No ambient motion (parallax and hops only), Still. The Sky decoration
+- **Motion levels**: Full, No close passes, No ambient motion (parallax and hops only), Still. The Motion and decoration
   setting is the ceiling: Full; Reduced = No ambient motion; None = Still. A second of slow frames lowers it one level
   for that visit only, never back up. Reduced motion is always Still.
 - **The slow limit is the paper scenes' own**: `PAPER_SLOW_FRAME_MS`, 30 ms average. At 30 books the G Pad averaged

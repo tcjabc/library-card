@@ -26,13 +26,16 @@ interface LibraryCardsSectionProps {
   libraries: readonly Library[];
   /** Every reader's library cards, newest first. */
   cards: readonly LibraryCard[];
+  /** One reader's page: only theirs (copying still offers everyone). */
+  only?: string;
 }
 
 /**
  * Grown-ups > Cards: each reader's library card barcodes (printed on the back of their card), as
  * a List or a Grid of cards (one per reader, each barcode's Edit / Copy / Delete in its ⋯).
  */
-export function LibraryCardsSection({ store, household, readers, libraries, cards }: LibraryCardsSectionProps) {
+export function LibraryCardsSection({ store, household, readers, libraries, cards, only }: LibraryCardsSectionProps) {
+  const shown = only ? readers.filter((r) => r.id === only) : readers;
   const toast = useToast();
   const { runAsGrownUp } = useGrownUpSession();
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -48,13 +51,13 @@ export function LibraryCardsSection({ store, household, readers, libraries, card
     <section className="stack card">
       <div className="row grownups__section-head">
         <h2>{t.heading}</h2>
-        {readers.length > 0 && <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />}
+        {!only && readers.length > 0 && <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />}
       </div>
-      <p>{t.intro}</p>
-      <p className="alert">{strings.grownups.cards.matte}</p>
-      {view === 'grid' ? (
+      {!only && <p>{t.intro}</p>}
+      <p className={only ? 'small muted' : 'alert'}>{strings.grownups.cards.matte}</p>
+      {!only && view === 'grid' ? (
         <ul className="gu-grid">
-          {readers.map((reader) => {
+          {shown.map((reader) => {
             const theirs = cards.filter((c) => c.reader_id === reader.id);
             return (
               <li key={reader.id} className="gu-card gu-card--no-menu">
@@ -89,13 +92,15 @@ export function LibraryCardsSection({ store, household, readers, libraries, card
         </ul>
       ) : (
         <ul className="library-cards">
-          {readers.map((reader) => {
+          {shown.map((reader) => {
             const theirs = cards.filter((c) => c.reader_id === reader.id);
             return (
               <li key={reader.id} className="library-cards__reader stack">
-                <p className="reader-row__name">
-                  <span aria-hidden="true">{reader.avatar}</span> {reader.display_name}
-                </p>
+                {!only && (
+                  <p className="reader-row__name">
+                    <span aria-hidden="true">{reader.avatar}</span> {reader.display_name}
+                  </p>
+                )}
                 {theirs.length === 0 ? (
                   <p className="small muted">{t.noneYet}</p>
                 ) : (

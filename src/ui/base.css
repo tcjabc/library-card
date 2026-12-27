@@ -244,6 +244,41 @@ label.rows__row {
   color: var(--color-danger);
 }
 
+.rows__row input[role='switch'] {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  margin: 0;
+  padding: var(--border-thick);
+  border-radius: var(--radius-full);
+  background: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.rows__row input[role='switch']::before {
+  content: '';
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+}
+
+.rows__row input[role='switch']:checked {
+  background: var(--color-brand);
+}
+
+.rows__row input[role='switch']:checked::before {
+  margin-left: calc(var(--switch-width) - var(--switch-height));
+}
+
+.rows__row input[role='switch']:focus-visible {
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .rows__face {
   flex: none;
   width: var(--icon-size);

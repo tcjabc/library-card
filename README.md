@@ -118,7 +118,7 @@ offline:
   (at most 60). They aren't precached. See docs/journeys.md, "Paper art".
 - Cover photos taken in the app are stored in IndexedDB, not in this cache.
 - At start-up the app asks for persistent storage (`navigator.storage.persist()`),
-  so the browser is less likely to clear books and photos. Grown-ups → Settings → This device
+  so the browser is less likely to clear books and photos. Grown-ups → Settings → Storage and address
   shows whether it said yes, with a button to ask again, the address and how the app was opened,
   and when and why sync pairing was last lost.
 
