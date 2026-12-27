@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDataQuery, type DataStore } from '../data';
 import { useToday } from '../lib/clock';
 import { formatLongDate } from '../lib/dates';
@@ -14,6 +14,7 @@ import { Segmented } from '../ui/Segmented';
 import { GROWN_UP_PAGES, GROWN_UP_TABS, parseGrownUpsPath, tabPath, type GrownUpPage, type GrownUpTab } from './helpers';
 import { dayPart } from './home/homeData';
 import { PinGuardProvider } from './pin/PinGuardProvider';
+import { ScanAnything } from './scan/ScanAnything';
 import { endGrownUpSession } from './session';
 import { SyncIndicator } from './sync/SyncIndicator';
 import { BooksTab } from './tabs/BooksTab';
@@ -35,7 +36,7 @@ const householdQuery = (s: DataStore) => s.getCurrentHousehold();
 /**
  * #/grownups/<page> — the grown-ups' one space, behind the household PIN (GrownUpGate, see App), in
  * the plain look: four tabs (Home, Books, Family, Settings) in a bar along the bottom of a phone and
- * down the left of anything wider. Each page has its own hash, so the back button moves between them.
+ * down the left of anything wider, with one Scan button for adding, borrowing and returning. Each page has its own hash, so the back button moves between them.
  * A grown-up signed in as a reader has their own reading here too; one who came by the "Grown-ups"
  * link and the PIN has everything but that. Leaving is on Home: "Not you?" or "Back to readers".
  */
@@ -46,6 +47,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
   const { data: household, store, error } = useDataQuery(householdQuery, ['households']);
   const reader = useSignedInGrownUp();
   const today = useToday();
+  const [scanning, setScanning] = useState(false);
 
   // The bare #/grownups (and an unknown page) opens Home.
   useEffect(() => {
@@ -70,6 +72,12 @@ export default function GrownUpsArea({ path }: { path: string }) {
       <nav className="gu-nav" aria-label={t.navLabel}>
         {/* What a toast keeps clear of: the bar at the bottom, never the rail at the side. */}
         <span className="gu-nav__floor" data-toast-clear aria-hidden="true" />
+        <button type="button" className="gu-nav__scan" disabled={!store || !household} onClick={() => setScanning(true)}>
+          <span className="gu-nav__scan-icon">
+            <Icon name="scan" />
+          </span>
+          <span className="gu-nav__label">{t.scan.button}</span>
+        </button>
         {GROWN_UP_TABS.map((id) => (
           <a key={id} className="gu-nav__item" href={href(tabPath(id))} aria-current={id === tab ? 'page' : undefined}>
             <Icon name={TAB_ICONS[id]} />
@@ -116,6 +124,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
         {store && household && page && (
           <PinGuardProvider store={store} household={household}>
             <PageContent page={page} store={store} household={household} />
+            {scanning && <ScanAnything store={store} household={household} onClose={() => setScanning(false)} />}
           </PinGuardProvider>
         )}
       </main>
@@ -133,6 +142,8 @@ function PageContent({ page, ...props }: TabProps & { page: GrownUpPage }) {
       return <BooksTab {...props} />;
     case 'loans':
       return <LoansTab {...props} />;
+    case 'returned':
+      return <LoansTab {...props} returned />;
     case 'family':
       return <ReadersTab {...props} />;
     case 'cards':

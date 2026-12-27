@@ -475,3 +475,14 @@ journey rings, new books, then a signed-in grown-up's own reading. `LoanSlip` is
 Loans share; Renewed and Returned there work on anyone's loan (`useAnyLoanActions`), while Library Books
 keeps them to the reader's own. Reads to check are at `#/grownups/check` (`#/check` still opens them); a
 read is confirmed by the signed-in grown-up, or by "pin" for someone who came in with only the PIN.
+
+## Books and the one Scan button (1.68.0)
+
+Books is one screen in three parts: Our shelf, Borrowed (`#/grownups/loans`) and Returned
+(`#/grownups/returned`). A signed-in grown-up's `#/shelf` and `#/library` go there; children keep both.
+
+Scan (`grownups/scan/ScanAnything.tsx`, in the bar and the rail) takes any barcode and offers what fits
+(`whatIsIt.ts`): a loan that's out is returned or renewed, by its sticker or its own barcode; a shelf book
+can be read; anything else is added to the shelf, made a set, or borrowed for someone. An unknown sticker
+is kept for the book scanned next. One loan's Returned and Renewed are in the pinned footer, so they show
+without scrolling on an upright phone. A grown-up's "I read this!" is `grownups/books/MyRead.tsx`.

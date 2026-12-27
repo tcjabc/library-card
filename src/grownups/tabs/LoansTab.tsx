@@ -3,6 +3,7 @@ import { useDataQuery, type DataStore, type Loan } from '../../data';
 import { useToday } from '../../lib/clock';
 import { DueChip } from '../../library/DueChip';
 import { navigate, useHashQuery } from '../../router';
+import { useSignedInGrownUp } from '../../session/useSignedInGrownUp';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
@@ -13,6 +14,7 @@ import { formatTimestampDate, sortActiveLoans, tabPath } from '../helpers';
 import { LOAN_TABLES, loadLoans, loanLibrary } from '../loans/loansData';
 import { LoanSlip } from '../loans/LoanSlip';
 import { useAnyLoanActions } from '../loans/useAnyLoanActions';
+import { MyRead } from '../books/MyRead';
 import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import { LoanEditor } from './LoanEditor';
@@ -21,12 +23,13 @@ import type { TabProps } from './types';
 const t = strings.grownups.loans;
 
 /**
- * Grown-ups > Loans: every library book out, overdue first, for everyone or
- * one reader (#/grownups/loans?reader=<id>). Renewed and Returned on any of
- * them, edit (every field, active or returned), delete, duplicate sticker flags, and the returned history underneath. A List, or a
- * Grid of cards (one choice for both).
+ * Grown-ups > Books > Borrowed: every library book out, overdue first, for everyone or one reader
+ * (#/grownups/loans?reader=<id>), with Renewed and Returned, edit (every field), delete and duplicate
+ * sticker flags. > Returned: the history, newest first. Each a List, or a Grid of cards (one choice
+ * for both).
  */
-export function LoansTab({ store, household }: TabProps) {
+export function LoansTab({ store, household, returned: history = false }: TabProps & { returned?: boolean }) {
+  const me = useSignedInGrownUp();
   const toast = useToast();
   const { runAsGrownUp } = useGrownUpSession();
   const today = useToday();
@@ -42,6 +45,7 @@ export function LoansTab({ store, household }: TabProps) {
   const mine = (loan: Loan) => !filterReader || loan.reader_id === filterReader.id;
   const active = data ? sortActiveLoans(data.active.filter(mine), today) : [];
   const returned = data ? data.returned.filter(mine) : [];
+  const shown = history ? returned : active;
 
   const titleOf = (loan: Loan) => data?.books.get(loan.isbn)?.title ?? loan.isbn;
   const { renew, giveBack, busy } = useAnyLoanActions(store, titleOf);
@@ -57,7 +61,7 @@ export function LoansTab({ store, household }: TabProps) {
       .join(' · ');
 
   const setFilter = (readerId: string | null) =>
-    navigate(readerId ? tabPath('loans', { reader: readerId }) : tabPath('loans'), { replace: true });
+    navigate(tabPath(history ? 'returned' : 'loans', readerId ? { reader: readerId } : undefined), { replace: true });
 
   /** One loan as a Grid card: whole cover, title, borrower, library and sticker, due chip (or returned date); Edit / Delete in ⋯. */
   const card = (loan: Loan) => {
@@ -84,6 +88,7 @@ export function LoansTab({ store, household }: TabProps) {
             <div className="row">
               <DueChip due={loan.due_date} today={today} />
               {data?.duplicates.get(loan.id) && <span className="due-chip due-chip--overdue">{t.duplicate}</span>}
+              {loan.reader_id === me?.id && <MyRead store={store} reader={me} book={{ isbn: loan.isbn, title }} small />}
             </div>
           ) : (
             <p className="small muted">{fmt(t.returnedOn, { date: formatTimestampDate(loan.returned_at) })}</p>
@@ -108,9 +113,9 @@ export function LoansTab({ store, household }: TabProps) {
 
   return (
     <>
-      <section className="stack card">
+      <section className="stack">
         <div className="row grownups__section-head">
-          <h2>{fmt(t.heading, { count: active.length })}</h2>
+          <h2>{fmt(history ? t.returnedHeading : t.heading, { count: shown.length })}</h2>
           {data && data.active.length + data.returned.length > 0 && (
             <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />
           )}
@@ -127,35 +132,10 @@ export function LoansTab({ store, household }: TabProps) {
             ))}
           </div>
         )}
-        {data && active.length === 0 && <p className="muted">{filterReader ? fmt(t.noneFor, { name: filterReader.display_name }) : t.none}</p>}
+        {data && shown.length === 0 && <p className="muted">{history ? t.returnedNone : filterReader ? fmt(t.noneFor, { name: filterReader.display_name }) : t.none}</p>}
         {view === 'grid' ? (
-          active.length > 0 && <ul className="gu-grid">{active.map(card)}</ul>
-        ) : (
-          data && (
-            <LoanSlip
-              data={data}
-              loans={active}
-              today={today}
-              busy={busy}
-              alwaysOpen
-              onRenew={renew}
-              onReturn={giveBack}
-              more={(loan) => [
-                { label: t.edit, onSelect: () => setEditing(loan) },
-                { label: t.delete, onSelect: () => setDeleting({ loan, title: titleOf(loan) }), danger: true },
-              ]}
-            />
-          )
-        )}
-      </section>
-
-      <details className="card grownups__history">
-        <summary>{fmt(t.returnedHeading, { count: returned.length })}</summary>
-        {returned.length === 0 ? (
-          <p className="muted">{t.returnedNone}</p>
-        ) : view === 'grid' ? (
-          <ul className="gu-grid">{returned.map(card)}</ul>
-        ) : (
+          shown.length > 0 && <ul className="gu-grid">{shown.map(card)}</ul>
+        ) : history ? (
           <ul className="dev-list">
             {returned.map((loan) => (
               <li key={loan.id} className="dev-list__row">
@@ -176,8 +156,26 @@ export function LoansTab({ store, household }: TabProps) {
               </li>
             ))}
           </ul>
+        ) : (
+          data &&
+          active.length > 0 && (
+            <LoanSlip
+              data={data}
+              loans={active}
+              today={today}
+              busy={busy}
+              alwaysOpen
+              onRenew={renew}
+              onReturn={giveBack}
+              extra={(loan) => loan.reader_id === me?.id && <MyRead store={store} reader={me} book={{ isbn: loan.isbn, title: titleOf(loan) }} small />}
+              more={(loan) => [
+                { label: t.edit, onSelect: () => setEditing(loan) },
+                { label: t.delete, onSelect: () => setDeleting({ loan, title: titleOf(loan) }), danger: true },
+              ]}
+            />
+          )
         )}
-      </details>
+      </section>
 
       {editing && data && (
         <LoanEditor key={editing.id} store={store} loan={editing} readers={data.readers} libraries={data.libraries} onClose={() => setEditing(null)} />

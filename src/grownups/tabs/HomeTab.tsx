@@ -115,8 +115,6 @@ export function HomeTab({ store, household }: TabProps) {
 
         {me && (
           <Rows heading={t.mine}>
-            <Row icon="books" label={strings.hub.shelf} href={href('/shelf')} />
-            <Row icon="library" label={strings.hub.library} href={href('/library')} />
             <Row icon="stack" label={strings.hub.staircase} href={href('/staircase')} />
           </Rows>
         )}

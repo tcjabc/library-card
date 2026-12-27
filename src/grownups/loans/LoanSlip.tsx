@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Loan } from '../../data';
 import { dueStatus } from '../../library/due';
 import { DueStamp } from '../../library/DueStamp';
@@ -18,6 +18,8 @@ interface LoanSlipProps {
   onReturn: (loan: Loan) => void;
   /** The buttons on every line, not only on overdue ones and the one tapped (Loans). */
   alwaysOpen?: boolean;
+  /** A button of its own beside Renewed and Returned. */
+  extra?: (loan: Loan) => ReactNode;
   /** What else a line can do, in its ⋯ (Loans). */
   more?: (loan: Loan) => MoreMenuItem[];
 }
@@ -26,7 +28,7 @@ interface LoanSlipProps {
  * Library books out, as the slip in the back of a library book: the title, who has it, and the date
  * it's due, stamped. An overdue line shows Renewed and Returned; tap any other line for its own.
  */
-export function LoanSlip({ data, loans, today, busy, onRenew, onReturn, alwaysOpen = false, more }: LoanSlipProps) {
+export function LoanSlip({ data, loans, today, busy, onRenew, onReturn, alwaysOpen = false, extra, more }: LoanSlipProps) {
   const t = strings.grownups.loans;
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -79,6 +81,7 @@ export function LoanSlip({ data, loans, today, busy, onRenew, onReturn, alwaysOp
                   <button type="button" className="btn btn--small" disabled={busy.has(loan.isbn)} aria-label={fmt(t.returnLabel, { title })} onClick={() => onReturn(loan)}>
                     <Icon name="returned" /> {strings.library.returned}
                   </button>
+                  {extra?.(loan)}
                 </div>
               )}
             </li>

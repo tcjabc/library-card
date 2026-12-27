@@ -74,9 +74,9 @@ function Routes() {
     case '/hub':
       return <RequireReader>{(reader) => (reader.kind === 'grown_up' ? <GoTo path={tabPath('home')} /> : <Hub reader={reader} />)}</RequireReader>;
     case '/shelf':
-      return <RequireReader>{(reader) => <Shelf reader={reader} />}</RequireReader>;
+      return <RequireReader>{(reader) => (reader.kind === 'grown_up' ? <GoTo path={tabPath('books')} /> : <Shelf reader={reader} />)}</RequireReader>;
     case '/library':
-      return <RequireReader>{(reader) => <LibraryBooks reader={reader} />}</RequireReader>;
+      return <RequireReader>{(reader) => (reader.kind === 'grown_up' ? <GoTo path={tabPath('loans')} /> : <LibraryBooks reader={reader} />)}</RequireReader>;
     case '/journeys':
       return <RequireReader>{(reader) => (reader.kind === 'grown_up' ? <GoTo path={tabPath('home')} /> : <JourneyGallery reader={reader} />)}</RequireReader>;
     case '/journey':

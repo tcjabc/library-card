@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { BookList } from '../../books/BookList';
 import { BookSheet, type BookSheetMode } from '../../books/BookSheet';
-import { BookLookupError, lookupIsbn, normaliseIsbn } from '../../books/lookup';
-import { isNoIsbnBookKey, newNoIsbnBookKey, useDataQuery, type Book, type DataStore, type HomeItem, type Household, type ReadSummary, type Reader } from '../../data';
+import { isNoIsbnBookKey, useDataQuery, type Book, type DataStore, type HomeItem, type ReadSummary, type Reader } from '../../data';
 import { CollectionEditor } from '../../collections/CollectionEditor';
 import { CollectionForm } from '../../collections/CollectionForm';
 import { loadCollections, type CollectionView } from '../../collections/load';
 import { setCover } from '../../collections/setDisplay';
-import { BookScanner } from '../../scan/BookScanner';
-import { ScanSheet } from '../../scan/ScanSheet';
+import { useSignedInGrownUp } from '../../session/useSignedInGrownUp';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
@@ -17,27 +15,14 @@ import { MoreMenu, type MoreMenuItem } from '../../ui/MoreMenu';
 import { useToast } from '../../ui/Toast';
 import { ViewToggle } from '../../ui/ViewToggle';
 import { BOOK_FILTERS, BOOK_SORTS, filterBooks, readersByBook, sortBooks, type BookFilter, type BookSort } from '../booksView';
-import { findSameTitle, formatTimestampDate, matchesBookSearch } from '../helpers';
+import { MyRead } from '../books/MyRead';
+import { formatTimestampDate, matchesBookSearch } from '../helpers';
 import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import type { TabProps } from './types';
 import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.books;
-
-type Lookup =
-  | { state: 'idle' }
-  | { state: 'searching'; isbn: string }
-  | { state: 'found'; book: Book; inHome: boolean }
-  | { state: 'message'; text: string; retryIsbn?: string; manualIsbn?: string };
-
-type SheetState = { mode: BookSheetMode; addToHome: boolean } | null;
-
-/** Home books with the title of a new no-barcode book, waiting for "Use that one" or "Add anyway". */
-interface Duplicate {
-  matches: HomeEntry[];
-  choose: (choice: 'use' | 'add' | 'back') => void;
-}
 
 interface HomeEntry {
   item: HomeItem;
@@ -69,6 +54,8 @@ interface SetItem {
   addedAt: string;
   reads: number;
   coverUrl: string | null;
+  /** Which of its books the signed-in grown-up has read. */
+  readMine: ReadonlySet<string>;
   /** The titles of its books that matched the search (to show why the set is there). */
   matched: string[];
 }
@@ -103,19 +90,18 @@ async function loadBooks(store: DataStore, householdId: string): Promise<BooksDa
 
 /**
  * Grown-ups > Books: the Home books, as a Grid of covers (the default) or a compact List; search,
- * sort and quick filters; add, fix, remove and per-reader reads (from a book's sheet, its ⋯ menu,
- * or the List row's buttons).
+ * sort and quick filters; fix, remove and per-reader reads (from a book's sheet, its ⋯ menu,
+ * or the List row's buttons). Books are added with the Scan button (scan/ScanAnything.tsx).
  */
 export function BooksTab({ store, household }: TabProps) {
   const toast = useToast();
   const { runAsGrownUp } = useGrownUpSession();
-  const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
-  const [sheet, setSheet] = useState<SheetState>(null);
+  const [sheet, setSheet] = useState<BookSheetMode | null>(null);
   const [removing, setRemoving] = useState<HomeEntry | null>(null);
   const [readsOf, setReadsOf] = useState<HomeEntry | null>(null);
-  const [saved, setSaved] = useState<{ book: Book; inHome: boolean } | null>(null);
-  const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
+  const [tools, setTools] = useState(false);
+  const me = useSignedInGrownUp();
   const [details, setDetails] = useState<HomeEntry | null>(null);
   const [sort, setSort] = useState<BookSort>('recent');
   const [filter, setFilter] = useState<BookFilter>('all');
@@ -130,6 +116,7 @@ export function BooksTab({ store, household }: TabProps) {
   const entries = data?.entries ?? [];
   // A set's books are listed inside it, not loose (a book whose set is gone stays loose).
   const setIds = new Set((data?.collections ?? []).map((v) => v.collection.id));
+  const readMine = new Set((data?.summaries ?? []).filter((s) => s.reader_id === me?.id).map((s) => s.isbn));
   const items: Item[] = [
     ...entries.filter((e) => !setIds.has(e.book?.collection_id ?? '')).map((e): BookItem => ({ ...e, kind: 'book', key: e.item.id })),
     ...(data?.collections ?? []).map((v): SetItem => ({
@@ -143,6 +130,7 @@ export function BooksTab({ store, household }: TabProps) {
       }, ''),
       reads: v.members.reduce((n, m) => n + (data?.reads.get(m.isbn) ?? 0), 0),
       coverUrl: setCover(v.collection, v.slots),
+      readMine,
       matched: [],
     })),
   ];
@@ -153,11 +141,11 @@ export function BooksTab({ store, household }: TabProps) {
     const matched = it.view.members.filter((m) => matchesBookSearch(m, search)).map((m) => m.title);
     return matched.length ? [{ ...it, matched }] : [];
   });
-  const visible = sortBooks(filterBooks(searched, filter), sort);
+  const visible = sortBooks(filterBooks(searched, filter, (it) => readByMe(it, me?.id ?? null)), sort);
   const narrowed = visible.length !== items.length;
 
   const fix = (entry: HomeEntry) =>
-    setSheet({ mode: entry.book ? { kind: 'fix', book: entry.book } : { kind: 'new', isbn: entry.item.isbn }, addToHome: false });
+    setSheet(entry.book ? { kind: 'fix', book: entry.book } : { kind: 'new', isbn: entry.item.isbn });
   const setActions = (it: SetItem): MoreMenuItem[] => [{ label: strings.collections.editDetails, onSelect: () => setOpenSet(it.view.collection.id) }];
   const actions = (entry: HomeEntry): MoreMenuItem[] => [
     { label: t.fix, onSelect: () => fix(entry) },
@@ -165,76 +153,62 @@ export function BooksTab({ store, household }: TabProps) {
     { label: t.remove, onSelect: () => setRemoving(entry), danger: true },
   ];
 
-  /**
-   * A new no-barcode book can't be matched by its key, so before it is added, look for Home books
-   * with the same title. "Use that one" drops the new book; closing the warning goes back to it.
-   */
-  const checkDuplicate = (title: string) => {
-    const matches = findSameTitle(title, entries);
-    if (matches.length === 0) return Promise.resolve(true);
-    return new Promise<boolean>((resolve) => {
-      setDuplicate({
-        matches,
-        choose: (choice) => {
-          setDuplicate(null);
-          if (choice === 'use') setSheet(null);
-          resolve(choice === 'add');
-        },
-      });
-    });
-  };
-  const newNoBarcode = sheet !== null && sheet.addToHome && sheet.mode.kind === 'new' && isNoIsbnBookKey(sheet.mode.isbn);
-
   return (
     <>
-      <section className="stack card">
+      <section className="stack">
         <div className="row grownups__section-head">
           <h2>{narrowed ? fmt(t.headingFiltered, { count: visible.length, total: items.length }) : fmt(t.heading, { count: items.length })}</h2>
           <div className="row">
             <button type="button" className="btn" onClick={() => setNewSet({})}>
               <Icon name="collection" /> {strings.collections.newCollection}
             </button>
-            <button type="button" className="btn btn--primary" onClick={() => setAdding(true)}>
-              <Icon name="scan" /> {t.scanToAdd}
-            </button>
           </div>
         </div>
 
         {items.length > 0 && (
           <div className="stack grownups__tools">
-            <label htmlFor={searchId} className="visually-hidden">
-              {t.searchLabel}
-            </label>
-            <input
-              id={searchId}
-              className="input"
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t.searchPlaceholder}
-              aria-label={t.searchLabel}
-              autoComplete="off"
-            />
-            <div className="row grownups__tools-row">
-              <label htmlFor={sortId} className="small muted">
-                {t.sortLabel}
+            <div className="grownups__find">
+              <label htmlFor={searchId} className="visually-hidden">
+                {t.searchLabel}
               </label>
-              <select id={sortId} className="input input--select" value={sort} onChange={(e) => setSort(e.target.value as BookSort)}>
-                {BOOK_SORTS.map((s) => (
-                  <option key={s} value={s}>
-                    {t.sorts[s]}
-                  </option>
-                ))}
-              </select>
-              <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />
+              <input
+                id={searchId}
+                className="input"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchLabel}
+                autoComplete="off"
+              />
+              <button type="button" className={filter === 'all' ? 'btn' : 'btn btn--primary'} aria-expanded={tools} aria-label={t.toolsLabel} onClick={() => setTools((v) => !v)}>
+                <Icon name="filter" />
+              </button>
             </div>
-            <div className="chip-row chip-row--dense" role="group" aria-label={t.filterLabel}>
-              {BOOK_FILTERS.map((f) => (
-                <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                  {t.filters[f]}
-                </button>
-              ))}
-            </div>
+            {(tools || filter !== 'all') && (
+              <>
+                <div className="row grownups__tools-row">
+                  <label htmlFor={sortId} className="small muted">
+                    {t.sortLabel}
+                  </label>
+                  <select id={sortId} className="input input--select" value={sort} onChange={(e) => setSort(e.target.value as BookSort)}>
+                    {BOOK_SORTS.map((s) => (
+                      <option key={s} value={s}>
+                        {t.sorts[s]}
+                      </option>
+                    ))}
+                  </select>
+                  <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />
+                </div>
+                <div className="chip-row chip-row--dense" role="group" aria-label={t.filterLabel}>
+                  {BOOK_FILTERS.filter((f) => f !== 'unreadMe' || me).map((f) => (
+                    <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                      {t.filters[f]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
         {data && items.length === 0 && <p className="muted">{t.empty}</p>}
@@ -335,21 +309,10 @@ export function BooksTab({ store, household }: TabProps) {
         />
       )}
 
-      {adding && (
-        <AddBooks
-          store={store}
-          household={household}
-          onSheet={setSheet}
-          saved={saved}
-          covered={sheet !== null || newSet !== null || openSet !== null}
-          onClose={() => setAdding(false)}
-          onAddAsSet={(book) => setNewSet({ title: book.title, isbn: /^\d{13}$/.test(book.isbn) ? book.isbn : null, cover_url: book.cover_url })}
-        />
-      )}
-
       {details && (
         <BookDetails
           entry={entries.find((e) => e.item.id === details.item.id) ?? details}
+          mine={me && <MyRead store={store} reader={me} book={{ isbn: details.item.isbn, title: details.title }} />}
           onAction={(action) => {
             const entry = details;
             setDetails(null);
@@ -363,58 +326,15 @@ export function BooksTab({ store, household }: TabProps) {
 
       {sheet && (
         <BookSheet
-          key={`${sheet.mode.kind}:${'isbn' in sheet.mode ? sheet.mode.isbn : sheet.mode.book.isbn}`}
-          mode={sheet.mode}
+          key={`${sheet.kind}:${'isbn' in sheet ? sheet.isbn : sheet.book.isbn}`}
+          mode={sheet}
           store={store}
-          saveLabel={sheet.addToHome ? t.addToHome : undefined}
-          confirmSave={newNoBarcode ? checkDuplicate : undefined}
           onSaved={(book) => {
-            const addHome = sheet.addToHome;
             setSheet(null);
-            void (async () => {
-              if (addHome) await store.addHomeItem(household.id, book.isbn);
-              const inHome = addHome || (await store.getHomeItem(household.id, book.isbn)) !== null;
-              setSaved({ book, inHome });
-              toast({ message: fmt(addHome ? t.addedToast : t.fixedToast, { title: book.title }) });
-            })();
+            toast({ message: fmt(t.fixedToast, { title: book.title }) });
           }}
           onClose={() => setSheet(null)}
         />
-      )}
-
-      {duplicate && (
-        <Sheet
-          title={fmt(t.duplicateTitle, { title: duplicate.matches[0].title })}
-          onClose={() => duplicate.choose('back')}
-          footer={
-            <div className="row">
-              <button type="button" className="btn btn--primary" onClick={() => duplicate.choose('use')}>
-                {t.duplicateUse}
-              </button>
-              <button type="button" className="btn" onClick={() => duplicate.choose('add')}>
-                {t.duplicateAdd}
-              </button>
-            </div>
-          }
-        >
-          <div className="stack">
-            <p>{t.duplicateBody}</p>
-            <ul className="grownups-books">
-              {duplicate.matches.map((entry) => (
-                <li key={entry.item.id} className="grownups-book">
-                  <div className="grownups-book__cover">
-                    <BookCover title={entry.title} coverUrl={entry.book?.cover_url ?? null} />
-                  </div>
-                  <div className="stack grownups-book__body">
-                    <p className="grownups__item-title">{entry.title}</p>
-                    {entry.book && entry.book.authors.length > 0 && <p className="small muted">{entry.book.authors.join(', ')}</p>}
-                    <p className="small muted">{fmt(t.duplicateAdded, { date: formatTimestampDate(entry.item.added_at) })}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Sheet>
       )}
 
       {removing && (
@@ -446,6 +366,12 @@ export function BooksTab({ store, household }: TabProps) {
       )}
     </>
   );
+}
+
+/** The signed-in grown-up has read the book, or every book of the set. */
+function readByMe(it: Item, me: string | null): boolean {
+  if (it.kind === 'book') return it.readBy.some((r) => r.id === me);
+  return it.view.members.length > 0 && it.view.members.every((m) => it.readMine.has(m.isbn));
 }
 
 /** A set's line on its tile or row: how many books, and (when searching) which of them matched. */
@@ -484,7 +410,7 @@ function ReadBy({ readers }: { readers: readonly Reader[] }) {
 }
 
 /** A Grid book opened: its cover and details, and the same actions as before (Fix this book, Reads, Remove). */
-function BookDetails({ entry, onAction, onClose }: { entry: HomeEntry; onAction: (action: 'fix' | 'reads' | 'remove') => void; onClose: () => void }) {
+function BookDetails({ entry, mine, onAction, onClose }: { entry: HomeEntry; mine: ReactNode; onAction: (action: 'fix' | 'reads' | 'remove') => void; onClose: () => void }) {
   const authors = entry.book?.authors ?? [];
   return (
     <Sheet
@@ -516,6 +442,7 @@ function BookDetails({ entry, onAction, onClose }: { entry: HomeEntry; onAction:
           {entry.readBy.length > 0 && (
             <p className="small">{fmt(t.readBy, { names: entry.readBy.map((r) => `${r.avatar} ${r.display_name}`).join(', ') })}</p>
           )}
+          {mine && <div className="row">{mine}</div>}
         </div>
       </div>
     </Sheet>
@@ -592,240 +519,4 @@ function ReadsSheet({
       )}
     </Sheet>
   );
-}
-
-/**
- * Scan or type an ISBN, look it up, and add it to Home (or add a book by hand), one after another
- * in one scan sheet: the result and "Scan another" show in its info side.
- */
-function AddBooks({
-  store,
-  household,
-  onSheet,
-  saved,
-  covered,
-  onAddAsSet,
-  onClose,
-}: {
-  store: DataStore;
-  household: Household;
-  onSheet: (sheet: SheetState) => void;
-  /** The book the sheet last saved, so the lookup result shows its new cover. */
-  saved: { book: Book; inHome: boolean } | null;
-  /** Another sheet is open over this one: the camera stops meanwhile. */
-  covered: boolean;
-  /** A scanned box: make it a set (its title and cover) instead of one book. */
-  onAddAsSet: (book: Book) => void;
-  onClose: () => void;
-}) {
-  const toast = useToast();
-  const [scanning, setScanning] = useState(true);
-  const [lookup, setLookup] = useState<Lookup>({ state: 'idle' });
-  const [manual, setManual] = useState('');
-  const lookupAbort = useRef<AbortController | null>(null);
-  const manualId = useId();
-
-  useEffect(() => () => lookupAbort.current?.abort(), []);
-
-  const runLookup = useCallback(
-    async (isbn: string) => {
-      lookupAbort.current?.abort();
-      const controller = new AbortController();
-      lookupAbort.current = controller;
-      setLookup({ state: 'searching', isbn });
-      setManual('');
-      try {
-        const book = await lookupIsbn(isbn, { store, signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (!book) {
-          // Nothing found: fall through to adding it by hand.
-          setLookup({ state: 'message', text: fmt(strings.lookup.notFound, { isbn }), manualIsbn: isbn });
-          onSheet({ mode: { kind: 'new', isbn }, addToHome: true });
-          return;
-        }
-        const inHome = (await store.getHomeItem(household.id, book.isbn)) !== null;
-        setLookup({ state: 'found', book, inHome });
-        // Found without a cover: offer a photo straight away.
-        if (!book.cover_url && !inHome) onSheet({ mode: { kind: 'add-cover', book }, addToHome: true });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const invalid = error instanceof BookLookupError && error.code === 'invalid_isbn';
-        setLookup({
-          state: 'message',
-          text: invalid ? strings.lookup.invalidIsbn : strings.lookup.network,
-          retryIsbn: invalid ? undefined : isbn,
-          manualIsbn: invalid ? undefined : isbn,
-        });
-      }
-    },
-    [store, household.id, onSheet],
-  );
-
-  const onIsbn = useCallback(
-    (isbn: string) => {
-      setScanning(false);
-      void runLookup(isbn);
-    },
-    [runLookup],
-  );
-
-  const onManualSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const isbn = normaliseIsbn(manual);
-    if (!isbn) {
-      setLookup({ state: 'message', text: strings.lookup.invalidIsbn });
-      return;
-    }
-    setScanning(false);
-    void runLookup(isbn);
-  };
-
-  // A book saved in the sheet since it was looked up (e.g. a new photo) shows as saved.
-  const shown: Lookup =
-    lookup.state === 'found' && saved && saved.book.isbn === lookup.book.isbn
-      ? { state: 'found', book: saved.book, inHome: saved.inHome || lookup.inHome }
-      : lookup;
-
-  const addToHome = async (book: Book) => {
-    await store.putBook(book);
-    await store.addHomeItem(household.id, book.isbn);
-    setLookup({ state: 'found', book, inHome: true });
-    toast({ message: fmt(t.addedToast, { title: book.title }) });
-  };
-
-  return (
-    <ScanSheet
-      title={t.scanToAdd}
-      onClose={onClose}
-      camera={scanning && !covered ? <BookScanner hint={null} onIsbn={onIsbn} /> : 'off'}
-      hint={strings.scanner.hint}
-      footer={
-        !scanning && (
-          <div className="row">
-            {shown.state === 'found' && !shown.inHome && (
-              <button type="button" className="btn btn--accent" onClick={() => void addToHome(shown.book)}>
-                {strings.collections.addAsOne}
-              </button>
-            )}
-            <button
-              type="button"
-              className={shown.state === 'found' && !shown.inHome ? 'btn' : 'btn btn--primary'}
-              onClick={() => {
-                lookupAbort.current?.abort();
-                setLookup({ state: 'idle' });
-                setManual('');
-                setScanning(true);
-              }}
-            >
-              {t.scanAnother}
-            </button>
-          </div>
-        )
-      }
-    >
-      <div aria-live="polite">
-        <LookupResult
-          lookup={shown}
-          onAddPhoto={(book) => onSheet({ mode: { kind: 'add-cover', book }, addToHome: shown.state === 'found' && !shown.inHome })}
-          onRetry={(isbn) => void runLookup(isbn)}
-          onManual={(isbn) => onSheet({ mode: { kind: 'new', isbn }, addToHome: true })}
-          onAddAsSet={onAddAsSet}
-        />
-      </div>
-      <form className="stack" onSubmit={onManualSubmit}>
-        <label htmlFor={manualId} className="small muted">
-          {t.manualLabel}
-        </label>
-        <div className="row">
-          <input
-            id={manualId}
-            className="input"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder={t.manualPlaceholder}
-            value={manual}
-            onChange={(e) => setManual(e.target.value)}
-          />
-          <button type="submit" className="btn" disabled={!manual.trim()}>
-            {t.manualSubmit}
-          </button>
-        </div>
-      </form>
-      <div className="row">
-        <button type="button" className="btn" onClick={() => onSheet({ mode: { kind: 'new', isbn: newNoIsbnBookKey() }, addToHome: true })}>
-          {strings.bookFinder.noBarcode}
-        </button>
-      </div>
-    </ScanSheet>
-  );
-}
-
-function LookupResult({
-  lookup,
-  onAddPhoto,
-  onRetry,
-  onManual,
-  onAddAsSet,
-}: {
-  lookup: Lookup;
-  onAddPhoto: (book: Book) => void;
-  onRetry: (isbn: string) => void;
-  onManual: (isbn: string) => void;
-  onAddAsSet: (book: Book) => void;
-}) {
-  switch (lookup.state) {
-    case 'idle':
-      return null;
-    case 'searching':
-      return <p className="muted">{fmt(strings.lookup.searching, { isbn: lookup.isbn })}</p>;
-    case 'message':
-      return (
-        <div className="alert stack">
-          <p>{lookup.text}</p>
-          {(lookup.retryIsbn || lookup.manualIsbn) && (
-            <div className="row">
-              {lookup.retryIsbn && (
-                <button type="button" className="btn" onClick={() => onRetry(lookup.retryIsbn!)}>
-                  {strings.common.retry}
-                </button>
-              )}
-              {lookup.manualIsbn && (
-                <button type="button" className="btn" onClick={() => onManual(lookup.manualIsbn!)}>
-                  {t.addManually}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      );
-    case 'found': {
-      const { book, inHome } = lookup;
-      const authors = book.authors.length ? book.authors.join(', ') : strings.common.unknownAuthor;
-      return (
-        <article className="grownups__result">
-          <div className="grownups__result-cover">
-            <BookCover title={book.title} coverUrl={book.cover_url} />
-          </div>
-          <div className="stack">
-            <h3>{book.title}</h3>
-            <p className="muted">{fmt(strings.common.byAuthors, { authors })}</p>
-            <p className="muted small">
-              {book.isbn} · {book.source}
-            </p>
-            {inHome && <span className="chip-tag">{t.alreadyInHome}</span>}
-            <div className="row">
-              <button type="button" className="btn" onClick={() => onAddAsSet(book)}>
-                <Icon name="collection" /> {strings.collections.addAsSet}
-              </button>
-              {!book.cover_url && (
-                <button type="button" className="btn" onClick={() => onAddPhoto(book)}>
-                  <Icon name="scan" /> {strings.bookSheet.addPhoto}
-                </button>
-              )}
-            </div>
-          </div>
-        </article>
-      );
-    }
-  }
 }

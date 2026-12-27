@@ -64,8 +64,8 @@ describe('the scan sheet', () => {
     const cameras = files.filter((f) => /<(Book)?Scanner\b/.test(f.text)).map((f) => f.name);
     expect(cameras.sort()).toEqual([
       'books/useBookFinder.tsx',
+      'grownups/scan/ScanAnything.tsx',
       'grownups/sync/JoinSheet.tsx',
-      'grownups/tabs/BooksTab.tsx',
       'scan/BookScanner.tsx',
       'scan/ScanOneSheet.tsx',
       'screens/Splash.tsx',

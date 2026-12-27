@@ -13,6 +13,8 @@ import { Scanner, type ScanFormat, type ScanResult, type ScannerErrorKind } from
  *
  * "sticker" mode: the opposite. Any non-ISBN barcode is a library sticker and
  * goes to onSticker as its raw value; the book's own ISBN barcode gets a hint.
+ *
+ * "any" mode (the grown-ups' Scan button): both, an ISBN to onIsbn and any other barcode to onSticker.
  */
 
 const SCAN_FORMATS: readonly ScanFormat[] = ['ean_13', 'code_128', 'code_39', 'codabar', 'itf'];
@@ -20,12 +22,12 @@ const SCAN_FORMATS: readonly ScanFormat[] = ['ean_13', 'code_128', 'code_39', 'c
 const NOTICE_MS = 3500;
 
 export interface BookScannerProps {
-  mode?: 'book' | 'sticker';
-  /** Book mode: a normalised ISBN-13. */
+  mode?: 'book' | 'sticker' | 'any';
+  /** Book and any mode: a normalised ISBN-13. */
   onIsbn?: (isbn: string) => void;
   /** Book mode: any other barcode, raw. */
   onOtherBarcode?: (value: string, format: ScanFormat) => void;
-  /** Sticker mode: the sticker's raw value. */
+  /** Sticker and any mode: the sticker's raw value. */
   onSticker?: (value: string, format: ScanFormat) => void;
   /** A message from the caller (e.g. "I don't know this book"), shown like a hint. */
   message?: string | null;
@@ -75,6 +77,10 @@ export function BookScanner({
         clearTimeout(timer.current);
         setNotice(null);
         onIsbn?.(isbn);
+        return;
+      }
+      if (mode === 'any') {
+        onSticker?.(value.trim(), format);
         return;
       }
       onOtherBarcode?.(value, format);

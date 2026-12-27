@@ -15,6 +15,7 @@ export const GROWN_UP_PAGES = {
   check: 'home',
   books: 'books',
   loans: 'books',
+  returned: 'books',
   family: 'family',
   cards: 'family',
   settings: 'settings',

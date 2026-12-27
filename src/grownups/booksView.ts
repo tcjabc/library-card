@@ -6,10 +6,10 @@ import type { ReadSummary, Reader } from '../data';
  */
 
 export type BookSort = 'recent' | 'title';
-export type BookFilter = 'all' | 'unread' | 'nocover';
+export type BookFilter = 'all' | 'unread' | 'unreadMe' | 'nocover';
 
 export const BOOK_SORTS: readonly BookSort[] = ['recent', 'title'];
-export const BOOK_FILTERS: readonly BookFilter[] = ['all', 'unread', 'nocover'];
+export const BOOK_FILTERS: readonly BookFilter[] = ['all', 'unread', 'unreadMe', 'nocover'];
 
 export interface SortableBook {
   title: string;
@@ -29,9 +29,10 @@ export function sortBooks<T extends SortableBook>(books: readonly T[], sort: Boo
   return sorted.sort((a, b) => b.addedAt.localeCompare(a.addedAt) || byTitle.compare(a.title, b.title));
 }
 
-/** All; Not read by anyone (no reads at all); No cover (no photo or catalogue cover showing). */
-export function filterBooks<T extends SortableBook>(books: readonly T[], filter: BookFilter): T[] {
+/** All; Not read by anyone (no reads at all); Not read by you (`readByMe`, for a signed-in grown-up); No cover (no photo or catalogue cover showing). */
+export function filterBooks<T extends SortableBook>(books: readonly T[], filter: BookFilter, readByMe: (book: T) => boolean = () => false): T[] {
   if (filter === 'unread') return books.filter((b) => b.reads === 0);
+  if (filter === 'unreadMe') return books.filter((b) => !readByMe(b));
   if (filter === 'nocover') return books.filter((b) => !b.coverUrl);
   return [...books];
 }
