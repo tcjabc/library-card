@@ -7,8 +7,14 @@ import { dueStatus, needsAttention } from '../library/due';
 import { href, navigate } from '../router';
 import { signOutGrownUpReader } from '../session/grownUpReader';
 import { fmt, strings } from '../strings';
+import { PaperIcon } from '../ui/Icon';
 import { GrownUpsLink } from './GrownUpsLink';
 import { useCompletionCheck, useJourneyStatus } from './journeys/useJourneyStatus';
+import { HOME_THEME, useHomeScene } from './useHomeScene';
+import './hub.css';
+
+/** A journey's length, for its scene before one is picked. */
+const HOME_STEPS = 15;
 
 /** #/hub — a child's home screen. A grown-up's is Home in their own space (grownups/tabs/HomeTab.tsx; App sends them there). */
 export function Hub({ reader }: { reader: Reader }) {
@@ -31,38 +37,23 @@ export function Hub({ reader }: { reader: Reader }) {
     navigate('/');
   };
 
+  // Home is in the scene of the journey they're on (or the first one's, before they pick).
+  const scene = useHomeScene(journeyLoading ? null : (status?.journey.theme ?? HOME_THEME));
+  const steps = status?.journey.steps ?? HOME_STEPS;
+  const step = status?.progress ?? 0;
+
   return (
     <main className="page page--kid hub">
-      {/* Two rows round the tiles in the landscape band (docs/layout.md): the greeting on top, the rest underneath. Elsewhere both wrappers are display: contents, so
-          the page stacks in this order as it always has. */}
-      <div className="hub__top">
-        <header className="hub__header">
-          <span className="avatar avatar--lg" aria-hidden="true">
-            {reader.avatar}
-          </span>
-          <h1 className="kid-title hub__greeting">{fmt(t.greeting, { name: reader.display_name })}</h1>
-        </header>
-      </div>
-      <nav className="tile-grid" aria-label={t.navLabel}>
-        <a className="tile tile--shelf" href={href('/shelf')}>
-          <span className="tile__emoji" aria-hidden="true">📚</span>
-          <span className="tile__label">{t.shelf}</span>
-        </a>
+      {scene && <scene.parts.HomeBackdrop art={scene.art} steps={steps} step={step} />}
+      <header className="hub__header paper-card">
+        <span className="hub__face" aria-hidden="true">
+          {reader.avatar}
+        </span>
+        <h1 className="kid-title hub__greeting">{fmt(t.greeting, { name: reader.display_name })}</h1>
+      </header>
+      <nav className="hub__places" aria-label={t.navLabel}>
         <a
-          className="tile tile--library"
-          href={href('/library')}
-          aria-label={dueCount > 0 ? fmt(dueCount === 1 ? t.libraryDueOne : t.libraryDue, { count: dueCount }) : undefined}
-        >
-          <span className="tile__emoji" aria-hidden="true">🏛️</span>
-          <span className="tile__label">{t.library}</span>
-          {dueCount > 0 && (
-            <span className="tile__badge" aria-hidden="true">
-              {dueCount}
-            </span>
-          )}
-        </a>
-        <a
-          className="tile tile--journey"
+          className="hub__journey"
           href={href(status ? '/journey' : '/journeys')}
           onClick={(event) => {
             if (!finish) return;
@@ -75,24 +66,47 @@ export function Hub({ reader }: { reader: Reader }) {
               : undefined
           }
         >
-          <span className="tile__emoji" aria-hidden="true">{status?.journey.emoji ?? '🗺️'}</span>
-          <span className="tile__label">{t.journey}</span>
-          {(finish || !journeyLoading) && <span className="tile__detail">{finish ? t.journeyFinish : progress}</span>}
+          {scene && status ? (
+            <scene.parts.HomeTraveller art={scene.art} steps={steps} step={step} avatar={reader.avatar} />
+          ) : (
+            <span className="hub__traveller hub__traveller--none">{!journeyLoading && !status && <PaperIcon name="journey" />}</span>
+          )}
+          <span className="hub__tag paper-card">
+            <span className="hub__label">{t.journey}</span>
+            {(finish || !journeyLoading) && <span className="hub__detail">{finish ? t.journeyFinish : progress}</span>}
+          </span>
         </a>
-        <a className="tile tile--staircase" href={href('/staircase')}>
-          <span className="tile__emoji" aria-hidden="true">🪜</span>
-          <span className="tile__label">{t.staircase}</span>
+        <a className="hub__place paper-card" href={href('/shelf')}>
+          <PaperIcon name="books" />
+          <span className="hub__label">{t.shelf}</span>
+        </a>
+        <a
+          className="hub__place paper-card"
+          href={href('/library')}
+          aria-label={dueCount > 0 ? fmt(dueCount === 1 ? t.libraryDueOne : t.libraryDue, { count: dueCount }) : undefined}
+        >
+          <PaperIcon name="library" />
+          <span className="hub__label">{t.library}</span>
+          {dueCount > 0 && (
+            <span className="hub__badge" aria-hidden="true">
+              {dueCount}
+            </span>
+          )}
+        </a>
+        <a className="hub__place paper-card" href={href('/staircase')}>
+          <PaperIcon name="stack" />
+          <span className="hub__label">{t.staircase}</span>
           {familyReads !== undefined && (
-            <span className="tile__detail">{fmt(familyReads === 1 ? t.familyReadsOne : t.familyReads, { count: familyReads.toLocaleString() })}</span>
+            <span className="hub__detail">{fmt(familyReads === 1 ? t.familyReadsOne : t.familyReads, { count: familyReads.toLocaleString() })}</span>
           )}
         </a>
       </nav>
 
       <div className="hub__footer">
-        <button type="button" className="btn btn--big btn--quiet hub__not-me" onClick={notMe}>
+        <button type="button" className="btn hub__not-me" onClick={notMe}>
           {t.notMe}
         </button>
-        <GrownUpsLink className="hub__grown-ups" />
+        <GrownUpsLink className="btn hub__grown-ups" />
       </div>
     </main>
   );

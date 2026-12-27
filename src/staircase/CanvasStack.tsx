@@ -82,6 +82,7 @@ import {
   type CloudLayer,
   type PlacedCloud,
 } from './clouds';
+import { loadSkyArt, placeSkyArt, type SkyArt, type SkyPiece } from './paperSky';
 import {
   FAN_CAP,
   budgetDue,
@@ -465,6 +466,8 @@ interface SceneryTheme {
   /** The clouds' lit colour and their shade, or null (no clouds). */
   cloud: Rgba | null;
   cloudShade: Rgba | null;
+  /** How strong the paper sun is: 0 by night. */
+  sun: number;
 }
 
 function readScenery(v: (name: string) => string): SceneryTheme {
@@ -483,6 +486,7 @@ function readScenery(v: (name: string) => string): SceneryTheme {
     background: colour('--color-bg'),
     cloud: colour('--stack-cloud'),
     cloudShade: colour('--stack-cloud-shade'),
+    sun: Number(v('--stack-sun')) || 0,
   };
 }
 
@@ -1299,6 +1303,8 @@ function CanvasStack({
     dropRaf: 0,
     dropFrame: (now: number) => void now,
   });
+  /** The paper sun, balloon and squirrel that have loaded (paperSky.ts). */
+  const skyArt = useRef<SkyArt>({});
   /** The real covers' loader, while `covers` is on. */
   const art = useRef<CoverArt | null>(null);
   // What the next frame draws: kept in a ref so scrolling never waits on React.
@@ -1464,8 +1470,25 @@ function CanvasStack({
         ctx.globalAlpha = 1;
         return list;
       };
+      // The paper pieces, with the clouds: the sun behind them all, the balloon in front of the far clouds, the squirrel on the grass.
+      const pieces =
+        layers.length > 0 ? placeSkyArt({ width, height, horizon, meadow, ground: groundNow, still: c.reduced }) : [];
+      const paintPiece = (piece: SkyPiece) => {
+        const image = skyArt.current[piece];
+        const p = pieces.find((one) => one.piece === piece);
+        const alpha = p ? p.alpha * (piece === 'sun' ? sc.sun : 1) : 0;
+        if (!image || !p || alpha <= 0) return;
+        const tall = (p.width * image.naturalHeight) / image.naturalWidth;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(image, p.x - p.width / 2, p.foot - tall, p.width, tall);
+        ctx.globalAlpha = 1;
+        ops += 1;
+      };
+      paintPiece('sun');
       // Behind the ground: the meadow hides any cloud behind the horizon.
       const backdrop = cloudsOf(c.reduced ? 'still' : 'backdrop');
+      paintPiece('balloon');
       if (groundNow && paint.current.ground) {
         // From the horizon down: the haze above its line, the meadow (hazier far off), the line.
         if (paint.current.haze && horizon > 0) {
@@ -1485,6 +1508,7 @@ function CanvasStack({
           ops += 1;
         }
       }
+      paintPiece('squirrel');
       // The wisps in front of the backdrop and the ground, and still behind every book.
       const wisps = cloudsOf('foreground');
       const clouds = wisps.length > 0 ? [...backdrop, ...wisps] : backdrop;
@@ -2089,6 +2113,16 @@ function CanvasStack({
       if (!c.raf) draw(true);
     };
   }, [covers, coverShapes, draw, theme, labels]);
+
+  // The paper pieces: each is drawn once it's here.
+  useEffect(
+    () =>
+      loadSkyArt((piece, image) => {
+        skyArt.current = { ...skyArt.current, [piece]: image };
+        if (!cam.current.raf) draw(true);
+      }),
+    [draw],
+  );
 
   // A cover's fade frame: a draw where the camera is, unless the camera's own frame is coming.
   useEffect(() => {

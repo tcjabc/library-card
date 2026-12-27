@@ -127,12 +127,11 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:50rem) > :root', property: '--content-max-books', value: 'var(--content-max-landscape)' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-bar', property: 'position', value: 'sticky' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-tools', property: 'display', value: 'flex' }));
-    // The hub (1.37.0): four tiles in a row between two rows in the band, the tiles' height by band.
+    // A child's home (1.71.0): the journey beside three places in the band, and the traveller's room by band.
     const band = '@media (orientation:landscape) and (max-height:50rem)';
-    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub .tile-grid`, property: 'grid-template-columns', value: 'repeat(4,minmax(0,1fr))' }));
-    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub__top,.hub__footer`, property: 'display', value: 'flex' }));
-    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > :root`, property: '--hub-tile-height', value: '13rem' }));
-    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--hub-tile-height', value: '8.5rem' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub__places`, property: 'grid-template-columns', value: 'minmax(0,1.6fr) repeat(3,minmax(0,1fr))' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > :root`, property: '--hub-stage', value: '12rem' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--hub-stage', value: '6.5rem' }));
     // The journey screen (1.38.0): Back fixed in the corner everywhere; the side column in the band.
     expect(rules).toContainEqual(expect.objectContaining({ where: '.back-fab', property: 'position', value: 'fixed' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .page.journey-page`, property: 'display', value: 'grid' }));

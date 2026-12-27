@@ -41,7 +41,7 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | `--stack-rail-width` | 20rem | The Bookstack's rail in `LANDSCAPE_BAND` on a tablet: the header, the count, the filters (All time \| Year \| Month on one row), the stack switcher and the book sheet. |
 | `--stack-rail-width-compact` | 16.5rem | The same rail in `PHONE_LANDSCAPE_BAND`: still Back, the mode button and the sound button on one row, the filters one under another. |
 | `--stack-switch-width` | 16rem | The Bookstack's stack switcher's least width over the pile (portrait), so its arrows stay put. |
-| `--hub-tile-height` | 9rem (two kid buttons), 13rem in `LANDSCAPE_BAND`, 8.5rem in `PHONE_LANDSCAPE_BAND` | The hub's tiles. A fixed height, never `vh`: Chrome 103's `100vh` is the height with its bars hidden. |
+| `--hub-stage` / `--hub-icon` / `--hub-place-height` | 12rem / 4rem / 9rem; 12 / 5.5 / 11.5rem in `LANDSCAPE_BAND`; 6.5 / 3.5 / 8rem in `PHONE_LANDSCAPE_BAND`; 14 / 7 / 14rem on a tablet with height to spare (`hub.css`) | A child's home: the room its traveller stands in, the places' icons, and the places' least height. Never `vh`. |
 | `--back-fab-size` / `--back-fab-inset` | 3.5rem (`--tap-target`) / 1rem (`--space-4`) | The round Back button (`BackFab`, `.back-fab`): fixed in the top-left corner, as far in as the page's padding (more on a notched screen). The journey screen since 1.38.0. |
 | `--segmented-height` / `--segmented-height-compact` | 3rem / 2.75rem | Segmented rows; compact in the phone rail. |
 | `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | The reader card scanner on the splash. Every other camera is in the scan sheet, sized by the room it has. |
@@ -136,27 +136,23 @@ with it (the tokens are rem). On the tablet emulator: one line from 667×375 up 
   and 600×960, 358×716 at 390×760; all on screen. A cover is up to 360×540 at 1280×620. Library Books' cards,
   covers only now, are about 300 px tall: 5 fully on the first screen at 1280×620 and 960×560 (was 0).
 
-## The hub (1.37.0)
+## A child's home (1.71.0)
 
-`Hub.tsx` (a child's and a grown-up's hub alike), `.hub`, `.hub__top`, `.hub__footer` in `src/ui/base.css`:
+`Hub.tsx` and `hub.css`: paper pieces in the scene of the child's journey (docs/journeys.md, "Home").
 
-```
-┌────────────────────────────────────────────────────────────┐
-│ (🦉) Hi, Alex!                        [📝 2 reads to check] │  .hub__top
-│ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐        │
-│ │   📚     │ │   🏛️     │ │   🗺️     │ │   🪜     │        │  .tile-grid, four in a row
-│ └──────────┘ └──────────┘ └──────────┘ └──────────┘        │
-│ [✏️ Write a note]  Not you? Scan your card       Grown-ups  │  .hub__footer
-└────────────────────────────────────────────────────────────┘
-```
+- **Upright**: the greeting; the traveller standing on the My Journey tag; My Bookshelf, Library Books and
+  Bookstack in a row; Not you? and Grown-ups at the bottom.
+- **In `LANDSCAPE_BAND`, and from 64rem wide**: the journey on the left and the three places beside it, up to
+  `--hub-width`. On a phone on its side it all fits one screen.
+- Words are always on cream paper (`.paper-card`), day and night, never on the scene.
 
-- **In `LANDSCAPE_BAND`** three rows that fit without scrolling, up to `--content-max-landscape` wide. On top
-  the avatar and greeting (a long name ends in "…", so the row never wraps) and, for a grown-up, the reads to
-  check on the right; the tiles four in a row, `--hub-tile-height` tall; underneath Write a note (grown-ups),
-  Not you? Scan your card, and Grown-ups at the right end. Buttons are 56 px (`--tap-target`) there. On a
-  phone on its side the avatar is smaller (`--avatar-size-md`).
-- **Everywhere else** both rows are `display: contents`: the page is the same column as before, in the same
-  order (greeting, reads to check, tiles 2 × 2, Write a note, Not you?, Grown-ups).
+## The children's paper look (1.71.0)
+
+`:root[data-look='kids']` at the end of `theme.css`: cream pieces with a small hard shadow, brown ink, one
+blue, Nunito first. By night the pieces are the dark colours at the top of the file. `.page--wall` is the
+paper wall behind the sign-in screen, the bookshelf, Library Books, the gallery and the Bookstack's header.
+`PaperIcon` (`ui/Icon.tsx`) draws an icon of the one set (`ui/icons.ts`) cut from paper; reader faces stay emoji.
+The covers' cream edges and the planks are tokens (`--shelf-cover-shadow`, `--shelf-board-*`).
 
 ## The journey screen (1.38.0)
 
@@ -448,8 +444,8 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
 
 - `LANDSCAPE_BAND`: the cover shelf's `--shelf-cover-height`, the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
   the rail; docs/staircase.md, "Filters" and "The book sheet"), the hub, the journey screen's side column, `--content-max-books` (My Bookshelf,
-  Library Books), `--hub-tile-height` and the scanner's viewfinder token.
-- `PHONE_LANDSCAPE_BAND`: the spine shelf prototype's phone layout and its `--spine-*` tokens, the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
+  Library Books), `--hub-stage` and its fellows, and the scanner's viewfinder token.
+- `PHONE_LANDSCAPE_BAND`: the spine shelf prototype's phone layout and its `--spine-*` tokens, the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, a child's home's smaller pieces, the
   journey screen's narrower side column, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.
 

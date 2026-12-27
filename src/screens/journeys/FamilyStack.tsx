@@ -32,6 +32,7 @@ import { SwipeTracker, keyStep, sameBookStart, stackAfter, type StackStep, type 
 import { fmt, strings } from '../../strings';
 import { LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
 import { focusQuietly } from '../../ui/quietFocus';
+import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/Segmented';
 import { BackToHub } from '../BackToHub';
 import { BookDetailsSheet, BookSheetContent } from './BookDetailsSheet';
@@ -543,7 +544,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   );
 
   return (
-    <main ref={page} className={overview ? 'page--kid family-stack family-stack--overview' : 'page--kid family-stack'}>
+    <main ref={page} className={overview ? 'page--kid page--wall family-stack family-stack--overview' : 'page--kid page--wall family-stack'}>
       <div ref={rail} className="family-stack__rail">
         <div ref={railBody} className="family-stack__rail-body">
           <header ref={header} className="family-stack__header">
@@ -570,7 +571,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               title={sounds ? t.stackSoundsOnHint : t.stackSoundsOffHint}
               onClick={() => writeStackSounds(!sounds)}
             >
-              <span aria-hidden="true">{sounds ? '🔊' : '🔇'}</span>
+              <Icon name={sounds ? 'sounds' : 'muted'} />
             </button>
           </header>
           {data && (
@@ -580,7 +581,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                   className="family-stack__who"
                   label={t.filterWhoLabel}
                   options={[
-                    { value: 'family', label: t.filterFamily, icon: t.filterFamilyIcon },
+                    { value: 'family', label: t.filterFamily, icon: <Icon name="family" /> },
                     { value: 'mine', label: t.filterMine, icon: reader.avatar || t.filterMineIcon },
                     ...(whoChoice === 'other' ? [{ value: 'other' as const, label: otherName, icon: otherAvatar || t.filterMineIcon }] : []),
                   ]}

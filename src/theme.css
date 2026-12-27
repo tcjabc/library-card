@@ -40,11 +40,6 @@
   --color-crop-mask: rgba(0, 0, 0, 0.6);
 
   /* Kid screens */
-  --color-tile-shelf: #dbe4ff;
-  --color-tile-library: #d3f9d8;
-  --color-tile-journey: #fff3bf;
-  --color-tile-staircase: #ffe3e3;
-  --color-on-tile: #1f2430;
   --color-read: #2b8a3e;
   --color-on-read: #ffffff;
   --color-chip: #ffffff;
@@ -189,6 +184,16 @@
   --paper-skyscraper-top: #1c2360;
   --paper-skyscraper-ground: #50526c;
   --paper-skyscraper-brick: #c06c54;
+  /* The children's paper: its cream, the ink on it, and the wall behind (the look's own tokens are at the end). */
+  --paper-cream: #fff9ea;
+  --paper-ink: #4a2a18;
+  --paper-ink-soft: #7b5a3f;
+  --paper-wall: #cfe3da;
+  --paper-icon-size: 2.75rem;
+  --paper-icon-ink: #2f6f8f;
+  --paper-badge: #b23a2c;
+  --paper-cut-shadow: rgba(27, 32, 48, 0.28);
+  --paper-card-shadow: 0 0.125rem 0 rgba(27, 32, 48, 0.16), 0 0.25rem 0.5rem rgba(27, 32, 48, 0.2);
   --paper-step-read: #fff6df;
   --paper-step-unread: #dfe3d2;
   --paper-number-read: #4a2a18;
@@ -268,8 +273,10 @@
   --stack-line-on-light: #1f2430;
   --stack-line-on-dark: #f8f9fa;
   /* Backdrop clouds (clouds.ts): soft flat puffs, lit from above with a shaded rim underneath. */
-  --stack-cloud: #ffffff;
-  --stack-cloud-shade: #d3e2ef;
+  --stack-cloud: #fff9ea;
+  --stack-cloud-shade: #b9d0de;
+  /* The paper sun behind the pile (paperSky.ts): 1 by day, 0 by night. */
+  --stack-sun: 1;
 
   /* Overlays (the sheets' dim backdrop is declared on ::backdrop, below the print tokens) */
   --color-toast: #1f2430;
@@ -328,6 +335,7 @@
   /* A chip's outline: thick for children, thin in the plain look. */
   --chip-border: var(--border-thick);
   --chip-border-colour: var(--color-chip-active);
+  --chip-shadow: none;
   /* A Segmented row: its track, and the choice that's on. */
   --segmented-track: var(--color-chip);
   --segmented-on: var(--color-chip-active);
@@ -375,10 +383,11 @@
   /* My Bookshelf and Library Books (.page--books): the wide column, and --content-max-landscape in
      the landscape band (below), so a tablet on its side uses its width for more columns of books. */
   --content-max-books: var(--content-max-wide);
-  /* The hub's tiles: their least height, 2 x 2 in portrait; four in a row in the landscape band,
-     taller on a tablet and shorter on a phone on its side (below). No vh: Chrome 103's 100vh is
-     taller than the visible height there. */
-  --hub-tile-height: calc(var(--tap-target-lg) * 2);
+  /* A child's home (screens/hub.css): the room its journey's traveller stands in, and the places' icons. */
+  --hub-width: 64rem;
+  --hub-stage: 12rem;
+  --hub-icon: 4rem;
+  --hub-place-height: 9rem;
   /* The round Back button in the top-left corner (BackFab, docs/layout.md): a kid tap target, as far
      in from the edges as the page's own padding (more where the screen has a notch). */
   --back-fab-size: var(--tap-target);
@@ -689,7 +698,9 @@
   :root {
     --scanner-max-height: 55vh;
     --content-max-books: var(--content-max-landscape);
-    --hub-tile-height: 13rem;
+    --hub-stage: 12rem;
+    --hub-icon: 5.5rem;
+    --hub-place-height: 11.5rem;
     --spine-height: 10rem;
     --sheet-inset: var(--space-4);
   }
@@ -705,7 +716,9 @@
 @media (orientation: landscape) and (max-height: 30rem) {
   :root {
     --scanner-max-height: 50vh;
-    --hub-tile-height: 8.5rem;
+    --hub-stage: 6.5rem;
+    --hub-icon: 3.5rem;
+    --hub-place-height: 8rem;
     --focus-info-width: 16rem;
     --shelf-cover-height: 9rem;
     /* The spine shelf: the panel in a narrower column, spines that fit about 330 px of Safari's height. */
@@ -786,12 +799,6 @@
     --color-border: #343b4f;
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
     --shadow-raised: 0 6px 20px rgba(0, 0, 0, 0.5);
-
-    --color-tile-shelf: #2b3a75;
-    --color-tile-library: #1f4d2b;
-    --color-tile-journey: #5c4a0e;
-    --color-tile-staircase: #5c2626;
-    --color-on-tile: #f8f9fa;
     --color-read: #51cf66;
     --color-on-read: #0b2410;
     --color-chip: #1d2230;
@@ -880,6 +887,7 @@
     /* Clouds at dusk: tinted by the last of the light, shaded towards the evening. */
     --stack-cloud: #8c7c9f;
     --stack-cloud-shade: #5d5578;
+    --stack-sun: 0;
     --color-toast: #eef0f5;
     --color-on-toast: #141821;
     --color-danger: #ff6b6b;
@@ -965,5 +973,44 @@
     --color-due-later: #232838;
     --color-on-due-later: #eef0f6;
     --shadow-raised: 0 0.25rem 1rem rgba(0, 0, 0, 0.45);
+  }
+}
+
+/*
+ * The children's look (data-look="kids"): cut paper, as their journeys are. Cream pieces with a small
+ * hard shadow, brown ink, one blue; Nunito's round letters on every device. By night the pieces are dark
+ * (the tokens at the top) and the planks and covers keep their paper edges.
+ */
+:root[data-look='kids'] {
+  --font-body: 'Nunito', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --shadow-card: var(--paper-card-shadow);
+  --chip-border: var(--border-thin);
+  --chip-border-colour: var(--color-border);
+  --chip-shadow: var(--shadow-card);
+  --shelf-cover-shadow: 0 0 0 0.1875rem var(--paper-cream), 0 0.25rem 0.375rem 0.125rem var(--paper-cut-shadow);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-look='kids'] {
+    --color-brand: #2f6f8f;
+    --color-brand-strong: #235872;
+    --color-brand-soft: #dcebf0;
+    --color-focus: #235872;
+    --color-surface: #fff9ea;
+    --color-surface-muted: #f3e7cd;
+    --color-text: #4a2a18;
+    --color-text-muted: #7b5a3f;
+    --color-border: #e6d5b3;
+    --color-chip: #fff9ea;
+    --color-chip-active: #2f6f8f;
+    --shelf-board-top: #d9a56a;
+    --shelf-board-bottom: #c68d52;
+    --shelf-board-highlight: #fff3d6;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look='kids'] {
+    --paper-wall: #1a2a33;
   }
 }

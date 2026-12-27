@@ -15,6 +15,7 @@ import { useDataQuery, type DataStore, type Reader } from '../data';
 import { isSearching } from '../lib/search';
 import { fmt, strings } from '../strings';
 import { BookFocus } from '../ui/BookFocus';
+import { PaperIcon } from '../ui/Icon';
 import { NoSearchMatch, SearchBar } from '../ui/SearchBar';
 import { useReaderSearch } from '../ui/useReaderSearch';
 import { BackToHub } from './BackToHub';
@@ -76,11 +77,11 @@ export function Shelf({ reader }: { reader: Reader }) {
   });
 
   return (
-    <main className="page page--kid page--wide page--books">
+    <main className="page page--kid page--wide page--books page--wall">
       <div className="books-bar">
         <BackToHub />
         <h1 className="kid-title books-bar__title">
-          <span aria-hidden="true">📚</span> {t.title}
+          <PaperIcon name="books" /> {t.title}
         </h1>
         {!loading && all.length > 0 && <SearchBar value={search} onChange={setSearch} />}
       </div>
@@ -89,9 +90,7 @@ export function Shelf({ reader }: { reader: Reader }) {
         <p className="muted">{strings.common.loading}</p>
       ) : all.length === 0 ? (
         <div className="empty-state">
-          <p className="kid-emoji" aria-hidden="true">
-            🫙
-          </p>
+          <PaperIcon name="books" className="kid-picture" />
           <p className="kid-lead">{t.emptyAll}</p>
         </div>
       ) : (

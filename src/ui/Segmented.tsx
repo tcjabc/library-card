@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
+
 /** One choice of a Segmented row. */
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
-  /** An emoji before the words, hidden from screen readers (the words name the choice). */
-  icon?: string;
+  /** A face or an icon before the words, hidden from screen readers (the words name the choice). */
+  icon?: ReactNode;
 }
 
 interface SegmentedProps<T extends string> {

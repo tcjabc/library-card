@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react';
 import { fmt, strings } from '../strings';
+import { Icon, PaperIcon } from './Icon';
 
 interface SearchBarProps {
   value: string;
@@ -41,9 +42,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
       <label htmlFor={id} className="visually-hidden">
         {t.label}
       </label>
-      <span className="search-bar__icon" aria-hidden="true">
-        🔍
-      </span>
+      <Icon name="search" className="search-bar__icon" />
       <input
         ref={input}
         id={id}
@@ -84,9 +83,7 @@ export function NoSearchMatch({ query, onClear }: { query: string; onClear: () =
   const t = strings.bookSearch;
   return (
     <div className="empty-state stack">
-      <p className="kid-emoji" aria-hidden="true">
-        🔍
-      </p>
+      <PaperIcon name="search" className="kid-picture" />
       <p className="kid-lead">{fmt(t.noMatch, { query: query.trim() })}</p>
       <button type="button" className="btn btn--primary search-empty__clear" onClick={onClear}>
         {t.clear}

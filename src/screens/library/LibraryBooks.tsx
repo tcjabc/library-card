@@ -12,6 +12,7 @@ import { loansInView, type LibraryView } from '../../library/loans';
 import { isSearching, searchBooks } from '../../lib/search';
 import { fmt, strings } from '../../strings';
 import { BookFocus } from '../../ui/BookFocus';
+import { Icon, PaperIcon } from '../../ui/Icon';
 import { NoSearchMatch, SearchBar } from '../../ui/SearchBar';
 import { useReaderSearch } from '../../ui/useReaderSearch';
 import { BackToHub } from '../BackToHub';
@@ -89,11 +90,11 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   const focusedBorrower = focused ? borrowerOf(focused) : null;
 
   return (
-    <main className="page page--kid page--wide page--books">
+    <main className="page page--kid page--wide page--books page--wall">
       <div className="books-bar">
         <BackToHub />
         <h1 className="kid-title books-bar__title">
-          <span aria-hidden="true">🏛️</span> {t.title}
+          <PaperIcon name="library" /> {t.title}
         </h1>
         {anyLoans && <SearchBar value={search} onChange={setSearch} />}
       </div>
@@ -111,10 +112,10 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
 
         <div className="action-row">
           <button type="button" className="btn btn--primary btn--big" disabled={!store} onClick={() => setSheet('borrow')}>
-            <span aria-hidden="true">📷</span> {t.scanBook}
+            <Icon name="scan" /> {t.scanBook}
           </button>
           <button type="button" className="btn btn--big" disabled={!store} onClick={() => setSheet('return')}>
-            <span aria-hidden="true">📥</span> {t.scanToReturn}
+            <Icon name="returned" /> {t.scanToReturn}
           </button>
         </div>
 
@@ -128,9 +129,7 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
         returned.length === 0 && <NoSearchMatch query={search} onClear={() => setSearch('')} />
       ) : active.length === 0 ? (
         <div className="empty-state">
-          <p className="kid-emoji" aria-hidden="true">
-            🏛️
-          </p>
+          <PaperIcon name="library" className="kid-picture" />
           <p className="kid-lead">{house ? t.emptyHouse : t.empty}</p>
         </div>
       ) : (

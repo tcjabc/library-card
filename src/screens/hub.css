@@ -1,0 +1,275 @@
+/*
+ * A child's home (Hub.tsx, docs/journeys.md, "Home"): paper places in the scene of their journey. Upright:
+ * the greeting, the traveller on its My Journey tag, three places in a row. On its side, or wide: the
+ * journey on the left and the places beside it. Words are always on paper, never on the scene.
+ */
+.page.hub {
+  isolation: isolate;
+  box-sizing: border-box;
+  max-width: var(--content-max-wide);
+  min-height: 100vh;
+  min-height: 100svh;
+  gap: var(--space-4);
+}
+
+/* Under everything, edge to edge; plain paper until its pictures are here, or for good without them. */
+.hub__scene,
+.hub::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hub::before {
+  content: '';
+  z-index: -2;
+  background: var(--paper-wall);
+}
+
+.hub__scene {
+  background: var(--paper-sky);
+}
+
+.hub__header {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+}
+
+.hub__face {
+  font-size: var(--text-3xl);
+  line-height: 1;
+}
+
+.hub__greeting {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub__places {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-content: center;
+}
+
+.hub__journey {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The traveller's feet are on the tag. */
+.hub__traveller {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--hub-stage);
+}
+
+.hub__traveller--none {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.hub__traveller--none .paper-icon {
+  width: calc(var(--hub-stage) * 0.6);
+  height: calc(var(--hub-stage) * 0.6);
+}
+
+.hub__traveller-place {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.hub__tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-lg);
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-xl);
+  white-space: nowrap;
+}
+
+.hub__place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--hub-place-height);
+  padding: var(--space-3) var(--space-1);
+  border-radius: var(--radius-xl);
+  text-align: center;
+  text-decoration: none;
+}
+
+.hub__place .paper-icon {
+  width: var(--hub-icon);
+  height: var(--hub-icon);
+}
+
+.hub__label {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.hub__tag .hub__label {
+  font-size: var(--text-xl);
+}
+
+.hub__detail {
+  color: var(--paper-ink-soft);
+  font-size: var(--text-sm);
+}
+
+.hub__journey,
+.hub__place {
+  transition: transform var(--duration-fast) ease-out;
+}
+
+.hub__journey:active,
+.hub__place:active {
+  transform: scale(0.97);
+}
+
+.hub__journey:focus-visible,
+.hub__place:focus-visible {
+  outline: var(--border-thick) solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xl);
+}
+
+.hub__badge {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  border: var(--border-thick) solid var(--paper-cream);
+  border-radius: var(--radius-full);
+  background: var(--paper-badge);
+  color: var(--paper-cream);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.hub__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Paper, day and night, like the rest of the scene's words. */
+.hub .hub__not-me,
+.hub .hub__grown-ups {
+  border-color: transparent;
+  background: var(--paper-cream);
+  color: var(--paper-ink);
+  box-shadow: var(--paper-card-shadow);
+  font-size: var(--text-sm);
+}
+
+/* A tablet: bigger pieces. */
+@media (min-width: 48rem) {
+  .hub .hub__not-me,
+  .hub .hub__grown-ups {
+    font-size: var(--text-md);
+  }
+
+  .hub__place .hub__label {
+    font-size: var(--text-lg);
+  }
+}
+
+/* A tablet with height to spare (not in the landscape band). */
+@media (min-width: 48rem) and (min-height: 50.0625rem) {
+  .hub {
+    --hub-stage: 14rem;
+    --hub-icon: 7rem;
+    --hub-place-height: 14rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .page.hub {
+    max-width: var(--hub-width);
+  }
+
+  .hub__places {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .hub__journey {
+    grid-column: auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 50rem) {
+  .page.hub {
+    max-width: var(--hub-width);
+    gap: var(--space-2);
+  }
+
+  .hub__places {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .hub__journey {
+    grid-column: auto;
+  }
+}
+
+/* A phone on its side: everything in one screen. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .page.hub {
+    padding-top: max(var(--space-2), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+
+  .hub__face {
+    font-size: var(--text-2xl);
+  }
+
+  .hub__greeting {
+    font-size: var(--text-lg);
+  }
+
+  .hub__header {
+    padding-block: var(--space-1);
+  }
+
+  .hub__tag .hub__label,
+  .hub__place .hub__label {
+    font-size: var(--text-md);
+  }
+}

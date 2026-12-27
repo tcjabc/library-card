@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { MouseEvent } from 'react';
 import { BookRow } from '../../books/BookList';
 import { CoverCard } from '../../books/CoverCard';
@@ -103,12 +104,12 @@ function LoanIconActions({ busy, onRenew, onReturn }: { busy: boolean; onRenew?:
       {!onReturn && <span className="book-row__icon-slot" aria-hidden="true" />}
       {onRenew && (
         <button type="button" className="btn book-row__icon" disabled={busy} aria-label={t.renewed} title={t.renewed} onClick={onRenew}>
-          <span aria-hidden="true">🔄</span>
+          <Icon name="renew" />
         </button>
       )}
       {onReturn && (
         <button type="button" className="btn book-row__icon" disabled={busy} aria-label={t.returned} title={t.returned} onClick={onReturn}>
-          <span aria-hidden="true">✅</span>
+          <Icon name="returned" />
         </button>
       )}
     </span>
@@ -133,12 +134,12 @@ export function LoanActions({ busy, onRenew, onReturn }: { busy: boolean; onRene
     <>
       {onRenew && (
         <button type="button" className="btn" disabled={busy} onClick={onRenew}>
-          <span aria-hidden="true">🔄</span> {t.renewed}
+          <Icon name="renew" /> {t.renewed}
         </button>
       )}
       {onReturn && (
         <button type="button" className="btn" disabled={busy} onClick={onReturn}>
-          <span aria-hidden="true">📥</span> {t.returned}
+          <Icon name="returned" /> {t.returned}
         </button>
       )}
     </>

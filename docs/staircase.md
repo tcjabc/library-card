@@ -371,6 +371,13 @@ three layers (`LAYERS`). Only with the sky on.
   the other ink under its dashes. Checked for every sky colour in both themes by a unit test. Flags and month labels
   keep their own chips, so a cloud never touches their text's contrast.
 
+### The paper pieces (1.71.0)
+
+`paperSky.ts`: a sun high on the right (not by night; it fades near space), a hot-air balloon among the clouds
+and a squirrel on the grass, from the journeys' own pictures. They're drawn on the pile's canvas with the clouds
+(none with Decor None), always behind the books; one that can't load isn't drawn. With reduced motion the balloon
+keeps its place in the world.
+
 ### Decor level and the drop-out rule
 
 - **The levels** (`Decor` in `drawBudget.ts`; which layers: `cloudLayers`):

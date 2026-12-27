@@ -180,6 +180,59 @@ img {
   stroke-width: calc(var(--icon-stroke) * 1.5);
 }
 
+.paper-icon {
+  flex: none;
+  width: var(--paper-icon-size);
+  height: var(--paper-icon-size);
+  fill: none;
+  stroke: var(--paper-icon-ink);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kid-title .paper-icon {
+  vertical-align: middle;
+}
+
+.paper-icon__edge {
+  fill: var(--paper-cream);
+  stroke: var(--paper-cream);
+  stroke-width: 6.2;
+}
+
+.paper-icon__shadow {
+  stroke: var(--paper-cut-shadow);
+  stroke-width: 6.4;
+}
+
+/* A piece of cream paper to put words on, the same by day and night, as the journeys' tags are. */
+.paper-card {
+  background: var(--paper-cream);
+  color: var(--paper-ink);
+  box-shadow: var(--paper-card-shadow);
+}
+
+/* The children's wall: paper the whole way down the screen, and under what sticks to its top. */
+.page--wall {
+  --color-bg: var(--paper-wall);
+  isolation: isolate;
+}
+
+.page--wall::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--paper-wall);
+}
+
+[data-look='kids'] .page--kid .back-link {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
 .btn--small .icon {
   width: 1.125rem;
   height: 1.125rem;
@@ -980,153 +1033,6 @@ label.rows__row {
   overflow-wrap: anywhere;
 }
 
-/* Hub */
-.hub__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-/* The rows round the tiles (Hub.tsx): only in the landscape band, below; elsewhere their children
-   are the page's own. */
-.hub__top,
-.hub__footer {
-  display: contents;
-}
-
-.hub__not-me,
-.hub__grown-ups {
-  align-self: center;
-}
-
-/* 2 x 2, or four in a row in the landscape band, so the four tiles never leave one orphan on its own row. */
-.tile-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--hub-tile-height);
-  padding: var(--space-4);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  color: var(--color-on-tile);
-  text-decoration: none;
-  text-align: center;
-  font-weight: var(--weight-bold);
-  box-shadow: var(--shadow-card);
-  transition: transform var(--duration-fast) ease-out;
-}
-
-.tile:active {
-  transform: scale(0.97);
-}
-
-.tile--shelf {
-  background: var(--color-tile-shelf);
-}
-
-.tile--library {
-  background: var(--color-tile-library);
-}
-
-.tile--journey {
-  background: var(--color-tile-journey);
-}
-
-.tile--staircase {
-  background: var(--color-tile-staircase);
-}
-
-.tile__emoji {
-  font-size: var(--text-3xl);
-  line-height: 1;
-}
-
-.tile__label {
-  font-size: var(--text-lg);
-}
-
-.tile__detail {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-}
-
-/*
- * The hub on a tablet or phone on its side (LANDSCAPE_BAND, docs/layout.md): three rows that fit the
- * screen without scrolling. On top the greeting (a long name ends in "…" rather than wrapping) and a
- * grown-up's reads to check; the four tiles in a row (--hub-tile-height); underneath Write a note,
- * Not you? and Grown-ups. Buttons drop to the standard 56px tap target. Portrait is unchanged.
- */
-@media (orientation: landscape) and (max-height: 50rem) {
-  .hub {
-    max-width: var(--content-max-landscape);
-    gap: var(--space-4);
-  }
-
-  .hub__top,
-  .hub__footer {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .hub__header {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .hub__greeting {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .hub__to-check,
-  .hub__note {
-    flex: none;
-    width: auto;
-    min-height: var(--tap-target);
-    padding: 0 var(--space-5);
-    font-size: var(--text-md);
-  }
-
-  .hub .tile-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .hub__not-me {
-    min-height: var(--tap-target);
-    padding: 0 var(--space-4);
-  }
-
-  .hub__not-me,
-  .hub__grown-ups {
-    flex: none;
-    align-self: auto;
-  }
-
-  .hub__grown-ups {
-    margin-left: auto;
-  }
-}
-
-/* A phone on its side: a smaller avatar beside the greeting. */
-@media (orientation: landscape) and (max-height: 30rem) {
-  .hub__header .avatar--lg {
-    width: var(--avatar-size-md);
-    height: var(--avatar-size-md);
-    font-size: var(--text-2xl);
-  }
-}
-
 /* Filter chips */
 .chip-row {
   display: flex;
@@ -1141,6 +1047,7 @@ label.rows__row {
   border: var(--chip-border) solid var(--chip-border-colour);
   border-radius: var(--radius-full);
   background: var(--color-chip);
+  box-shadow: var(--chip-shadow);
   color: var(--color-text);
   font: inherit;
   font-weight: var(--weight-bold);
@@ -1598,7 +1505,8 @@ label.rows__row {
   min-height: var(--search-height);
   padding-left: calc(var(--space-4) * 2 + var(--text-lg));
   padding-right: calc(var(--search-height) + var(--space-2));
-  border: var(--border-thick) solid var(--color-chip-active);
+  border: var(--chip-border) solid var(--chip-border-colour);
+  box-shadow: var(--chip-shadow);
   font-size: max(var(--text-lg), 16px);
 }
 
@@ -2918,4 +2826,11 @@ label.rows__row {
     animation: none;
     transition: none;
   }
+}
+
+/* A big paper icon on an empty children's screen. */
+.kid-picture {
+  width: calc(var(--paper-icon-size) * 2);
+  height: calc(var(--paper-icon-size) * 2);
+  align-self: center;
 }

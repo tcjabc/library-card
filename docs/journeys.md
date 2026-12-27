@@ -443,6 +443,14 @@ What follows is said of Redwood; the others work the same way.
 - **Failures**: a picture that can't load is a CSS background that doesn't show. Without the trunk or the crown, or
   without the chunk, the screen is the plain track (`onFail`, `ArtFailed.tsx`), tried again when it next opens.
 
+### Home (1.71.0)
+
+A child's home is in the scene of the journey they're on (`PaperHome.tsx`, `useHomeScene.ts`): what's behind
+the track at their step, still, and the traveller with their face on the My Journey tag. It loads only those
+pictures (`homePictures.ts`), all of them the journey screen's own, in chunks of their own. With no journey it's
+Redwood Tree's scene at the start. If they can't load, home is on plain paper with everything still there. The
+rocket has no flame there: it would cover the words.
+
 ## Children only (1.66.0)
 
 Grown-ups see no journeys: no gallery or journey screen (App sends them Home), no "Pick a journey" after a

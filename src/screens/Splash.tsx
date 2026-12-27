@@ -6,6 +6,7 @@ import { Scanner, type ScanResult } from '../scan/Scanner';
 import { signInGrownUpReader } from '../session/grownUpReader';
 import { looksLikePairingCode } from '../sync/pairingCode';
 import { fmt, strings } from '../strings';
+import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { GrownUpSignIn } from './GrownUpSignIn';
 import { GrownUpsLink } from './GrownUpsLink';
@@ -44,14 +45,14 @@ function ReaderPicker() {
   };
 
   return (
-    <main className={`page page--kid splash${launch.zoomed ? ' splash--launch-zoom' : ''}`}>
+    <main className={`page page--kid page--wall splash${launch.zoomed ? ' splash--launch-zoom' : ''}`}>
       <header className="splash__header">
         <LaunchShelf shown={launch.shown} zoom={launch.zoomAllowed} onZoom={launch.onZoom} onEnd={launch.onEnd} />
         <h1 className="visually-hidden">{strings.app.name}</h1>
       </header>
       <div className="splash__content">
         <a className="btn btn--primary btn--big splash__scan" href={href('/scan')}>
-          <span aria-hidden="true">🪪</span> {t.title}
+          <Icon name="scan" /> {t.title}
         </a>
         {tiles.length > 0 && (
           <section className="stack" aria-labelledby="splash-readers">
@@ -135,7 +136,7 @@ function CardScanner() {
   );
 
   return (
-    <main className="page page--kid splash">
+    <main className="page page--kid page--wall splash">
       <header className="splash__header">
         <p className="splash__emoji" aria-hidden="true">
           {forReader?.avatar ?? '📚'}

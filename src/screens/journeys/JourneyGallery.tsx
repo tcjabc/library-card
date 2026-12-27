@@ -1,3 +1,4 @@
+import { PaperIcon } from '../../ui/Icon';
 import { useCallback, useState } from 'react';
 import { useDataQuery, type DataStore, type Reader } from '../../data';
 import { JOURNEYS, type Journey } from '../../journeys/journeys';
@@ -108,11 +109,11 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
   };
 
   return (
-    <main className="page page--kid page--wide">
+    <main className="page page--kid page--wall page--wide">
       <BackToHub />
       <header className="stack">
         <h1 className="kid-title">
-          <span aria-hidden="true">🗺️</span> {t.galleryTitle}
+          <PaperIcon name="journey" /> {t.galleryTitle}
         </h1>
         <p className="kid-lead">{t.galleryIntro}</p>
       </header>

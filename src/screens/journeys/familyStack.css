@@ -431,3 +431,15 @@
     min-height: var(--segmented-height-compact);
   }
 }
+
+/* Each choice as wide as its words need: "All time" is longer than "Year", and the rail is narrow. */
+.family-stack__when .segmented__option {
+  flex: 1 1 auto;
+  padding: 0 var(--space-2);
+}
+
+/* Back is a paper tag here too: small, to leave the title its room. */
+.family-stack .family-stack__header > .back-link {
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
