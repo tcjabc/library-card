@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { findStickerDuplicates, useDataQuery, type Book, type DataStore, type Library, type Loan, type Reader } from '../../data';
+import { useDataQuery, type DataStore, type Loan } from '../../data';
 import { useToday } from '../../lib/clock';
 import { DueChip } from '../../library/DueChip';
 import { navigate, useHashQuery } from '../../router';
@@ -9,7 +9,10 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { useToast } from '../../ui/Toast';
 import { ViewToggle } from '../../ui/ViewToggle';
-import { formatTimestampDate, sortActiveLoans, sortReturnedLoans, tabPath } from '../helpers';
+import { formatTimestampDate, sortActiveLoans, tabPath } from '../helpers';
+import { LOAN_TABLES, loadLoans, loanLibrary } from '../loans/loansData';
+import { LoanSlip } from '../loans/LoanSlip';
+import { useAnyLoanActions } from '../loans/useAnyLoanActions';
 import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import { LoanEditor } from './LoanEditor';
@@ -17,37 +20,10 @@ import type { TabProps } from './types';
 
 const t = strings.grownups.loans;
 
-interface LoansData {
-  active: Loan[];
-  returned: Loan[];
-  readers: Reader[];
-  libraries: Library[];
-  books: Map<string, Book>;
-  duplicates: Map<string, string>;
-}
-
-async function loadLoans(store: DataStore, householdId: string): Promise<LoansData> {
-  const [all, readers, libraries] = await Promise.all([
-    store.listLoans(householdId),
-    store.listReaders(householdId),
-    store.listLibraries(householdId),
-  ]);
-  const active = all.filter((loan) => loan.returned_at === null);
-  const books = await store.getBooks([...new Set(all.map((l) => l.isbn))]);
-  return {
-    active,
-    returned: sortReturnedLoans(all.filter((loan) => loan.returned_at !== null)),
-    readers,
-    libraries,
-    books: new Map(books.map((b) => [b.isbn, b])),
-    duplicates: findStickerDuplicates(active),
-  };
-}
-
 /**
  * Grown-ups > Loans: every library book out, overdue first, for everyone or
- * one reader (#/grownups/loans?reader=<id>). Edit (every field, active or
- * returned), delete, duplicate sticker flags, and the returned history underneath. A List, or a
+ * one reader (#/grownups/loans?reader=<id>). Renewed and Returned on any of
+ * them, edit (every field, active or returned), delete, duplicate sticker flags, and the returned history underneath. A List, or a
  * Grid of cards (one choice for both).
  */
 export function LoansTab({ store, household }: TabProps) {
@@ -58,7 +34,7 @@ export function LoansTab({ store, household }: TabProps) {
   const [editing, setEditing] = useState<Loan | null>(null);
   const [deleting, setDeleting] = useState<{ loan: Loan; title: string } | null>(null);
   const query = useCallback((s: DataStore) => loadLoans(s, household.id), [household.id]);
-  const { data } = useDataQuery(query, ['loans', 'readers', 'libraries', 'books', 'covers']);
+  const { data } = useDataQuery(query, LOAN_TABLES);
   const [view, setView] = useGrownUpView('loans');
 
   const readerById = new Map((data?.readers ?? []).map((r) => [r.id, r]));
@@ -68,8 +44,8 @@ export function LoansTab({ store, household }: TabProps) {
   const returned = data ? data.returned.filter(mine) : [];
 
   const titleOf = (loan: Loan) => data?.books.get(loan.isbn)?.title ?? loan.isbn;
-  const libraryName = (loan: Loan) =>
-    data?.libraries.find((lib) => lib.id === loan.library_id)?.name ?? loan.library_name ?? t.noLibrary;
+  const { renew, giveBack, busy } = useAnyLoanActions(store, titleOf);
+  const libraryName = (loan: Loan) => loanLibrary(data, loan);
   const describe = (loan: Loan) =>
     [
       readerById.get(loan.reader_id)?.display_name ?? '?',
@@ -116,6 +92,12 @@ export function LoansTab({ store, household }: TabProps) {
         <MoreMenu
           label={fmt(strings.grownups.moreFor, { name: title })}
           items={[
+            ...(loan.returned_at === null
+              ? [
+                  { label: strings.library.renewed, onSelect: () => renew(loan) },
+                  { label: strings.library.returned, onSelect: () => giveBack(loan) },
+                ]
+              : []),
             { label: t.edit, onSelect: () => setEditing(loan) },
             { label: t.delete, onSelect: () => setDeleting({ loan, title }), danger: true },
           ]}
@@ -149,31 +131,21 @@ export function LoansTab({ store, household }: TabProps) {
         {view === 'grid' ? (
           active.length > 0 && <ul className="gu-grid">{active.map(card)}</ul>
         ) : (
-          <ul className="dev-list">
-            {active.map((loan) => {
-              const title = titleOf(loan);
-              return (
-                <li key={loan.id} className="dev-list__row">
-                  <div className="stack">
-                    <p className="grownups__item-title">{title}</p>
-                    <p className="small muted">{describe(loan)}</p>
-                    <div className="row">
-                      <DueChip due={loan.due_date} today={today} />
-                      {data?.duplicates.get(loan.id) && <span className="due-chip due-chip--overdue">{t.duplicate}</span>}
-                    </div>
-                  </div>
-                  <div className="row">
-                    <button type="button" className="btn btn--small" onClick={() => setEditing(loan)}>
-                      {t.edit}
-                    </button>
-                    <button type="button" className="btn btn--small btn--quiet" onClick={() => setDeleting({ loan, title })}>
-                      {t.delete}
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          data && (
+            <LoanSlip
+              data={data}
+              loans={active}
+              today={today}
+              busy={busy}
+              alwaysOpen
+              onRenew={renew}
+              onReturn={giveBack}
+              more={(loan) => [
+                { label: t.edit, onSelect: () => setEditing(loan) },
+                { label: t.delete, onSelect: () => setDeleting({ loan, title: titleOf(loan) }), danger: true },
+              ]}
+            />
+          )
         )}
       </section>
 

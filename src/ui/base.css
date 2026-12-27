@@ -278,6 +278,63 @@ label.rows__row {
   height: 1.125rem;
 }
 
+/* A due date stamped on a slip (library/DueStamp.tsx). */
+.due-stamp {
+  flex: none;
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-thin) solid transparent;
+  border-radius: var(--space-1);
+  color: var(--color-brand);
+  font-family: var(--font-stamp);
+  font-weight: 600;
+  font-size: var(--text-md);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--stamp-tilt));
+}
+
+.due-stamp--overdue,
+.due-stamp--soon {
+  color: var(--color-danger);
+}
+
+.due-stamp--overdue {
+  border-color: currentColor;
+}
+
+/* A face in its progress ring (ui/AvatarRing.tsx). */
+.avatar-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--avatar-ring);
+  height: var(--avatar-ring);
+}
+
+.avatar-ring__ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.avatar-ring__track,
+.avatar-ring__done {
+  fill: none;
+  stroke-width: 2.5;
+  stroke: var(--color-border);
+}
+
+.avatar-ring__done {
+  stroke: var(--color-brand);
+}
+
+.avatar-ring__face {
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
 /* Forms ------------------------------------------------------------------- */
 
 .input {

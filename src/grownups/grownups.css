@@ -28,7 +28,8 @@
 }
 
 .grownups__title {
-  flex: 1 1 auto;
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .grownups__title h1 {
@@ -797,3 +798,190 @@
   }
 }
 
+/* Home ------------------------------------------------------------------- */
+.gu-home {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gu-home__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-soft);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.gu-home__covers {
+  flex: none;
+  display: flex;
+}
+
+.gu-home__covers > * + * {
+  margin-left: calc(-1 * var(--space-4));
+}
+
+.gu-home__check-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gu-home__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gu-home__head h2 {
+  font-size: var(--text-lg);
+}
+
+.gu-home__all {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: var(--tap-target-grownup);
+  min-height: var(--tap-target-grownup);
+  color: var(--color-brand);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.gu-home__side {
+  gap: var(--space-5);
+}
+
+.gu-home__family,
+.gu-home__shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.gu-home__family {
+  flex-wrap: wrap;
+}
+
+.gu-home__person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: var(--avatar-ring);
+  max-width: var(--home-cover);
+  color: var(--color-text);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.gu-home__shelf {
+  gap: var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gu-home__shelf > li {
+  flex: 0 0 var(--home-cover);
+}
+
+@media (min-width: 60rem) {
+  .gu-home {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .gu-home__check {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The date slip (loans/LoanSlip.tsx) ------------------------------------- */
+.slip {
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.slip__head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-danger);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.slip__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.slip__item + .slip__item {
+  border-top: var(--border-thin) solid var(--color-border);
+}
+
+.slip__row {
+  display: flex;
+  align-items: center;
+}
+
+.slip__line {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.slip__line {
+  cursor: pointer;
+}
+
+.slip__cover {
+  flex: none;
+}
+
+.slip__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.slip__title {
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.slip__who {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.slip__actions {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.grownups__back {
+  margin-bottom: var(--space-2);
+}

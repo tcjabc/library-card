@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useId, useState, type FormEvent } from 'react';
 import { useCardQr } from '../../cards/useCardQr';
 import {
-  CONFIRMED_BY_PIN,
   READER_KINDS,
   isDataStoreError,
   useDataQuery,
@@ -11,63 +10,29 @@ import {
   type Reader,
   type ReaderKind,
 } from '../../data';
-import { loadJourney } from '../../journeys/resolve';
-import { journeyProgress } from '../../journeys/progress';
 import { NotesSection } from '../../notes/NotesSection';
 
 /** Custom journeys (1.26.0): their own chunk. */
 const JourneysSection = lazy(() => import('../journeys/JourneysSection'));
-import { ToCheckList } from '../../reads/ToCheckList';
 import { AvatarPicker } from '../../readers/AvatarPicker';
 import { DEFAULT_AVATAR } from '../../readers/avatars';
-import { href } from '../../router';
+import { href, navigate } from '../../router';
 import { clearActiveReader, getActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { MoreMenu } from '../../ui/MoreMenu';
+import { Row, Rows } from '../../ui/Rows';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 import { ViewToggle } from '../../ui/ViewToggle';
-import { readStats, tabPath } from '../helpers';
+import { tabPath } from '../helpers';
+import { loadReaders, READER_TABLES, type ReaderRow } from '../readerProgress';
 import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import type { TabProps } from './types';
 import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.readers;
-
-interface ReaderRow {
-  reader: Reader;
-  booksRead: number;
-  rereads: number;
-  journey: { emoji: string; title: string; progress: number; steps: number } | null;
-  completed: number;
-}
-
-async function loadReaders(store: DataStore, householdId: string): Promise<ReaderRow[]> {
-  const readers = await store.listReaders(householdId);
-  return Promise.all(
-    readers.map(async (reader) => {
-      const [summaries, active, completed] = await Promise.all([
-        store.listReadSummaries(reader.id),
-        store.getActiveJourney(reader.id),
-        store.countCompletedJourneys(reader.id),
-      ]);
-      const def = active ? await loadJourney(store, active.journey_id) : undefined;
-      // The stats stay on the summaries; the journey counts every confirmed read since it started.
-      const reads = active && def ? await store.listReadEventsSince(reader.id, active.started_at) : [];
-      return {
-        reader,
-        ...readStats(summaries),
-        journey:
-          active && def
-            ? { emoji: def.emoji, title: def.title, steps: def.steps, progress: journeyProgress(reads, active.started_at, def.steps) }
-            : null,
-        completed: Object.values(completed).reduce((sum, n) => sum + n, 0),
-      };
-    }),
-  );
-}
 
 type Dialog =
   | { kind: 'edit'; reader: Reader | null }
@@ -90,12 +55,11 @@ export function ReadersTab({ store, household }: TabProps) {
   const { runAsGrownUp } = useGrownUpSession();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const query = useCallback((s: DataStore) => loadReaders(s, household.id), [household.id]);
-  const { data: rows } = useDataQuery(query, ['readers', 'read_events', 'reader_journeys', 'loans']);
+  const { data: rows } = useDataQuery(query, READER_TABLES);
   const pendingQuery = useCallback((s: DataStore) => s.listPendingReads(household.id), [household.id]);
   const { data: pendingReads = [] } = useDataQuery(pendingQuery, ['read_events']);
   const toCheck = new Map<string, number>();
   for (const event of pendingReads) toCheck.set(event.reader_id, (toCheck.get(event.reader_id) ?? 0) + 1);
-  const [checkFilter, setCheckFilter] = useState<string | null>(null);
   const [view, setView] = useGrownUpView('readers');
 
   const askDelete = async (reader: Reader) => {
@@ -103,28 +67,12 @@ export function ReadersTab({ store, household }: TabProps) {
     setDialog({ kind: 'delete', reader, preview });
   };
 
-  const childrenWaiting = (rows ?? []).map((r) => r.reader).filter((r) => toCheck.has(r.id));
-
   return (
     <>
       {pendingReads.length > 0 && (
-        <section className="stack card" aria-labelledby="readers-to-check">
-          <h2 id="readers-to-check">
-            <Icon name="check" /> {strings.reads.toCheckHeading} ({pendingReads.length})
-          </h2>
-          <p className="small muted">{strings.reads.toCheckIntro}</p>
-          <div className="chip-row chip-row--dense" role="group" aria-labelledby="readers-to-check">
-            <button type="button" className="chip" aria-pressed={checkFilter === null} onClick={() => setCheckFilter(null)}>
-              {strings.reads.all}
-            </button>
-            {childrenWaiting.map((r) => (
-              <button key={r.id} type="button" className="chip" aria-pressed={checkFilter === r.id} onClick={() => setCheckFilter(r.id)}>
-                <span aria-hidden="true">{r.avatar}</span> {r.display_name} ({toCheck.get(r.id)})
-              </button>
-            ))}
-          </div>
-          <ToCheckList householdId={household.id} readerId={checkFilter} confirmedBy={CONFIRMED_BY_PIN} />
-        </section>
+        <Rows>
+          <Row icon="check" label={strings.reads.toCheckHeading} value={pendingReads.length} href={href(tabPath('check'))} />
+        </Rows>
       )}
       <section className="stack card">
         <div className="row grownups__section-head">
@@ -157,7 +105,7 @@ export function ReadersTab({ store, household }: TabProps) {
                   {reader.kind === 'child' && <p className="small muted">{journeyLine(row)}</p>}
                   {waiting > 0 && (
                     <div className="row">
-                      <button type="button" className="btn btn--small" onClick={() => setCheckFilter(reader.id)}>
+                      <button type="button" className="btn btn--small" onClick={() => navigate(tabPath('check'))}>
                         <Icon name="check" /> {fmt(t.toCheck, { count: waiting })}
                       </button>
                     </div>
@@ -189,7 +137,7 @@ export function ReadersTab({ store, household }: TabProps) {
                       {reader.display_name}
                       {reader.kind === 'grown_up' && <span className="small muted"> · {t.grownUpTag}</span>}
                       {(toCheck.get(reader.id) ?? 0) > 0 && (
-                        <button type="button" className="btn btn--small grownups__to-check" onClick={() => setCheckFilter(reader.id)}>
+                        <button type="button" className="btn btn--small grownups__to-check" onClick={() => navigate(tabPath('check'))}>
                           <Icon name="check" /> {fmt(t.toCheck, { count: toCheck.get(reader.id) ?? 0 })}
                         </button>
                       )}

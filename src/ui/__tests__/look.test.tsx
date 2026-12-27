@@ -51,7 +51,7 @@ describe('no journeys for grown-ups (1.66.0)', () => {
   it('no screen, no celebration and no "Pick a journey" after a read', () => {
     const app = read('src/App.tsx');
     expect(app).toMatch(/reader\.kind === 'grown_up' \? <GoTo path=\{tabPath\('home'\)\} \/> : <JourneyGallery/);
-    expect(app).toMatch(/reader\.kind === 'grown_up' \? \(\s*<GoTo path=\{tabPath\('home'\)\} \/>\s*\) : \(\s*<Suspense[^>]*>\s*<JourneyScreen/);
+    expect(app).toMatch(/reader\.kind === 'grown_up' \? \(\s*<GoTo path=\{tabPath\('home'\)\} \/>\s*\) : \(\s*<Suspense .*\s*<JourneyScreen/);
     expect(read('src/screens/journeys/CelebrationHost.tsx')).toMatch(/active\.kind === 'grown_up'\) return null/);
     expect(read('src/books/useReadAction.tsx')).toMatch(/reader\.kind === 'grown_up' \? Promise\.resolve\(false\)/);
   });

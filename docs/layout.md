@@ -467,3 +467,11 @@ wear them. A new colour in the light block needs a dark one (`look.test.tsx`).
   at the bottom of a phone, a rail down the left from 40rem wide. Only the bar marks itself for toasts
   to keep clear of (`.gu-nav__floor`); a toast must not treat the full-height rail as something below it.
 - Menus and settings are `ui/Rows.tsx`.
+
+## The grown-ups' Home (1.67.0)
+
+`grownups/tabs/HomeTab.tsx`: reads to check, everything due back in the household, the family with
+journey rings, new books, then a signed-in grown-up's own reading. `LoanSlip` is the date slip Home and
+Loans share; Renewed and Returned there work on anyone's loan (`useAnyLoanActions`), while Library Books
+keeps them to the reader's own. Reads to check are at `#/grownups/check` (`#/check` still opens them); a
+read is confirmed by the signed-in grown-up, or by "pin" for someone who came in with only the PIN.

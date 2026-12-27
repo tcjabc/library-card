@@ -82,3 +82,13 @@ export function formatCalendarDate(value: string, locale?: string, now: Date = n
     ...(sameYear ? {} : { year: 'numeric' }),
   }).format(date);
 }
+
+/** The date on a library stamp: "29 Dec". */
+export function formatStampDate(value: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(parseCalendarDate(value));
+}
+
+/** A day in words: "Sunday 27 December". */
+export function formatLongDate(value: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(parseCalendarDate(value));
+}

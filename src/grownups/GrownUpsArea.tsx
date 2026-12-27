@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useDataQuery, type DataStore } from '../data';
+import { useToday } from '../lib/clock';
+import { formatLongDate } from '../lib/dates';
 import { href, navigate } from '../router';
 import { getActiveReaderId } from '../session/activeReader';
 import { signOutGrownUpReader } from '../session/grownUpReader';
@@ -10,10 +12,12 @@ import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/icons';
 import { Segmented } from '../ui/Segmented';
 import { GROWN_UP_PAGES, GROWN_UP_TABS, parseGrownUpsPath, tabPath, type GrownUpPage, type GrownUpTab } from './helpers';
+import { dayPart } from './home/homeData';
 import { PinGuardProvider } from './pin/PinGuardProvider';
 import { endGrownUpSession } from './session';
 import { SyncIndicator } from './sync/SyncIndicator';
 import { BooksTab } from './tabs/BooksTab';
+import { CheckTab } from './tabs/CheckTab';
 import { CardsTab } from './tabs/CardsTab';
 import { HomeTab } from './tabs/HomeTab';
 import { LibrariesTab } from './tabs/LibrariesTab';
@@ -41,6 +45,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
   const tab = page && GROWN_UP_PAGES[page];
   const { data: household, store, error } = useDataQuery(householdQuery, ['households']);
   const reader = useSignedInGrownUp();
+  const today = useToday();
 
   // The bare #/grownups (and an unknown page) opens Home.
   useEffect(() => {
@@ -56,6 +61,8 @@ export default function GrownUpsArea({ path }: { path: string }) {
     endGrownUpSession();
     navigate(getActiveReaderId() ? '/hub' : '/');
   };
+  const part = t.homeTab.greeting[dayPart(new Date().getHours())];
+  const greeting = reader ? fmt(t.homeTab.greetingName, { greeting: part, name: reader.display_name }) : part;
   const parts = (Object.keys(GROWN_UP_PAGES) as GrownUpPage[]).filter((p) => GROWN_UP_PAGES[p] === tab);
 
   return (
@@ -74,18 +81,23 @@ export default function GrownUpsArea({ path }: { path: string }) {
       <main className="grownups__main">
         <header className="grownups__header">
           <div className="grownups__title">
-            <h1>{tab === 'home' && reader ? fmt(strings.hub.greeting, { name: reader.display_name }) : t.tabs[tab ?? 'home']}</h1>
-            {tab === 'home' && household && <p className="muted small">{household.name}</p>}
+            {page === 'home' && <p className="muted small">{formatLongDate(today)}</p>}
+            {page === 'check' && (
+              <a className="btn btn--small grownups__back" href={href(tabPath('home'))}>
+                <Icon name="back" /> {t.tabs.home}
+              </a>
+            )}
+            <h1>{page === 'home' ? greeting : page === 'check' ? strings.reads.toCheckHeading : t.tabs[tab ?? 'home']}</h1>
           </div>
           {SYNC_ENABLED && <SyncIndicator />}
-          {tab === 'home' && (
+          {page === 'home' && (
             <button type="button" className="btn grownups__leave" onClick={leave}>
               {reader ? <span aria-hidden="true">{reader.avatar}</span> : <Icon name="leave" />}
-              {reader ? strings.hub.notMe : t.backToReaders}
+              {reader ? t.homeTab.notYou : t.backToReaders}
             </button>
           )}
         </header>
-        {page && parts.length > 1 && (
+        {page && tab !== 'home' && parts.length > 1 && (
           <Segmented
             className="grownups__parts"
             label={t.partsLabel}
@@ -115,6 +127,8 @@ function PageContent({ page, ...props }: TabProps & { page: GrownUpPage }) {
   switch (page) {
     case 'home':
       return <HomeTab {...props} />;
+    case 'check':
+      return <CheckTab {...props} />;
     case 'books':
       return <BooksTab {...props} />;
     case 'loans':

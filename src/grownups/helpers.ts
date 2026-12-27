@@ -12,6 +12,7 @@ export type GrownUpTab = (typeof GROWN_UP_TABS)[number];
 /** Every page of the space, and the tab it belongs to. */
 export const GROWN_UP_PAGES = {
   home: 'home',
+  check: 'home',
   books: 'books',
   loans: 'books',
   family: 'family',
@@ -30,7 +31,8 @@ export const GROWN_UPS_ROOT = '/grownups';
 export function parseGrownUpsPath(path: string): GrownUpPage | null {
   if (!path.startsWith(`${GROWN_UPS_ROOT}/`)) return null;
   const page = path.slice(GROWN_UPS_ROOT.length + 1).replace(/\/+$/, '');
-  return Object.hasOwn(GROWN_UP_PAGES, page) ? (page as GrownUpPage) : (OLD_PAGES[page] ?? null);
+  if (Object.hasOwn(GROWN_UP_PAGES, page)) return page as GrownUpPage;
+  return Object.hasOwn(OLD_PAGES, page) ? OLD_PAGES[page] : null;
 }
 
 export function tabPath(tab: GrownUpPage, query?: Record<string, string>): string {

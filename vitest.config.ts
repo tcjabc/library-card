@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     // .test.js: tests ported from Peek Budget for the vendored sync files (see VENDORED.md).
-    include: ['src/**/*.test.ts', 'src/**/*.test.js'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.test.js'],
     setupFiles: ['src/test/setup.ts'],
     // Each file gets its own fake IndexedDB, so files can run in parallel.
     isolate: true,

@@ -349,6 +349,12 @@
   /* From 40rem wide the tabs are a rail this wide down the left, each this tall. */
   --grownups-rail: 6rem;
   --grownups-rail-item: 4rem;
+  /* A date stamped on a slip: how crooked. */
+  --stamp-tilt: -2deg;
+  /* A reader's face in its progress ring. */
+  --avatar-ring: 3.5rem;
+  /* Covers in Home's "New on the shelf". */
+  --home-cover: 5.5rem;
   /* Grown-up Grid views: book tiles and cards at least this wide; List rows at least this tall. */
   --grownups-tile-min: 7.5rem;
   --grownups-card-min: 15rem;

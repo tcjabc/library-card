@@ -4,7 +4,6 @@ import { GrownUpProvider } from './grownups/GrownUpProvider';
 import { paperPage } from './journeys/paperThemes';
 import { matchPath, navigate, useHashPath } from './router';
 import { CardLink } from './screens/CardLink';
-import { CheckReads } from './screens/CheckReads';
 import { Hub } from './screens/Hub';
 import { CelebrationHost } from './screens/journeys/CelebrationHost';
 import { FamilyStaircase } from './screens/journeys/FamilyStaircase';
@@ -96,7 +95,8 @@ function Routes() {
         </RequireReader>
       );
     case '/check':
-      return <RequireReader>{(reader) => <CheckReads reader={reader} />}</RequireReader>;
+      // Reads to check moved to the grown-ups' Home (1.67.0). Children go to their own home.
+      return <RequireReader>{(reader) => <GoTo path={reader.kind === 'grown_up' ? tabPath('check') : '/hub'} />}</RequireReader>;
     case '/staircase':
       return (
         <RequireReader>

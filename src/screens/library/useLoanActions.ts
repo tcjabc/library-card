@@ -8,9 +8,9 @@ type WithPending = (key: string, work: () => Promise<void>) => Promise<void>;
 
 /**
  * A library book's Renewed and Returned (Library Books, and the spine shelf prototype), each with
- * a toast and Undo. `withPending` is useReadAction's, so the book's buttons wait while it saves.
+ * a toast and Undo. `reader`: whose loans have the buttons; null: anyone's (the grown-ups' space). `withPending` is useReadAction's, so the book's buttons wait while it saves.
  */
-export function useLoanActions(store: DataStore | null, reader: Reader, withPending: WithPending, titleOf: (loan: Loan) => string) {
+export function useLoanActions(store: DataStore | null, reader: Reader | null, withPending: WithPending, titleOf: (loan: Loan) => string) {
   const t = strings.library;
   const toast = useToast();
 
@@ -43,9 +43,9 @@ export function useLoanActions(store: DataStore | null, reader: Reader, withPend
     [store, withPending, toast, titleOf, t],
   );
 
-  /** Renewed / Returned only on the reader's own loans that are still out. */
+  /** Renewed / Returned on loans that are still out: the reader's own, or with no reader anyone's. */
   const loanButtons = (loan: Loan): { onRenew?: () => void; onReturn?: () => void } =>
-    loan.reader_id === reader.id && loan.returned_at === null ? { onRenew: () => renew(loan), onReturn: () => giveBack(loan) } : {};
+    (!reader || loan.reader_id === reader.id) && loan.returned_at === null ? { onRenew: () => renew(loan), onReturn: () => giveBack(loan) } : {};
 
   return { renew, giveBack, loanButtons };
 }
