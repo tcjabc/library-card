@@ -1,11 +1,11 @@
 /**
  * Which grown-up actions the household PIN guards, and what to do before one runs.
- * Everything else in Grown-ups needs only the "grown-ups only" gate.
+ * Everything else in Grown-ups needs only the PIN that opened it (GrownUpAsk).
  *
  * - The household has a PIN: ask for it, unless it was entered in the last 2 minutes of this
- *   grown-up session (session.ts isPinUnlocked).
- * - No PIN and syncing: set one first (with the "write the words down" step), then go on.
- * - No PIN and not syncing (a local-only household): run as before, gate only.
+ *   grown-up session, coming in included (session.ts isPinUnlocked, openGrownUps).
+ * - No PIN (removed or replaced since coming in): set one first (when syncing, with the "write the
+ *   words down" step), then go on.
  */
 
 export const PIN_ACTIONS = [
@@ -32,19 +32,30 @@ export type PinStep = 'none' | 'ask' | 'setFirst';
 export interface PinState {
   /** The household has a PIN. */
   hasPin: boolean;
-  /** This device syncs a household (on, or removed but not yet turned off). */
-  syncing: boolean;
   /** The PIN was entered in the last 2 minutes of this grown-up session. */
   unlocked: boolean;
 }
 
 export const isPinAction = (action: string): action is PinAction => (PIN_ACTIONS as readonly string[]).includes(action);
 
+export type AskStep = 'pin' | 'question' | 'choose';
+
+/**
+ * What the check behind every grown-up door shows (GrownUpAsk): the PIN; or, without one, the
+ * multiplication question and then choosing the first PIN. A PIN that turns up meanwhile (another
+ * device set it) is asked for, unless it's the one being saved here.
+ */
+export function askStep({ hasPin, answered, saving }: { hasPin: boolean; answered: boolean; saving: boolean }): AskStep {
+  if (saving) return 'choose';
+  if (hasPin) return 'pin';
+  return answered ? 'choose' : 'question';
+}
+
 /** What has to happen before `action` runs. Any action not in PIN_ACTIONS: nothing. */
-export function pinStep(action: string, { hasPin, syncing, unlocked }: PinState): PinStep {
+export function pinStep(action: string, { hasPin, unlocked }: PinState): PinStep {
   if (!isPinAction(action)) return 'none';
   if (hasPin) return unlocked ? 'none' : 'ask';
   // Changing or removing needs a PIN to exist; without one there is nothing to guard.
   if (action === 'changePin' || action === 'removePin') return 'none';
-  return syncing ? 'setFirst' : 'none';
+  return 'setFirst';
 }

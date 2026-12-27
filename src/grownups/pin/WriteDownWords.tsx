@@ -1,5 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { strings } from '../../strings';
+// The words' grid, and what keeps them from being copied or printed (.sync-secret): this opens on the
+// PIN screen too, before Grown-ups has loaded them.
+import '../grownups.css';
 
 const t = strings.grownups.pin;
 

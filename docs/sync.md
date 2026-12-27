@@ -446,12 +446,14 @@ was still waiting stays due.
 
 ## Household PIN
 
-The "grown-ups only" gate (a multiplication question) keeps children out of Grown-ups. A few
-actions reach beyond this device or can't be undone, so they also ask for the household PIN:
+The household PIN opens everything for grown-ups: Grown-ups and the developer pages
+(`GrownUpGate`), an action there once the 5-minute session has ended (`GrownUpProvider`), and the
+checks on a child's screen (`GrownUpCheck`: signing in as a grown-up, confirming a read, starting a
+journey). All of them are `GrownUpAsk`. A few actions reach beyond this device or can't be undone,
+so they ask again unless the PIN was entered in the last 2 minutes:
 **Add a device** (it shows the 12 words), **Turn off sync on this device**, **Delete household
 from all devices**, **Reset this device**, **Restore from backup**, and **Change / Remove PIN**
-(`src/grownups/pinPolicy.ts`). Everything else needs the gate only. A local-only household
-without a PIN behaves as before.
+(`src/grownups/pinPolicy.ts`). Everything else in Grown-ups needs only the PIN that opened it.
 
 - **Stored** in `households.parent_pin_hash` as `pbkdf2-sha256$<iterations>$<salt>$<hash>`
   (Web Crypto, 16-byte salt, 256-bit hash; `src/data/pin.ts`). New hashes use 300,000 iterations,
@@ -465,19 +467,29 @@ without a PIN behaves as before.
 - **Joining** gives the device the household's PIN: just before the join, the device's own PIN
   is set aside (its row value, recorded field and queued change), so the household's arrives
   whatever the timestamps; if the join fails it is put back. Nothing extra to set.
-- **Asked** on the gate's big number pad with masked dots. A right PIN unlocks those actions for
-  2 minutes within the current grown-up session (a confirm flow doesn't ask twice); leaving
-  Grown-ups, or passing the gate again, ends it.
+- **No PIN yet** (local or synced): every check sets one first. A grown-up answers a multiplication
+  question once, chooses the PIN (twice), and carries on with what they were doing. That and a
+  forgotten PIN without sync are the question's only uses (`ParentGate.tsx`; three wrong answers in a
+  row wait 30 seconds). If another device sets a PIN meanwhile, that one is asked for instead. Coming
+  into Grown-ups on a synced device then shows the 12 words to write down; a child's screen never does.
+- **Asked** on a big number pad with masked dots. The PIN that opens Grown-ups also unlocks the
+  guarded actions for 2 minutes within that session (`openGrownUps`), as does entering it for one of
+  them; leaving Grown-ups ends it. The checks on a child's screen open neither.
 - **Wrong PINs**, per device (localStorage, survives reloads, cleared by Reset this device): the
   first 4 cost nothing, the 5th means a 30-second wait, and each further wrong PIN doubles it, up to
   15 minutes. A right PIN starts over.
-- **A synced household with no PIN** (started before the PIN existed): entering Grown-ups asks
-  once per session to set one (with the write-down step); the guarded actions ask to set one first.
+- **No PIN while already in Grown-ups** (removed, or replaced by a backup's or a joined household's
+  none): the guarded actions ask to set one first, and a synced household is reminded once per
+  session.
+- **The database can't open:** there is no PIN to check, so the PIN screen says so and shows only what
+  this device knows about its storage (Settings → This device). It opens nothing.
 - **Settings → Household PIN:** Set (when there is none), Change (asks the current one), Remove
   (local-only households; asks the current one), Forgot the PIN.
 - **Forgot the PIN:** a syncing device types the 12 words (the same word boxes as Join); they
-  must be this device's household key, then a new PIN is chosen. A local-only household: after the
-  gate, a 1-minute countdown (cancellable), then the PIN is removed.
+  must be this device's household key, then a new PIN is chosen. A local-only household: the
+  multiplication question first, so a child can't just wait it out, then a 1-minute countdown
+  (cancellable), then the PIN is removed. It's on the Grown-ups PIN screen too: there the words or the
+  newly chosen PIN lead straight in. Not offered on a child's screen.
 
 The PIN is a door, not a lock: anyone with the 12 words is the household, and a 4–6 digit PIN can
 be brute-forced by someone who has its hash (only inside the encrypted records, or a backup file).

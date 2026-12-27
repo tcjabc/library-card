@@ -20,7 +20,7 @@ interface ReadSheetProps {
 /**
  * A child's "I read this!": "⭐ By myself" or "🤝 With help", then (if their reads need a
  * grown-up's check) "Send for a grown-up to check" or "Grown-up here? Confirm now" with the
- * household PIN (or the gate). See readFlow.ts.
+ * household PIN. See readFlow.ts.
  */
 export function ReadSheet({ reader, title, onDone, onCancel }: ReadSheetProps) {
   const needsCheck = readSteps(reader).includes('check');
@@ -72,8 +72,7 @@ export function ReadSheet({ reader, title, onDone, onCancel }: ReadSheetProps) {
       )}
       {step === 'confirm' && (
         <GrownUpCheck
-          pinReason={t.pinReason}
-          gateReason={t.gateReason}
+          reason={t.pinReason}
           onPass={() => onDone(readRecord(how, 'confirm-now'))}
           onCancel={() => setStep('check')}
         />

@@ -15,7 +15,7 @@ export function readSteps(reader: Pick<Reader, 'kind' | 'needs_check'>): ReadSte
   return reader.needs_check ? ['how', 'check'] : ['how'];
 }
 
-/** How the check went: no check needed, confirmed now with the PIN (or gate), or sent for later. */
+/** How the check went: no check needed, confirmed now with the PIN, or sent for later. */
 export type CheckChoice = 'none' | 'confirm-now' | 'send';
 
 /** What to record for a read. */

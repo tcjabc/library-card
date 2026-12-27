@@ -198,7 +198,7 @@ export type ReadHow = (typeof READ_HOWS)[number];
 /** A pending read waits for a grown-up; only confirmed reads count. */
 export const READ_STATUSES = ['pending', 'confirmed'] as const;
 export type ReadStatus = (typeof READ_STATUSES)[number];
-/** confirmed_by for a read confirmed with the household PIN (or the gate, without one). */
+/** confirmed_by for a read confirmed with the household PIN. */
 export const CONFIRMED_BY_PIN = 'pin';
 
 /** One "I read this!" tap. A book can be read many times. */

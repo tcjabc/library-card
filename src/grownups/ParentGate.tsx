@@ -13,8 +13,9 @@ import {
 import { newGateQuestion, type GateQuestion } from './question';
 
 /**
- * "Grown-ups only" check: a multiplication question in words, answered on an
- * on-screen number pad (no device keyboard pops up). A wrong answer gets a
+ * The multiplication question, for the two times there is no PIN to ask for: before a household's
+ * first PIN is chosen (GrownUpAsk) and before a forgotten one goes without sync (ForgotPin). Asked
+ * in words, answered on an on-screen number pad (no device keyboard pops up). A wrong answer gets a
  * gentle message and a new question; three wrong in a row means a 30-second
  * wait. The strike count and wait survive a reload (sessionStorage), so a
  * reload can't skip the wait.
@@ -25,8 +26,8 @@ const MAX_DIGITS = 2;
 export interface ParentGateProps {
   onPass: () => void;
   onCancel?: () => void;
-  /** Shown above the question, e.g. why the gate appeared. */
-  reason?: string;
+  /** Shown above the question: why it's asked. */
+  reason: string;
   /** The screen's heading ("Grown-ups only"), when the gate is a whole screen rather than a sheet. */
   title?: string;
 }
@@ -93,7 +94,7 @@ export function ParentGate({ onPass, onCancel, reason, title }: ParentGateProps)
       <div className="gate__info">
         {title && <h1 className="kid-title gate__title">{title}</h1>}
         <p className="gate__label">
-          <span aria-hidden="true">🔒</span> {reason ?? t.intro}
+          <span aria-hidden="true">🔒</span> {reason}
         </p>
 
         {locked ? (

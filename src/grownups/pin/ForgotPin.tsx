@@ -1,11 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { DataStore } from '../../data';
 import { fmt, strings } from '../../strings';
+import { SYNC_ENABLED } from '../../sync/app';
 import type { SyncService } from '../../sync/service';
+import { useSync } from '../../sync/useSync';
+import { ParentGate } from '../ParentGate';
 import { formatWait, NO_PIN_ATTEMPTS, writePinAttempts } from '../pinAttempts';
 import { WordsInput } from '../sync/WordsInput';
 import { allWordsKnown, emptyWords } from '../sync/wordsLogic';
 import { NewPin } from './NewPin';
+// The word boxes' styles: this opens on the PIN screen too, before Grown-ups has loaded them.
+import '../grownups.css';
 
 const t = strings.grownups.pin;
 
@@ -14,8 +19,6 @@ export const FORGOT_LOCAL_WAIT_MS = 60_000;
 
 interface ForgotPinProps {
   store: DataStore;
-  /** The sync service when this device syncs a household: the 12 words prove it's the household's. */
-  service: SyncService | null;
   /** The new PIN is set, or the PIN was removed. */
   onDone: (outcome: 'changed' | 'removed') => void;
   onCancel: () => void;
@@ -23,11 +26,15 @@ interface ForgotPinProps {
 
 /**
  * Forgot the PIN. Syncing: type the household's 12 words (they must be this device's
- * household), then choose a new PIN. Local-only: the gate was passed; wait a minute (with a
- * countdown, cancellable), then the PIN is removed. Loaded only when needed (the word list).
+ * household), then choose a new PIN. Local-only: the multiplication question, so a child can't
+ * just wait it out, then a minute (with a countdown, cancellable), then the PIN is removed.
+ * Loaded only when needed (the word list).
  */
-export default function ForgotPin({ store, service, onDone, onCancel }: ForgotPinProps) {
-  return service ? <ForgotWithWords store={store} service={service} onDone={onDone} /> : <ForgotByWaiting store={store} onDone={onDone} onCancel={onCancel} />;
+export default function ForgotPin({ store, onDone, onCancel }: ForgotPinProps) {
+  const { service, status } = useSync();
+  // Not known yet whether this device syncs: never the short way round by mistake.
+  if (SYNC_ENABLED && !status) return <p className="muted">{strings.common.loading}</p>;
+  return service && status && status.state !== 'off' ? <ForgotWithWords store={store} service={service} onDone={onDone} /> : <ForgotByWaiting store={store} onDone={onDone} onCancel={onCancel} />;
 }
 
 function ForgotWithWords({ store, service, onDone }: Pick<ForgotPinProps, 'store' | 'onDone'> & { service: SyncService }) {
@@ -78,6 +85,7 @@ function ForgotWithWords({ store, service, onDone }: Pick<ForgotPinProps, 'store
 }
 
 function ForgotByWaiting({ store, onDone, onCancel }: Pick<ForgotPinProps, 'store' | 'onDone' | 'onCancel'>) {
+  const [answered, setAnswered] = useState(false);
   const [until, setUntil] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [failed, setFailed] = useState(false);
@@ -107,6 +115,7 @@ function ForgotByWaiting({ store, onDone, onCancel }: Pick<ForgotPinProps, 'stor
     return () => clearInterval(id);
   }, [until, store, onDone]);
 
+  if (!answered) return <ParentGate reason={t.forgotQuestion} onPass={() => setAnswered(true)} onCancel={onCancel} />;
   return (
     <div className="stack">
       <p>{t.forgotLocal}</p>

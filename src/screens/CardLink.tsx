@@ -9,7 +9,7 @@ import { GrownUpSignIn } from './GrownUpSignIn';
 
 /**
  * #/card/<token> — sign in with a library card, then go to the hub. A grown-up's card also
- * needs the household PIN (or the gate); cancelling goes back to the splash.
+ * needs the household PIN; cancelling goes back to the splash.
  */
 export function CardLink({ token }: { token: string }) {
   const t = strings.card;

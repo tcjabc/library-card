@@ -23,7 +23,7 @@ interface StartJourneySheetProps {
 
 /**
  * Starting a journey (1.52.0, startFlow.ts). A child asks and a grown-up passes the check (the
- * household PIN, or the gate). A built-in then shows its length (15 books, 5–30) to change and start;
+ * household PIN). A built-in then shows its length (15 books, 5–30) to change and start;
  * one of the household's own starts at once, at its own length. A grown-up reader goes straight to a
  * built-in's length. Until it starts nothing is stored, so there is no waiting state to sync.
  */
@@ -42,7 +42,7 @@ export function StartJourneySheet({ reader, journey, stops, busy, onStart, onClo
   if (step === 'check') {
     return (
       <Sheet key="check" title={title} onClose={onClose}>
-        <GrownUpCheck pinReason={t.startPinReason} gateReason={t.startGateReason} onPass={() => (flow.includes('length') ? setStep('length') : onStart(journey.steps))} onCancel={() => setStep('ask')} />
+        <GrownUpCheck reason={t.startPinReason} onPass={() => (flow.includes('length') ? setStep('length') : onStart(journey.steps))} onCancel={() => setStep('ask')} />
       </Sheet>
     );
   }

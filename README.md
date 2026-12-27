@@ -236,12 +236,13 @@ the device; the relay sees only ciphertext. [docs/sync.md](docs/sync.md) has the
 **Write the 12 words down** when you start syncing (the app asks you to tick that you have) and
 keep them somewhere safe: they are the only way back in if you forget the PIN or lose your devices.
 
-**Household PIN.** Starting sync also sets a household PIN (4–6 digits), synced to every device.
-It is asked before adding a device (which shows the words), turning off sync, deleting the
-household, resetting a device, restoring a backup, and changing the PIN; the "grown-ups only"
-question still guards everything else. Wrong PINs make you wait (30 s after 5, doubling up to
-15 minutes). Forgot it? Type the 12 words in Settings → Household PIN → Forgot the PIN. Without
-sync, a PIN is optional and can be removed after a one-minute wait.
+**Household PIN.** One PIN (4–6 digits) opens Grown-ups, signs a grown-up reader in, confirms a read
+and starts a journey. A household without one is asked to set it the first time (after a
+multiplication question). With sync it is the same on every device. It is asked again before adding a
+device (which shows the words), turning off sync, deleting the household, resetting a device,
+restoring a backup, and changing the PIN, unless it was entered in the last 2 minutes. Wrong PINs make you wait (30 s after 5, doubling up to
+15 minutes). Forgot it? Choose Forgot the PIN on the Grown-ups screen (or in Settings) and type
+the 12 words. Without sync, answer the question and wait a minute, then choose a new one.
 
 ### Switching Pages to sync
 

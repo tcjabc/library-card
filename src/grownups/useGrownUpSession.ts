@@ -1,6 +1,6 @@
 import { useCallback, useContext } from 'react';
 import { GrownUpContext } from './context';
-import { endGrownUpSession, unlockGrownUp, useGrownUpUnlocked } from './session';
+import { endGrownUpSession, useGrownUpUnlocked } from './session';
 
 /**
  * Grown-up session state and actions.
@@ -14,7 +14,7 @@ export function useGrownUpSession() {
   const { requireGrownUp } = useContext(GrownUpContext);
   /**
    * Like requireGrownUp, but resolves once the action has finished (or the
-   * gate was closed instead), and rejects if the action fails. For confirm
+   * PIN sheet was closed instead), and rejects if the action fails. For confirm
    * sheets that show a busy state and errors.
    */
   const runAsGrownUp = useCallback(
@@ -30,5 +30,5 @@ export function useGrownUpSession() {
       }),
     [requireGrownUp],
   );
-  return { unlocked, requireGrownUp, runAsGrownUp, unlock: unlockGrownUp, end: endGrownUpSession };
+  return { unlocked, requireGrownUp, runAsGrownUp, end: endGrownUpSession };
 }

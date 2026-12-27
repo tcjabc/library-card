@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LANDSCAPE_BAND, PHONE_LANDSCAPE_BAND } from '../../ui/layoutBands';
 import { ParentGate } from '../ParentGate';
+import type { DataStore } from '../../data';
+import { NewPin } from '../pin/NewPin';
 import { PinPad } from '../pin/PinPad';
+import { PinPrompt } from '../pin/PinPrompt';
 
 // 1.45.1: in the landscape band the gate and the PIN pad put what's asked on the left and the
 // number pad on the right, so all four rows of keys show on a phone or tablet on its side
@@ -42,7 +45,7 @@ describe('the gate and PIN pad in the landscape band', () => {
   const band = bandCss(LANDSCAPE_BAND);
 
   it('split into what is asked and the keys (markup)', () => {
-    const gate = renderToStaticMarkup(createElement(ParentGate, { onPass: () => {}, onCancel: () => {}, title: 'Grown-ups only' }));
+    const gate = renderToStaticMarkup(createElement(ParentGate, { onPass: () => {}, onCancel: () => {}, title: 'Grown-ups only', reason: 'First' }));
     expect(gate).toMatch(/class="gate gate--pad"/);
     expect(gate).toMatch(/class="gate__info"><h1 class="kid-title gate__title">Grown-ups only<\/h1>/);
     expect(gate).toMatch(/class="gate__keys"><div class="numpad"/);
@@ -54,6 +57,22 @@ describe('the gate and PIN pad in the landscape band', () => {
     expect(pin).toMatch(/class="gate__info">.*class="pin-dots"/);
     expect(pin).toMatch(/class="gate__keys"><div class="numpad"/);
     expect(pin).toMatch(/class="gate__after"><button>Forgot the PIN\?<\/button>/);
+  });
+
+  it('the PIN screen and choosing a PIN keep the heading beside the keys, as the pad’s own (nothing round it)', () => {
+    const cancel = { label: 'Back', onCancel: () => {} };
+    const prompt = renderToStaticMarkup(createElement(PinPrompt, { store: {} as DataStore, title: 'Grown-ups only', onPass: () => {}, onForgot: () => {}, cancel }));
+    expect(prompt).toMatch(/^<div class="gate gate--pad"[^>]*><div class="gate__info"><h1 class="kid-title gate__title">Grown-ups only<\/h1>/);
+    expect(prompt).toMatch(/class="gate__after">.*Forgot the PIN\?.*Back/);
+    const choose = renderToStaticMarkup(createElement(NewPin, { title: 'Grown-ups only', reason: 'Why', onSave: async () => {} }));
+    expect(choose).toMatch(/^<div class="gate gate--pad"[^>]*><div class="gate__info"><h1 class="kid-title gate__title">Grown-ups only<\/h1>/);
+  });
+
+  it('a pad under the Forgot the PIN sheet is off, so a keyboard can’t type a wrong PIN into it', () => {
+    const pad = (covered: boolean) => renderToStaticMarkup(createElement(PinPad, { label: 'PIN', onSubmit: () => {}, covered }));
+    const keys = (html: string) => html.match(/<button[^>]*numpad__key[^>]*>/g) ?? [];
+    expect(keys(pad(true)).every((key) => key.includes('disabled'))).toBe(true);
+    expect(keys(pad(false)).filter((key) => !key.includes('disabled'))).toHaveLength(10);
   });
 
   it('are two equal columns: what is asked beside the keys', () => {

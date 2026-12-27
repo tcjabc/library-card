@@ -3,9 +3,8 @@ import type { PinAction } from '../pinPolicy';
 
 export interface PinGuard {
   /**
-   * Run a PIN-guarded action (pinPolicy.ts): after the grown-ups gate if the session ended,
-   * then the PIN (unless entered in the last 2 minutes), or setting a PIN first when a synced
-   * household has none. Resolves once `work` has finished, or without running it if a step was
+   * Run a PIN-guarded action (pinPolicy.ts): after the PIN, unless it was entered in the last 2
+   * minutes (coming into Grown-ups counts), or setting a PIN first when the household has none. Resolves once `work` has finished, or without running it if a step was
    * cancelled. Rejects if `work` fails.
    */
   runProtected(action: PinAction, work: () => Promise<void> | void): Promise<void>;
@@ -17,7 +16,7 @@ export interface PinGuard {
   setUpPin(options?: { intro?: string }): Promise<boolean>;
   /** Show the household's 12 words with the "I've written them down" step. */
   writeDownWords(words?: string | null): Promise<void>;
-  /** The forgot-PIN flow (words when syncing, a 1-minute wait otherwise). */
+  /** The forgot-PIN flow (words when syncing, otherwise the question and a 1-minute wait). */
   forgotPin(): Promise<void>;
   /** This device syncs a household (on, or removed but not yet turned off). */
   syncing: boolean;

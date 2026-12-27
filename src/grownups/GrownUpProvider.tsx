@@ -2,10 +2,10 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { strings } from '../strings';
 import { Sheet } from '../ui/Sheet';
 import { GrownUpContext } from './context';
-import { ParentGate } from './ParentGate';
-import { isGrownUpUnlocked, touchGrownUp, unlockGrownUp } from './session';
+import { GrownUpAsk } from './GrownUpAsk';
+import { isGrownUpUnlocked, openGrownUps, touchGrownUp } from './session';
 
-/** Hosts the ParentGate sheet used by requireGrownUp(). Mount once, near the app root. */
+/** Hosts the PIN sheet used by requireGrownUp() once the session has ended. Mount once, near the app root. */
 export function GrownUpProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<{ action: () => void; reason?: string; onCancel?: () => void } | null>(null);
 
@@ -33,10 +33,12 @@ export function GrownUpProvider({ children }: { children: ReactNode }) {
             setPending(null);
           }}
         >
-          <ParentGate
+          <GrownUpAsk
+            entry
             reason={pending.reason}
-            onPass={() => {
-              unlockGrownUp();
+            cancelLabel={strings.gate.cancel}
+            onPass={(pinHash) => {
+              openGrownUps(pinHash);
               const { action } = pending;
               setPending(null);
               action();

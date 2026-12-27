@@ -6,6 +6,8 @@ import { NumberPad } from '../../ui/NumberPad';
 const t = strings.grownups.pin;
 
 interface PinPadProps {
+  /** The screen's heading, when the pad is a whole screen rather than a sheet. */
+  title?: string;
   /** The line above the dots ("Enter the household PIN"). */
   label: string;
   /** Why it's asked, above the label (with the lock). */
@@ -14,6 +16,8 @@ interface PinPadProps {
   message?: string | null;
   /** Checking or saving: the pad is off and the message says so. */
   busy?: string | null;
+  /** A sheet is over it: the pad is off, so a hardware keyboard types only in the sheet's own. */
+  covered?: boolean;
   /** Called with 4–6 digits; the dots clear. */
   onSubmit: (pin: string) => void;
   /** Under the keys ("Forgot the PIN?"); beside them, under the dots, in the landscape band. */
@@ -24,10 +28,10 @@ interface PinPadProps {
  * Entering a household PIN: the gate's look (lock line, big pad) with masked dots, never the
  * digits. OK works from 4 digits; at most 6.
  */
-export function PinPad({ label, reason, message, busy, onSubmit, after }: PinPadProps) {
+export function PinPad({ title, label, reason, message, busy, covered = false, onSubmit, after }: PinPadProps) {
   const [entry, setEntry] = useState('');
   const labelId = useId();
-  const off = Boolean(busy);
+  const off = Boolean(busy) || covered;
 
   const press = useCallback((digit: string) => setEntry((e) => (e.length >= PIN_MAX_DIGITS ? e : e + digit)), []);
   const erase = useCallback(() => setEntry((e) => e.slice(0, -1)), []);
@@ -43,6 +47,7 @@ export function PinPad({ label, reason, message, busy, onSubmit, after }: PinPad
     // What's asked, then the keys: one column, or side by side in the landscape band (base.css).
     <div className="gate gate--pad" role="group" aria-labelledby={labelId}>
       <div className="gate__info">
+        {title && <h1 className="kid-title gate__title">{title}</h1>}
         {reason && (
           <p className="gate__label">
             <span aria-hidden="true">🔒</span> {reason}

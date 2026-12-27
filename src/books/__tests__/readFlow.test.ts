@@ -28,7 +28,7 @@ describe('the read sheet', () => {
     expect(sheet).toContain('onClick={onCancel}');
   });
 
-  it('Confirm now asks for the household PIN (or the gate), which opens neither grown-up mode nor the 2-minute window', () => {
+  it('Confirm now asks for the household PIN, which opens neither grown-up mode nor the 2-minute window', () => {
     const sheet = read('ReadSheet.tsx');
     expect(sheet).toContain('<GrownUpCheck');
     for (const opener of ['unlockPinActions', 'unlockGrownUp', 'requireGrownUp', 'runAsGrownUp']) expect(sheet).not.toContain(opener);

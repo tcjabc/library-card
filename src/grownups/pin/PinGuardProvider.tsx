@@ -4,7 +4,7 @@ import { strings } from '../../strings';
 import { useSync } from '../../sync/useSync';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
-import { pinStep, type PinAction } from '../pinPolicy';
+import { pinStep } from '../pinPolicy';
 import { isPinUnlocked, unlockPinActions } from '../session';
 import { useGrownUpSession } from '../useGrownUpSession';
 import { NewPin } from './NewPin';
@@ -15,18 +15,6 @@ import { WriteDownWords } from './WriteDownWords';
 const ForgotPin = lazy(() => import('./ForgotPin'));
 
 const t = strings.grownups.pin;
-const gate = strings.gate;
-
-/** The gate's reason (if the grown-up session ended) for each guarded action. */
-const GATE_REASONS: Record<PinAction, string> = {
-  addDevice: gate.reasonSyncWords,
-  turnOffSync: gate.reasonSync,
-  deleteHousehold: gate.reasonSync,
-  resetDevice: gate.reasonReset,
-  restoreBackup: gate.reasonRestore,
-  changePin: gate.reasonPin,
-  removePin: gate.reasonPin,
-};
 
 /** Asked once per tab session when a synced household has no PIN. */
 const NUDGED_KEY = 'library-card:pin-nudged';
@@ -130,13 +118,13 @@ export function PinGuardProvider({ store, household, children }: { store: DataSt
         const current = await store.getCurrentHousehold();
         const step = pinStep(action, {
           hasPin: Boolean(current.parent_pin_hash),
-          syncing: latest.current.syncing,
           unlocked: isPinUnlocked(current.parent_pin_hash),
         });
         if (step === 'ask' && !(await askPin(t.reasons[action]))) return;
         if (step === 'setFirst' && !(await setUpPin({ intro: t.needed }))) return;
         await work();
-      }, GATE_REASONS[action]),
+        // If the grown-up session ended, that check gives the same reason (and starts the 2-minute window).
+      }, t.reasons[action]),
     [runAsGrownUp, store, askPin, setUpPin],
   );
 
@@ -195,7 +183,6 @@ export function PinGuardProvider({ store, household, children }: { store: DataSt
           <Suspense fallback={<p className="muted">{strings.common.loading}</p>}>
             <ForgotPin
               store={store}
-              service={syncing ? service : null}
               onCancel={flow.done}
               onDone={(outcome) => {
                 toast({ message: outcome === 'removed' ? t.removed : t.changed });

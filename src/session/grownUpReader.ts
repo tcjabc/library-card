@@ -2,7 +2,7 @@ import type { ReaderKind } from '../data';
 import { clearActiveReader, setActiveReaderId } from './activeReader';
 
 /**
- * Grown-up readers sign in with the household PIN (or the gate, without one) and don't stay
+ * Grown-up readers sign in with the household PIN (set first, without one) and don't stay
  * signed in: 5 minutes without a tap or key, the page hidden for more than 60 seconds (another
  * app, another tab, the screen off) or the app closed and opened again all sign them out. Back
  * within 60 seconds (from the photo picker or the camera app, say) they are still signed in.
@@ -51,12 +51,12 @@ function writeSession(value: GrownUpReaderSession | null): void {
 }
 
 /** What signing in needs for this reader. Children: their card (a tile opens the scanner). */
-export function signInStep(kind: ReaderKind, hasPin: boolean): 'none' | 'pin' | 'gate' {
+export function signInStep(kind: ReaderKind, hasPin: boolean): 'none' | 'pin' | 'setPin' {
   if (kind !== 'grown_up') return 'none';
-  return hasPin ? 'pin' : 'gate';
+  return hasPin ? 'pin' : 'setPin';
 }
 
-/** A grown-up passed the PIN (or gate): they are the active reader, for this session only. */
+/** A grown-up passed the PIN: they are the active reader, for this session only. */
 export function signInGrownUpReader(readerId: string, now: number = Date.now()): void {
   writeSession({ readerId, lastActive: now });
   setActiveReaderId(readerId);

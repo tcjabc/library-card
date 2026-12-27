@@ -15,8 +15,8 @@ import {
   watchGrownUpReader,
 } from '../grownUpReader';
 
-// Grown-up readers on the splash (src/session/grownUpReader.ts): the household PIN (or the
-// gate) to sign in, and signed out again after 5 idle minutes, when the page is hidden, or when
+// Grown-up readers on the splash (src/session/grownUpReader.ts): the household PIN to
+// sign in, and signed out again after 5 idle minutes, when the page is hidden, or when
 // the app was closed. Children are unchanged.
 
 const T0 = Date.parse('2026-11-22T12:00:00Z');
@@ -44,9 +44,9 @@ afterEach(() => {
 });
 
 describe('signing in', () => {
-  it('a grown-up needs the household PIN, or the gate when there is none; a child needs only their card', () => {
+  it('a grown-up needs the household PIN, set first when there is none; a child needs only their card', () => {
     expect(signInStep('grown_up', true)).toBe('pin');
-    expect(signInStep('grown_up', false)).toBe('gate');
+    expect(signInStep('grown_up', false)).toBe('setPin');
     expect(signInStep('child', true)).toBe('none');
     expect(signInStep('child', false)).toBe('none');
   });
@@ -71,9 +71,8 @@ describe('signing in', () => {
 
   it('uses the same PIN prompt (and so the same wrong-try counter and waits) as the guarded Settings actions', () => {
     expect(read('screens/GrownUpSignIn.tsx')).toContain('<GrownUpCheck');
-    const check = read('screens/GrownUpCheck.tsx');
-    expect(check).toContain('<PinPrompt');
-    expect(check).toContain('<ParentGate');
+    expect(read('screens/GrownUpCheck.tsx')).toContain('<GrownUpAsk');
+    expect(read('grownups/GrownUpAsk.tsx')).toContain('<PinPrompt');
     expect(read('grownups/pin/PinGuardProvider.tsx')).toContain('<PinPrompt');
     const prompt = read('grownups/pin/PinPrompt.tsx');
     expect(prompt).toContain('readPinAttempts()');
@@ -86,9 +85,9 @@ describe('signing in', () => {
     expect(readGrownUpReaderSession()).toEqual({ readerId: 'mum', lastActive: T0 });
     expect(isGrownUpUnlocked()).toBe(false);
     expect(isPinUnlocked(PIN_HASH)).toBe(false);
-    for (const file of ['screens/GrownUpSignIn.tsx', 'screens/GrownUpCheck.tsx', 'screens/Splash.tsx', 'screens/CardLink.tsx', 'session/grownUpReader.ts']) {
+    for (const file of ['screens/GrownUpSignIn.tsx', 'screens/GrownUpCheck.tsx', 'grownups/GrownUpAsk.tsx', 'screens/Splash.tsx', 'screens/CardLink.tsx', 'session/grownUpReader.ts']) {
       const source = read(file);
-      for (const opener of ['unlockPinActions', 'unlockGrownUp', 'requireGrownUp', 'runAsGrownUp']) expect(source, `${file}: ${opener}`).not.toContain(opener);
+      for (const opener of ['unlockPinActions', 'unlockGrownUp', 'requireGrownUp', 'runAsGrownUp', 'openGrownUps']) expect(source, `${file}: ${opener}`).not.toContain(opener);
     }
   });
 });

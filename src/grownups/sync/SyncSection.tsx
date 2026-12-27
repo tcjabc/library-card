@@ -10,6 +10,7 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { useToast } from '../../ui/Toast';
 import { formatTimestampDate } from '../helpers';
 import { usePinGuard } from '../pin/pinGuardContext';
+import { isPinUnlocked } from '../session';
 import { AddDeviceSheet } from './AddDeviceSheet';
 import { JoinSheet } from './JoinSheet';
 import { actionErrorText, lastSyncedText, photosWaitingText, stateText, waitingText } from './syncText';
@@ -61,8 +62,8 @@ export default function SyncSection() {
    */
   const start = async () => {
     const store = await getDataStore();
-    const hasPin = Boolean((await store.getCurrentHousehold()).parent_pin_hash);
-    const ready = hasPin ? await pin.askPin(strings.grownups.pin.reasons.startSync) : await pin.chooseNewPin({ intro: strings.grownups.pin.forStart });
+    const pinHash = (await store.getCurrentHousehold()).parent_pin_hash;
+    const ready = pinHash ? isPinUnlocked(pinHash) || (await pin.askPin(strings.grownups.pin.reasons.startSync)) : await pin.chooseNewPin({ intro: strings.grownups.pin.forStart });
     if (!ready) return;
     await act(t.starting, async () => {
       const { words } = await service.start();

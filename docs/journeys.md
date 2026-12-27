@@ -46,7 +46,7 @@ posters. The data's rule stays 3 (`MIN_CUSTOM_JOURNEY_STEPS`), so journeys of 3 
 load, sync, restore, finish and print. "Play finale" in the developer tools still takes 3 and 4.
 
 **Starting one** (`StartJourneySheet.tsx`): a child picks it, then "A grown-up is here" opens the check
-used for reads (`GrownUpCheck`: the household PIN, or the multiplication gate without one; it always
+used for reads (`GrownUpCheck`: the household PIN, set first if there is none; it always
 asks, and doesn't open grown-up mode). The grown-up then sees the length, can change it, and starts it.
 "Later", ✕ and Back save nothing, so there is no waiting state. A grown-up reader goes straight to the
 length. The length can't be changed after the start.

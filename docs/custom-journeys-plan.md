@@ -15,7 +15,7 @@ length of 3 to 30 books and an optional name.
   parallax, progress from first confirmed reads, the celebration at the end.
 - **On paper:** it prints as a poster, with the theme's art and one numbered circle and line per
   book.
-- **Who can make one:** grown-ups only, behind the gate. It's shared by the household and synced.
+- **Who can make one:** grown-ups only, behind the household PIN. It's shared by the household and synced.
 
 ## Decisions
 

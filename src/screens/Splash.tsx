@@ -33,7 +33,7 @@ function ReaderPicker() {
   // Children's reads waiting for a grown-up: shown on the grown-ups' tiles.
   const toCheckQuery = useCallback((s: DataStore) => s.listPendingReads(HOUSEHOLD_ID).then((list) => list.length), []);
   const { data: toCheck = 0 } = useDataQuery(toCheckQuery, ['read_events']);
-  /** A grown-up's tile was tapped: the household PIN (or the gate) first. */
+  /** A grown-up's tile was tapped: the household PIN first. */
   const [signingIn, setSigningIn] = useState<SplashTile['reader'] | null>(null);
   // The launch intro (docs/launch.md): while the shelf zooms out, the content waits, then fades in.
   const launch = useLaunch();

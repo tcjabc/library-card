@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Grown-up session: unlocked by passing the ParentGate.
+ * Grown-up session: unlocked by the household PIN (GrownUpAsk).
  *
  * - Lives in sessionStorage (this tab only), as an expiry time. A reload
  *   within the window keeps access; once it has passed, a reload shows the
@@ -72,6 +72,16 @@ export function unlockGrownUp(): void {
   writePinUnlock(null);
   schedule();
   notify();
+}
+
+/**
+ * A grown-up came in with the household PIN (`pinHash` is the hash it matched): the session opens
+ * and the 2-minute window for guarded actions starts with it, so the first one doesn't ask again.
+ * In this order: unlockGrownUp clears the window.
+ */
+export function openGrownUps(pinHash: string): void {
+  unlockGrownUp();
+  unlockPinActions(pinHash);
 }
 
 export function endGrownUpSession(): void {

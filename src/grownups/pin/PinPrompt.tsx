@@ -17,10 +17,15 @@ const t = strings.grownups.pin;
 
 interface PinPromptProps {
   store: DataStore;
-  reason: string;
-  onPass: () => void;
-  /** Shows "Forgot the PIN?" (not offered when a grown-up reader signs in on the splash). */
+  /** The screen's heading, when this is a whole screen rather than a sheet. */
+  title?: string;
+  reason?: string;
+  /** `pinHash` is the stored hash it was checked against. */
+  onPass: (pinHash: string) => void;
+  /** Shows "Forgot the PIN?" (not offered on a child's screen). */
   onForgot?: () => void;
+  /** "Forgot the PIN?" is open over it (PinPad). */
+  covered?: boolean;
   /** A way out under the pad ("Cancel" on a child's screen), beside the keys in the landscape band. */
   cancel?: { label: string; onCancel: () => void };
 }
@@ -29,7 +34,7 @@ interface PinPromptProps {
  * "Enter the household PIN". Wrong PINs count on this device (pinAttempts.ts): after the 5th
  * comes a wait that doubles with each further wrong PIN, shown as a countdown with the pad off.
  */
-export function PinPrompt({ store, reason, onPass, onForgot, cancel }: PinPromptProps) {
+export function PinPrompt({ store, title, reason, onPass, onForgot, covered, cancel }: PinPromptProps) {
   const [attempts, setAttempts] = useState<PinAttempts>(() => readPinAttempts());
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState<string | null>(null);
@@ -61,7 +66,10 @@ export function PinPrompt({ store, reason, onPass, onForgot, cancel }: PinPrompt
     setBusy(true);
     setMessage(null);
     let right: boolean;
+    let pinHash: string | null;
     try {
+      // Read first: if the PIN changes meanwhile (another device), this hash opens no window for it.
+      pinHash = (await store.getCurrentHousehold()).parent_pin_hash;
       right = await store.verifyHouseholdPin(pin);
     } catch (error) {
       console.error('[pin] verify failed', error);
@@ -70,9 +78,9 @@ export function PinPrompt({ store, reason, onPass, onForgot, cancel }: PinPrompt
       return;
     }
     setBusy(false);
-    if (right) {
+    if (right && pinHash) {
       writePinAttempts(NO_PIN_ATTEMPTS);
-      onPass();
+      onPass(pinHash);
       return;
     }
     const next = afterWrongPin(current, Date.now());
@@ -101,9 +109,10 @@ export function PinPrompt({ store, reason, onPass, onForgot, cancel }: PinPrompt
       </>
     ) : null;
   return (
-    <div className="stack">
+    <>
       {waitLeft > 0 ? (
         <div className="gate">
+          {title && <h1 className="kid-title gate__title">{title}</h1>}
           <div className="gate__wait" role="timer" aria-live="polite">
             <p className="gate__question">{t.waitTitle}</p>
             <p className="gate__countdown">{formatWait(waitLeft)}</p>
@@ -113,14 +122,16 @@ export function PinPrompt({ store, reason, onPass, onForgot, cancel }: PinPrompt
         </div>
       ) : (
         <PinPad
+          title={title}
           label={t.enter}
           reason={reason}
           message={message}
           busy={busy ? t.checking : null}
+          covered={covered}
           onSubmit={(pin) => void submit(pin)}
           after={forgot}
         />
       )}
-    </div>
+    </>
   );
 }

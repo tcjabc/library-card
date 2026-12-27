@@ -30,7 +30,7 @@ const TAB_ICONS: Record<GrownUpTab, string> = {
 const householdQuery = (s: DataStore) => s.getCurrentHousehold();
 
 /**
- * #/grownups/<tab> — the grown-up area, behind the ParentGate (see App).
+ * #/grownups/<tab> — the grown-up area, behind the household PIN (GrownUpGate, see App).
  * Each tab has its own hash, so the back button moves between tabs; leaving
  * the area (back past the first tab, or "Back to readers") ends the session.
  */

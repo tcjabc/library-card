@@ -1,17 +1,32 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { navigate } from '../router';
 import { strings } from '../strings';
-import { ParentGate } from './ParentGate';
+import { GrownUpAsk } from './GrownUpAsk';
+import { openGrownUps } from './session';
 import { useGrownUpSession } from './useGrownUpSession';
 
-/** Wraps a grown-up screen: shows the gate until a grown-up session is unlocked. */
+const ThisDevice = lazy(() => import('./ThisDeviceAlone'));
+
+/** Wraps a grown-up screen: asks for the household PIN until a grown-up session is unlocked. */
 export function GrownUpGate({ children }: { children: ReactNode }) {
-  const { unlocked, unlock } = useGrownUpSession();
+  const { unlocked } = useGrownUpSession();
   if (unlocked) return <>{children}</>;
   return (
-    // The heading is the gate's own, so in the landscape band it sits with the question, beside the keys.
+    // The heading is the pad's own, so in the landscape band it sits with the question, beside the keys.
     <main className="page page--kid gate-page">
-      <ParentGate title={strings.gate.title} onPass={unlock} onCancel={() => navigate('/')} />
+      <GrownUpAsk
+        entry
+        title={strings.gate.title}
+        cancelLabel={strings.gate.cancel}
+        // No database, so no PIN to check and nothing to protect: only what this device knows about its storage.
+        whenBroken={
+          <Suspense fallback={null}>
+            <ThisDevice />
+          </Suspense>
+        }
+        onPass={openGrownUps}
+        onCancel={() => navigate('/')}
+      />
     </main>
   );
 }
