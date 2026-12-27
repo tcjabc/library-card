@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isGrownUpUnlocked, isPinUnlocked } from '../../grownups/session';
+import { isGrownUpUnlocked, isPinUnlocked, touchGrownUp } from '../../grownups/session';
 import { splashTiles } from '../../screens/splashTiles';
 import type { Reader } from '../../data';
 import { getActiveReaderId, setActiveReaderId } from '../activeReader';
 import {
   GROWN_UP_HIDDEN_GRACE_MS,
   GROWN_UP_IDLE_MS,
+  grownUpSessionAllowed,
   grownUpSignOutReason,
   readGrownUpReaderSession,
+  signInChildReader,
   signInGrownUpReader,
   signInStep,
   signOutGrownUpReader,
@@ -70,7 +72,7 @@ describe('signing in', () => {
   });
 
   it('uses the same PIN prompt (and so the same wrong-try counter and waits) as the guarded Settings actions', () => {
-    expect(read('screens/GrownUpSignIn.tsx')).toContain('<GrownUpCheck');
+    expect(read('screens/GrownUpSignIn.tsx')).toContain('<GrownUpAsk');
     expect(read('screens/GrownUpCheck.tsx')).toContain('<GrownUpAsk');
     expect(read('grownups/GrownUpAsk.tsx')).toContain('<PinPrompt');
     expect(read('grownups/pin/PinGuardProvider.tsx')).toContain('<PinPrompt');
@@ -79,16 +81,74 @@ describe('signing in', () => {
     expect(prompt).toContain('writePinAttempts(next)');
   });
 
-  it('signing in as a reader opens neither grown-up mode nor the 2-minute PIN window', () => {
-    signInGrownUpReader('mum');
+  it('one PIN: signing in opens the grown-up session and the 2-minute window too', () => {
+    signInGrownUpReader('mum', PIN_HASH);
     expect(getActiveReaderId()).toBe('mum');
     expect(readGrownUpReaderSession()).toEqual({ readerId: 'mum', lastActive: T0 });
+    expect(isGrownUpUnlocked()).toBe(true);
+    expect(isPinUnlocked(PIN_HASH)).toBe(true);
+    for (const file of ['screens/Splash.tsx', 'screens/CardLink.tsx']) expect(read(file), file).toContain('onPass={(pinHash) => {');
+  });
+
+  it('the check on a child’s screen, and the prompt itself, still open nothing', () => {
+    for (const file of ['screens/GrownUpCheck.tsx', 'grownups/GrownUpAsk.tsx']) {
+      const source = read(file);
+      for (const opener of ['unlockPinActions', 'unlockGrownUp', 'requireGrownUp', 'runAsGrownUp', 'openGrownUps', 'signInGrownUpReader']) expect(source, `${file}: ${opener}`).not.toContain(opener);
+    }
+  });
+});
+
+describe('where the grown-up session may stay open', () => {
+  const mum = { id: 'mum', kind: 'grown_up' as const };
+  const ada = { id: 'ada', kind: 'child' as const };
+
+  it('in Grown-ups and the developer tools, whoever is signed in (they ask for the PIN)', () => {
+    for (const path of ['/grownups', '/grownups/loans', '/dev', '/dev/stack']) {
+      expect(grownUpSessionAllowed(path, null, null)).toBe(true);
+      expect(grownUpSessionAllowed(path, 'ada', ada)).toBe(true);
+    }
+  });
+
+  it('elsewhere only while a grown-up is signed in in this tab', () => {
+    expect(grownUpSessionAllowed('/hub', 'mum', mum)).toBe(false); // signed in in another tab
+    signInGrownUpReader('mum', PIN_HASH);
+    expect(grownUpSessionAllowed('/hub', 'mum', null)).toBe(true); // their record still loading
+    expect(grownUpSessionAllowed('/hub', 'mum', mum)).toBe(true);
+    expect(grownUpSessionAllowed('/hub', 'ada', ada)).toBe(false);
+    expect(grownUpSessionAllowed('/', null, null)).toBe(false);
+    expect(grownUpSessionAllowed('/hub', 'mum', { id: 'mum', kind: 'child' })).toBe(false); // changed to a child
+  });
+
+  it('a child signing in after a grown-up gets the PIN at #/grownups', () => {
+    signInGrownUpReader('mum', PIN_HASH);
+    signInChildReader('ada');
+    expect(getActiveReaderId()).toBe('ada');
+    expect(readGrownUpReaderSession()).toBeNull();
     expect(isGrownUpUnlocked()).toBe(false);
     expect(isPinUnlocked(PIN_HASH)).toBe(false);
-    for (const file of ['screens/GrownUpSignIn.tsx', 'screens/GrownUpCheck.tsx', 'grownups/GrownUpAsk.tsx', 'screens/Splash.tsx', 'screens/CardLink.tsx', 'session/grownUpReader.ts']) {
-      const source = read(file);
-      for (const opener of ['unlockPinActions', 'unlockGrownUp', 'requireGrownUp', 'runAsGrownUp', 'openGrownUps']) expect(source, `${file}: ${opener}`).not.toContain(opener);
-    }
+    expect(read('screens/CardLink.tsx')).toContain('signInChildReader(reader.id)');
+    expect(read('screens/CardLink.tsx')).not.toContain('setActiveReaderId');
+  });
+
+  it('“Not you?” and every sign-out end it at once', () => {
+    signInGrownUpReader('mum', PIN_HASH);
+    signOutGrownUpReader();
+    expect(isGrownUpUnlocked()).toBe(false);
+    expect(isPinUnlocked(PIN_HASH)).toBe(false);
+    expect(read('screens/Hub.tsx')).toContain('signOutGrownUpReader();');
+  });
+
+  it('taps on a grown-up’s own screens keep it open: something listens on every screen', () => {
+    signInGrownUpReader('mum', PIN_HASH);
+    vi.setSystemTime(T0 + 4 * 60_000);
+    touchGrownUp();
+    vi.setSystemTime(T0 + 8 * 60_000);
+    expect(isGrownUpUnlocked()).toBe(true);
+    vi.setSystemTime(T0 + 10 * 60_000);
+    expect(isGrownUpUnlocked()).toBe(false);
+    // The taps are heard only while something is subscribed: the guard, mounted at the root.
+    expect(read('session/GrownUpReaderGuard.tsx')).toContain('useGrownUpUnlocked()');
+    expect(read('App.tsx')).toContain('<GrownUpReaderGuard />');
   });
 });
 
@@ -114,7 +174,7 @@ describe('signing out', () => {
   const watch = (t: ReturnType<typeof targets>) => watchGrownUpReader('mum', t as unknown as Targets);
 
   it('after 5 minutes without a tap or key', () => {
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     const stop = watch(targets());
     vi.advanceTimersByTime(GROWN_UP_IDLE_MS - 30_000);
     expect(getActiveReaderId()).toBe('mum');
@@ -125,7 +185,7 @@ describe('signing out', () => {
   });
 
   it('taps and keys keep them signed in', () => {
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     const t = targets();
     const stop = watch(t);
     vi.advanceTimersByTime(4 * 60_000);
@@ -146,7 +206,7 @@ describe('signing out', () => {
   };
 
   it('when the page stays hidden for more than 60 seconds (another app, the screen off)', () => {
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     const t = targets();
     const stop = watch(t);
     hide(t, 'hidden');
@@ -158,7 +218,7 @@ describe('signing out', () => {
   });
 
   it('coming back after more than 60 seconds signs out even if no timer ran while hidden', () => {
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     const t = targets();
     const stop = watch(t);
     hide(t, 'hidden');
@@ -170,7 +230,7 @@ describe('signing out', () => {
   });
 
   it('back within 60 seconds (the photo picker, the camera app): still signed in, and the next hide starts afresh', () => {
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     const t = targets();
     const stop = watch(t);
     hide(t, 'hidden');
@@ -188,7 +248,7 @@ describe('signing out', () => {
   });
 
   it('a reload (or the system reloading the page) within 60 seconds keeps them; after 60 seconds it does not', () => {
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     let t = targets();
     let stop = watch(t);
     hide(t, 'hidden');
@@ -228,7 +288,7 @@ describe('signing out', () => {
 
   it('children are never watched, and stopping the watch removes its listeners', () => {
     expect(read('session/GrownUpReaderGuard.tsx')).toContain("reader?.kind === 'grown_up' ? reader.id : null");
-    signInGrownUpReader('mum');
+    signInGrownUpReader('mum', PIN_HASH);
     const t = targets();
     const stop = watch(t);
     stop();

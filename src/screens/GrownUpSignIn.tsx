@@ -1,23 +1,24 @@
 import type { Reader } from '../data';
 import { signInStep } from '../session/grownUpReader';
+import { GrownUpAsk } from '../grownups/GrownUpAsk';
 import { strings } from '../strings';
-import { GrownUpCheck } from './GrownUpCheck';
 
 const t = strings.grownUpSignIn;
 
 interface GrownUpSignInProps {
   reader: Reader;
-  onPass: () => void;
+  /** `pinHash` is the household's hash that matched: it opens the grown-up session too. */
+  onPass: (pinHash: string) => void;
   onCancel: () => void;
 }
 
 /**
  * A grown-up reader proves they are one before their space opens: the household PIN, set first if
- * the household has none (GrownUpCheck). Passing here only signs them in
- * as a reader: it doesn't open the grown-up area or the 2-minute window for guarded Settings
- * actions. A child never gets here (their card is enough).
+ * the household has none (GrownUpAsk). The same PIN opens Grown-ups for as long as they stay
+ * signed in (signInGrownUpReader), unlike the check on a child's screen (GrownUpCheck), which opens
+ * nothing. A child never gets here (their card is enough).
  */
 export function GrownUpSignIn({ reader, onPass, onCancel }: GrownUpSignInProps) {
   if (signInStep(reader.kind, true) === 'none') return null;
-  return <GrownUpCheck reason={t.pinReason} onPass={onPass} onCancel={onCancel} />;
+  return <GrownUpAsk entry reason={t.pinReason} cancelLabel={t.cancel} onPass={onPass} onCancel={onCancel} />;
 }

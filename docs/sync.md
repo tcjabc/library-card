@@ -475,6 +475,11 @@ from all devices**, **Reset this device**, **Restore from backup**, and **Change
 - **Asked** on a big number pad with masked dots. The PIN that opens Grown-ups also unlocks the
   guarded actions for 2 minutes within that session (`openGrownUps`), as does entering it for one of
   them; leaving Grown-ups ends it. The checks on a child's screen open neither.
+- **One PIN for a grown-up reader** (1.65.0): signing in on the splash or with their card opens the same
+  session, and they move between their home and Grown-ups without another PIN. Outside Grown-ups and
+  the developer tools it stays open only while they are signed in in that tab (`grownUpSessionAllowed`,
+  enforced by `GrownUpReaderGuard`): "Not you?", their sign-out (5 idle minutes, 60 seconds hidden, the
+  app closed) or a child signing in ends it at once.
 - **Wrong PINs**, per device (localStorage, survives reloads, cleared by Reset this device): the
   first 4 cost nothing, the 5th means a 30-second wait, and each further wrong PIN doubles it, up to
   15 minutes. A right PIN starts over.

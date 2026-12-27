@@ -1085,6 +1085,8 @@ export const en = {
     moreFor: 'More for {name}',
     title: 'Grown-ups',
     backToReaders: 'Back to readers',
+    /** The same button for a grown-up signed in as a reader: their own home. */
+    home: 'Home',
     navLabel: 'Grown-up sections',
     storageError: 'Storage is unavailable: {message}',
     tabs: {

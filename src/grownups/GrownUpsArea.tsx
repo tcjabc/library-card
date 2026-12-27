@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useDataQuery, type DataStore } from '../data';
 import { href, navigate } from '../router';
-import { getActiveReaderId } from '../session/activeReader';
+import { getActiveReaderId, useActiveReaderId } from '../session/activeReader';
+import { isGrownUpSignedIn } from '../session/grownUpReader';
 import { fmt, strings } from '../strings';
 import { GROWN_UP_TABS, parseGrownUpsPath, tabPath, type GrownUpTab } from './helpers';
 import { SYNC_ENABLED } from '../sync/app';
@@ -32,7 +33,8 @@ const householdQuery = (s: DataStore) => s.getCurrentHousehold();
 /**
  * #/grownups/<tab> — the grown-up area, behind the household PIN (GrownUpGate, see App).
  * Each tab has its own hash, so the back button moves between tabs; leaving
- * the area (back past the first tab, or "Back to readers") ends the session.
+ * the area (back past the first tab, or "Back to readers") ends the session, except for a signed-in
+ * grown-up, who goes to and from their own home ("Home") without another PIN (GrownUpReaderGuard).
  */
 export default function GrownUpsArea({ path }: { path: string }) {
   const t = strings.grownups;
@@ -44,8 +46,9 @@ export default function GrownUpsArea({ path }: { path: string }) {
     if (!tab) navigate(tabPath('books'), { replace: true });
   }, [tab]);
 
-  const backToReaders = () => {
-    endGrownUpSession();
+  const signedIn = isGrownUpSignedIn(useActiveReaderId());
+  const leave = () => {
+    if (!signedIn) endGrownUpSession();
     navigate(getActiveReaderId() ? '/hub' : '/');
   };
 
@@ -57,8 +60,8 @@ export default function GrownUpsArea({ path }: { path: string }) {
           {household && <p className="muted small">{household.name}</p>}
         </div>
         {SYNC_ENABLED && <SyncIndicator />}
-        <button type="button" className="btn btn--accent" onClick={backToReaders}>
-          <span aria-hidden="true">←</span> {t.backToReaders}
+        <button type="button" className="btn btn--accent" onClick={leave}>
+          <span aria-hidden="true">←</span> {signedIn ? t.home : t.backToReaders}
         </button>
       </header>
 

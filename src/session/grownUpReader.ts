@@ -1,4 +1,5 @@
-import type { ReaderKind } from '../data';
+import type { Reader, ReaderKind } from '../data';
+import { endGrownUpSession, isGrownUpPath, openGrownUps } from '../grownups/session';
 import { clearActiveReader, setActiveReaderId } from './activeReader';
 
 /**
@@ -6,8 +7,11 @@ import { clearActiveReader, setActiveReaderId } from './activeReader';
  * signed in: 5 minutes without a tap or key, the page hidden for more than 60 seconds (another
  * app, another tab, the screen off) or the app closed and opened again all sign them out. Back
  * within 60 seconds (from the photo picker or the camera app, say) they are still signed in.
- * Children stay signed in as before. This is separate from grown-up mode (src/grownups/session.ts): signing
- * in as a reader never opens the grown-up area or the 2-minute PIN window.
+ * Children stay signed in as before.
+ *
+ * One PIN (1.65.0): signing in also opens the grown-up session (src/grownups/session.ts), so their
+ * space and Grown-ups don't each ask. Outside Grown-ups that session lasts only while they are
+ * signed in in this tab (grownUpSessionAllowed), and signing out ends it at once.
  *
  * The session lives in sessionStorage, which goes when the tab or app is closed.
  */
@@ -56,10 +60,37 @@ export function signInStep(kind: ReaderKind, hasPin: boolean): 'none' | 'pin' | 
   return hasPin ? 'pin' : 'setPin';
 }
 
-/** A grown-up passed the PIN: they are the active reader, for this session only. */
-export function signInGrownUpReader(readerId: string, now: number = Date.now()): void {
-  writeSession({ readerId, lastActive: now });
+/**
+ * A grown-up passed the PIN (`pinHash` is the hash it matched): they are the active reader, for
+ * this session only, and the grown-up session opens with it.
+ */
+export function signInGrownUpReader(readerId: string, pinHash: string): void {
+  writeSession({ readerId, lastActive: Date.now() });
   setActiveReaderId(readerId);
+  openGrownUps(pinHash);
+}
+
+/** A child signed in with their card: whatever a grown-up left open on this device closes first. */
+export function signInChildReader(readerId: string): void {
+  writeSession(null);
+  endGrownUpSession();
+  setActiveReaderId(readerId);
+}
+
+/** The active reader is a grown-up who signed in in this tab. */
+export function isGrownUpSignedIn(activeReaderId: string | null): boolean {
+  return activeReaderId !== null && readGrownUpReaderSession()?.readerId === activeReaderId;
+}
+
+/**
+ * Whether the grown-up session may stay open on `path`: always in Grown-ups and the developer
+ * tools (they ask for the PIN themselves); anywhere else only while a grown-up is signed in in this
+ * tab. `reader` is the active reader's record once it's loaded: one changed to a child doesn't count.
+ */
+export function grownUpSessionAllowed(path: string, activeReaderId: string | null, reader: Pick<Reader, 'id' | 'kind'> | null): boolean {
+  if (isGrownUpPath(path)) return true;
+  if (reader && reader.id === activeReaderId && reader.kind !== 'grown_up') return false;
+  return isGrownUpSignedIn(activeReaderId);
 }
 
 /** A tap or key press: the 5 minutes start again. */
@@ -78,9 +109,10 @@ function markHidden(at: number | null): void {
   writeSession(next);
 }
 
-/** Signs the grown-up out (back to the splash: reader screens send nobody there). */
+/** Signs the grown-up out (back to the splash: reader screens send nobody there), Grown-ups too. */
 export function signOutGrownUpReader(): void {
   writeSession(null);
+  endGrownUpSession();
   clearActiveReader();
 }
 

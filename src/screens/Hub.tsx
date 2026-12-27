@@ -6,7 +6,7 @@ import { useDueFinishes } from '../journeys/useDueFinishes';
 import { useToday } from '../lib/clock';
 import { dueStatus, needsAttention } from '../library/due';
 import { href, navigate } from '../router';
-import { clearActiveReader } from '../session/activeReader';
+import { signOutGrownUpReader } from '../session/grownUpReader';
 import { fmt, strings } from '../strings';
 import { GrownUpsLink } from './GrownUpsLink';
 import { useCompletionCheck, useJourneyStatus } from './journeys/useJourneyStatus';
@@ -35,7 +35,8 @@ export function Hub({ reader }: { reader: Reader }) {
   useCompletionCheck(store, reader.id);
 
   const notMe = () => {
-    clearActiveReader();
+    // Whoever it was: a grown-up's session, and Grown-ups with it, ends here.
+    signOutGrownUpReader();
     navigate('/');
   };
 

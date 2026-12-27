@@ -8,7 +8,8 @@ import { useSyncExternalStore } from 'react';
  *   gate again (the stored time is checked, never trusted blindly).
  * - Each tap or key press while unlocked pushes the expiry out, so it ends
  *   after IDLE_MS of inactivity.
- * - Leaving the grown-up area ends it (see App's route watcher).
+ * - Outside the grown-up area it lasts only while a grown-up is signed in as a reader in this tab
+ *   (GrownUpReaderGuard, src/session/grownUpReader.ts); for anyone else leaving ends it.
  * - Expiry is re-checked when the page becomes visible again, because phones
  *   pause timers while asleep.
  */
@@ -190,7 +191,7 @@ export function useGrownUpUnlocked(): boolean {
   return useSyncExternalStore(subscribe, isGrownUpUnlocked, () => false);
 }
 
-/** Paths that make up the grown-up area. Leaving them ends the session. */
+/** Paths that make up the grown-up area, which ask for the PIN themselves. */
 export function isGrownUpPath(path: string): boolean {
   return path === '/dev' || path.startsWith('/dev/') || path === '/grownups' || path.startsWith('/grownups/');
 }

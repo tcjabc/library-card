@@ -97,8 +97,8 @@ function ReaderPicker() {
         <Sheet title={fmt(strings.grownUpSignIn.title, { name: signingIn.display_name })} onClose={() => setSigningIn(null)}>
           <GrownUpSignIn
             reader={signingIn}
-            onPass={() => {
-              signInGrownUpReader(signingIn.id);
+            onPass={(pinHash) => {
+              signInGrownUpReader(signingIn.id, pinHash);
               setSigningIn(null);
               navigate('/hub');
             }}

@@ -2,8 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useDataQuery, type DataStore } from '../data';
 import { isIosBrowserTab } from '../lib/platform';
 import { href, navigate } from '../router';
-import { setActiveReaderId } from '../session/activeReader';
-import { signInGrownUpReader } from '../session/grownUpReader';
+import { signInChildReader, signInGrownUpReader } from '../session/grownUpReader';
 import { fmt, strings } from '../strings';
 import { GrownUpSignIn } from './GrownUpSignIn';
 
@@ -20,7 +19,7 @@ export function CardLink({ token }: { token: string }) {
 
   useEffect(() => {
     if (reader && reader.kind !== 'grown_up') {
-      setActiveReaderId(reader.id);
+      signInChildReader(reader.id);
       navigate('/hub', { replace: true });
     }
   }, [reader]);
@@ -31,8 +30,8 @@ export function CardLink({ token }: { token: string }) {
         <h1 className="kid-title">{fmt(strings.grownUpSignIn.title, { name: reader.display_name })}</h1>
         <GrownUpSignIn
           reader={reader}
-          onPass={() => {
-            signInGrownUpReader(reader.id);
+          onPass={(pinHash) => {
+            signInGrownUpReader(reader.id, pinHash);
             navigate('/hub', { replace: true });
           }}
           onCancel={() => navigate('/', { replace: true })}
