@@ -71,7 +71,9 @@ describe('sheets', () => {
       const text = readFileSync(file, 'utf8');
       if (!text.includes('footer={')) continue;
       // In a file whose sheet has a footer, every submit button in it names its form.
-      const footers = text.split('footer={').slice(1).map((part) => part.slice(0, part.indexOf('\n      }')));
+      // A footer ends at the brace indented like its own line.
+      const footers = [...text.replace(/\r\n/g, '\n').matchAll(/^( *)footer=\{\n[\s\S]*?\n\1\}$/gm)].map((m) => m[0]);
+      expect(footers.length, file).toBe(text.split(/footer=\{\r?\n/).length - 1);
       for (const footer of footers) {
         for (const m of footer.matchAll(/<button[^>]*type="submit"[^>]*>/g)) if (!/form=\{/.test(m[0])) offenders.push(`${file.slice(SRC.length + 1)}: ${m[0]}`);
       }

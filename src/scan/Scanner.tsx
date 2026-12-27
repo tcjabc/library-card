@@ -39,8 +39,8 @@ export interface ScannerProps {
    * The last camera chosen is remembered per mode on this device.
    */
   camera?: CameraMode;
-  /** Shown over the preview instead of the default hint. */
-  hint?: string;
+  /** Shown over the preview instead of the default hint; null for none (ScanSheet shows it beside the camera). */
+  hint?: string | null;
   /** Replaces the hint temporarily, e.g. "Try the other barcode". */
   notice?: string | null;
   /** The same value is ignored until it has been out of view this long. Default 2500 ms. */
@@ -295,6 +295,7 @@ export function Scanner({
 
   const t = strings.scanner;
   const guide = camera === 'card' ? 'card' : camera === 'pairing' ? 'square' : 'barcode';
+  const caption = notice ?? (hint === undefined ? t.hint : hint);
   const mirrored = active.facing === 'user' && status === 'running';
   return (
     <div className={['scanner', mirrored && 'scanner--mirrored', className].filter(Boolean).join(' ')}>
@@ -305,9 +306,9 @@ export function Scanner({
         </div>
       )}
       {status === 'starting' && <p className="scanner__status">{t.starting}</p>}
-      {status === 'running' && (
+      {status === 'running' && caption && (
         <p className={notice ? 'scanner__hint scanner__hint--notice' : 'scanner__hint'} role={notice ? 'status' : undefined}>
-          {notice ?? hint ?? t.hint}
+          {caption}
         </p>
       )}
       {status === 'error' && errorKind && (

@@ -1,23 +1,32 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { newNoIsbnBookKey, type Book, type DataStore } from '../data';
 import { BookScanner } from '../scan/BookScanner';
 import { fmt, strings } from '../strings';
 import { BookSheet, type BookSheetMode } from './BookSheet';
 import { BookLookupError, lookupIsbn, normaliseIsbn } from './lookup';
 
-/**
- * Finds the book in hand: scan its barcode, type the ISBN, or "No barcode?"
- * (title + photo, with a noisbn-… key). Uses the same rules as adding Home
- * books: a found book with a cover is ready; no cover or not found opens the
- * add/fix sheet. Calls onBook with a book that is saved in the store.
- */
-
 type State =
   | { kind: 'scan' }
   | { kind: 'looking'; isbn: string }
   | { kind: 'message'; text: string; isbn?: string };
 
-export function BookFinder({ store, onBook }: { store: DataStore; onBook: (book: Book) => void }) {
+/** The finder's parts, for a ScanSheet: `sheet` goes beside it, not in it. */
+export interface BookFinderParts {
+  camera: ReactNode;
+  hint: string;
+  info: ReactNode;
+  footer: ReactNode;
+  sheet: ReactNode;
+}
+
+/**
+ * Finds the book in hand: scan its barcode, type the ISBN, or "No barcode?"
+ * (title + photo, with a noisbn-… key). Uses the same rules as adding Home
+ * books: a found book with a cover is ready; no cover or not found opens the
+ * add/fix sheet. Calls onBook with a book that is saved in the store, then is
+ * ready for the next one, with nothing left of the last.
+ */
+export function useBookFinder(store: DataStore, onBook: (book: Book) => void | Promise<void>): BookFinderParts {
   const t = strings.bookFinder;
   const [state, setState] = useState<State>({ kind: 'scan' });
   const [sheet, setSheet] = useState<BookSheetMode | null>(null);
@@ -26,6 +35,18 @@ export function BookFinder({ store, onBook }: { store: DataStore; onBook: (book:
   const inputId = useId();
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
+  const onBookRef = useRef(onBook);
+  useEffect(() => {
+    onBookRef.current = onBook;
+  });
+
+  /** Hands the book over; the camera stays off until the caller has moved on. */
+  const found = useCallback(async (book: Book) => {
+    await onBookRef.current(book);
+    setTyped('');
+    setShowTyping(false);
+    setState({ kind: 'scan' });
+  }, []);
 
   const find = useCallback(
     async (isbn: string) => {
@@ -43,7 +64,7 @@ export function BookFinder({ store, onBook }: { store: DataStore; onBook: (book:
           setState({ kind: 'scan' });
           setSheet({ kind: 'add-cover', book });
         } else {
-          onBook(book);
+          await found(book);
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -51,7 +72,7 @@ export function BookFinder({ store, onBook }: { store: DataStore; onBook: (book:
         setState({ kind: 'message', text: invalid ? strings.lookup.invalidIsbn : strings.lookup.network, isbn: invalid ? undefined : isbn });
       }
     },
-    [store, onBook],
+    [store, found],
   );
 
   const onTyped = (event: FormEvent) => {
@@ -64,32 +85,18 @@ export function BookFinder({ store, onBook }: { store: DataStore; onBook: (book:
     void find(isbn);
   };
 
-  return (
-    <div className="stack book-finder">
-      {state.kind === 'scan' && !sheet && <BookScanner mode="book" onIsbn={(isbn) => void find(isbn)} />}
-      {state.kind === 'looking' && <p className="kid-lead center-text">{fmt(strings.lookup.searching, { isbn: state.isbn })}</p>}
-      {state.kind === 'message' && (
-        <div className="alert stack">
-          <p>{state.text}</p>
-          <div className="row">
-            {state.isbn && (
-              <button type="button" className="btn" onClick={() => void find(state.isbn!)}>
-                {strings.common.retry}
-              </button>
-            )}
-            {state.isbn && (
-              <button type="button" className="btn" onClick={() => setSheet({ kind: 'new', isbn: state.isbn! })}>
-                {strings.grownups.books.addManually}
-              </button>
-            )}
-            <button type="button" className="btn" onClick={() => setState({ kind: 'scan' })}>
-              {t.scanAgain}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="row book-finder__alternatives">
+  const info = (
+    <>
+      <div role="status">
+        {state.kind === 'looking' && <p className="kid-lead">{fmt(strings.lookup.searching, { isbn: state.isbn })}</p>}
+        {state.kind === 'message' && <p className="alert">{state.text}</p>}
+      </div>
+      <div className="row">
+        {state.kind === 'message' && state.isbn && (
+          <button type="button" className="btn" onClick={() => setSheet({ kind: 'new', isbn: state.isbn! })}>
+            {strings.grownups.books.addManually}
+          </button>
+        )}
         <button type="button" className="btn" onClick={() => setSheet({ kind: 'new', isbn: newNoIsbnBookKey() })}>
           {t.noBarcode}
         </button>
@@ -116,20 +123,38 @@ export function BookFinder({ store, onBook }: { store: DataStore; onBook: (book:
           </button>
         </form>
       )}
-
-      {sheet && (
-        <BookSheet
-          key={sheet.kind === 'new' ? sheet.isbn : sheet.book.isbn}
-          mode={sheet}
-          store={store}
-          saveLabel={t.useThisBook}
-          onSaved={(book) => {
-            setSheet(null);
-            onBook(book);
-          }}
-          onClose={() => setSheet(null)}
-        />
-      )}
-    </div>
+    </>
   );
+
+  return {
+    camera: state.kind === 'scan' && !sheet ? <BookScanner mode="book" hint={null} onIsbn={(isbn) => void find(isbn)} /> : 'off',
+    hint: strings.scanner.hint,
+    info,
+    footer: state.kind === 'message' && (
+      <div className="row">
+        <button type="button" className="btn btn--primary" onClick={() => setState({ kind: 'scan' })}>
+          {t.scanAgain}
+        </button>
+        {state.isbn && (
+          <button type="button" className="btn" onClick={() => void find(state.isbn!)}>
+            {strings.common.retry}
+          </button>
+        )}
+      </div>
+    ),
+    sheet: sheet && (
+      <BookSheet
+        key={sheet.kind === 'new' ? sheet.isbn : sheet.book.isbn}
+        mode={sheet}
+        store={store}
+        saveLabel={t.useThisBook}
+        onSaved={(book) => {
+          setSheet(null);
+          setState({ kind: 'looking', isbn: book.isbn });
+          void found(book);
+        }}
+        onClose={() => setSheet(null)}
+      />
+    ),
+  };
 }

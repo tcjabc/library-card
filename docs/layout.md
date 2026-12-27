@@ -44,7 +44,7 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | `--hub-tile-height` | 9rem (two kid buttons), 13rem in `LANDSCAPE_BAND`, 8.5rem in `PHONE_LANDSCAPE_BAND` | The hub's tiles. A fixed height, never `vh`: Chrome 103's `100vh` is the height with its bars hidden. |
 | `--back-fab-size` / `--back-fab-inset` | 3.5rem (`--tap-target`) / 1rem (`--space-4`) | The round Back button (`BackFab`, `.back-fab`): fixed in the top-left corner, as far in as the page's padding (more on a notched screen). The journey screen since 1.38.0. |
 | `--segmented-height` / `--segmented-height-compact` | 3rem / 2.75rem | Segmented rows; compact in the phone rail. |
-| `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | Camera viewfinders. |
+| `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | The reader card scanner on the splash. Every other camera is in the scan sheet, sized by the room it has. |
 | `--tap-target` / `--tap-target-lg` | 3.5rem / 4.5rem | Kid tap targets (56 px at least). |
 | `--shelf-columns` | 3 | Covers per row on the cover shelf upright (all sizes, phones too). |
 | `--shelf-cover-height` | 12.375rem (198 px) in `LANDSCAPE_BAND`, 9rem in `PHONE_LANDSCAPE_BAND` | The cover shelf's row height in the bands: as many covers as fit at that height (8 per row and 2 rows at 1280×620). |
@@ -198,6 +198,38 @@ the page whatever its z-index, and everything outside it is inert.
   menu's first item, the cover a view closes back to, the Bookstack after its overview, the stack sheet's
   bar). `base.css` draws no ring on a marked element; the mark goes when it loses the focus or at the next key
   press, so Tab and the arrows show the ring as before. Any new code that moves the focus uses these.
+
+## The scan sheet
+
+`src/scan/ScanSheet.tsx`, `scanSheet.css`. Every scan happens in one sheet, apart from a reader's card on the
+splash (`Splash.tsx`, `CardScanner`). It has a **camera slot** and an **info side** (hint, result, other ways in,
+typed ISBN) with the main actions pinned under it.
+
+```
+LANDSCAPE_BAND                          elsewhere
+┌───────────────────────────────┐       ┌──────────────────┐
+│ Scan to add                 ✕ │       │ Scan to add    ✕ │
+│ hint, result   │ ┌──────────┐ │       │ ┌──────────────┐ │
+│ (scrolls)      │ │  camera  │ │       │ │    camera    │ │
+│ ───────────────│ │          │ │       │ └──────────────┘ │
+│ [Add] [Another]│ └──────────┘ │       │ hint, result     │
+└───────────────────────────────┘       │ [Add] [Another]  │
+                                        └──────────────────┘
+```
+
+- **The camera is sized by the room left, never by `vh`** (Chrome 103's is taller than the screen, and it says
+  nothing about what sits above). The sheet is always as tall as a sheet may be, and the camera takes a fixed
+  share: half the width and the body's whole height in the band, 11/20 of the body's height elsewhere. The info
+  side and its actions share one box, so nothing in them moves the camera: it is the same size while it starts,
+  scans, fails and after a scan (then the slot says "Camera off").
+- Only the info side scrolls. Hint, switch camera and ✕ keep their places. With a soft keyboard open and very
+  little height left the camera hides and the sheet scrolls as one.
+- **`camera`** is a scanner, `'off'`, or `null` for a step without one (a plain sheet, the same dialog): the
+  borrow and join sheets go through their steps without closing.
+- **Over a form** it is mounted beside the form's `Sheet`, never in its body (`ScanOneSheet` for one barcode,
+  `BookFinderSheet` for a book), so typed fields stay. A sheet opened over it (add a book by hand) stops the camera.
+- **Back** closes only the top sheet: `useBackClose` (`src/ui/useBackClose.ts`), the book focus view's history
+  entry, shared.
 
 ## Covers on shelves (1.40.0)
 

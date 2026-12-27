@@ -32,8 +32,8 @@ export interface BookScannerProps {
   onError?: (kind: ScannerErrorKind, error: unknown) => void;
   paused?: boolean;
   className?: string;
-  /** Replaces the mode's own hint (e.g. "Point the camera at the barcode on the library card"). */
-  hint?: string;
+  /** Replaces the mode's own hint; null for none (ScanSheet shows it beside the camera). */
+  hint?: string | null;
 }
 
 export function BookScanner({
@@ -89,7 +89,7 @@ export function BookScanner({
       onResult={onResult}
       onError={onError}
       paused={paused}
-      hint={hint ?? (mode === 'sticker' ? strings.scanner.stickerHint : undefined)}
+      hint={hint === undefined && mode === 'sticker' ? strings.scanner.stickerHint : hint}
       notice={message ?? notice}
       className={className}
     />

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { BookFinder } from '../../books/BookFinder';
 import { ReadButton } from '../../books/ReadButton';
+import { useBookFinder } from '../../books/useBookFinder';
 import { useReadAction } from '../../books/useReadAction';
 import { DEFAULT_LOAN_DAYS, useDataQuery, type Book, type DataStore, type Library, type Loan, type Reader } from '../../data';
 import { formatCalendarDate } from '../../lib/dates';
@@ -9,10 +9,10 @@ import { getLastLibraryId, setLastLibraryId } from '../../library/lastLibrary';
 import { currentLoansOf } from '../../library/loans';
 import { chooseLibrary } from '../../library/sticker';
 import { BookScanner } from '../../scan/BookScanner';
+import { ScanSheet } from '../../scan/ScanSheet';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
 import { confettiBurst } from '../../ui/confetti';
-import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 
 /**
@@ -21,7 +21,8 @@ import { useToast } from '../../ui/Toast';
  * today + the library's loan length. A book someone in the house has out
  * right now says so first ("Ada already borrowed this"), with "I read this!"
  * (for the active reader) and "Borrow it too" (a second loan). A book borrowed
- * and returned before just starts a new loan.
+ * and returned before just starts a new loan. One ScanSheet all along: finding the book and its
+ * sticker use the camera, the other steps are a plain sheet.
  */
 
 type Step =
@@ -66,6 +67,8 @@ export function BorrowSheet({ store, reader, today, onClose }: BorrowSheetProps)
     [store, reader.id, reader.household_id],
   );
 
+  const finder = useBookFinder(store, onBook);
+
   const sticker = step.kind === 'confirm' ? step.sticker : null;
   const suggested = useMemo(
     () => chooseLibrary(libraries, { sticker, lastUsedId: getLastLibraryId() }),
@@ -98,89 +101,92 @@ export function BorrowSheet({ store, reader, today, onClose }: BorrowSheetProps)
     }
   };
 
-  return (
-    <Sheet title={t.title} onClose={onClose}>
-      {step.kind === 'find' && (
-        <div className="stack">
-          <p className="kid-lead">{t.findIntro}</p>
-          <BookFinder store={store} onBook={(book) => void onBook(book)} />
-        </div>
-      )}
-
-      {step.kind === 'already' && (
-        <div className="center-stack">
-          <BookSummary book={step.book} />
-          <p className="kid-lead">{step.borrower === null ? t.alreadyYou : fmt(t.alreadyOther, { name: step.borrower })}</p>
-          {step.loan.due_date && <p className="muted">{fmt(t.alreadyDue, { date: formatCalendarDate(step.loan.due_date) })}</p>}
-          <ReadButton
-            title={step.book.title}
-            count={step.readCount}
-            waiting={waiting.has(step.book.isbn)}
-            onRead={(e) => {
-              // The read is for the reader using the app, whoever borrowed the book.
-              read(step.book.isbn, step.book.title, step.readCount > 0, e);
-            }}
-          />
-          {sheet}
-          <button type="button" className="btn btn--big" onClick={() => setStep({ kind: 'sticker', book: step.book })}>
-            <span aria-hidden="true">📚</span> {t.borrowToo}
-          </button>
-        </div>
-      )}
-
-      {step.kind === 'sticker' && (
-        <div className="stack">
-          <BookSummary book={step.book} />
-          <p className="kid-lead">
-            <span aria-hidden="true">🏷️ </span>
-            {t.stickerIntro}
-          </p>
-          <BookScanner mode="sticker" onSticker={(value) => setStep({ kind: 'confirm', book: step.book, sticker: value })} />
-          <div className="row">
-            <button type="button" className="btn btn--big" onClick={() => setStep({ kind: 'confirm', book: step.book, sticker: null })}>
-              {t.skip}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step.kind === 'confirm' && (
-        <div className="stack">
-          <BookSummary book={step.book} />
-          {libraries.length > 1 && (
-            <div className="stack">
-              <p className="field-label">{t.whichLibrary}</p>
-              <div className="chip-row" role="group" aria-label={t.whichLibrary}>
-                {libraries.map((lib) => (
-                  <button
-                    key={lib.id}
-                    type="button"
-                    className="chip"
-                    aria-pressed={library?.id === lib.id}
-                    onClick={() => setChoice(lib.id)}
-                  >
-                    {lib.name}
-                  </button>
-                ))}
+  const scan =
+    step.kind === 'find'
+      ? { camera: finder.camera, hint: t.findIntro, footer: finder.footer }
+      : step.kind === 'sticker'
+        ? {
+            camera: <BookScanner mode="sticker" hint={null} onSticker={(value) => setStep({ kind: 'confirm', book: step.book, sticker: value })} />,
+            hint: t.stickerIntro,
+            footer: (
+              <div className="row">
+                <button type="button" className="btn btn--big" onClick={() => setStep({ kind: 'confirm', book: step.book, sticker: null })}>
+                  {t.skip}
+                </button>
               </div>
-            </div>
-          )}
-          {libraries.length === 1 && library && <p className="muted">{fmt(t.fromLibrary, { library: library.name })}</p>}
-          <p className="kid-lead">{fmt(t.dueBackPreview, { date: formatCalendarDate(dueDate) })}</p>
-          {step.sticker && <p className="muted small">{fmt(t.stickerScanned, { sticker: step.sticker })}</p>}
-          <div className="row">
-            <button
-              type="button"
-              className="btn btn--accent btn--big"
-              disabled={busy}
-              onClick={(e) => void borrow(step.book, e.currentTarget)}
-            >
-              <span aria-hidden="true">📚</span> {t.borrowIt}
+            ),
+          }
+        : { camera: null };
+
+  return (
+    <>
+      <ScanSheet title={t.title} onClose={onClose} {...scan}>
+        {step.kind === 'find' && finder.info}
+
+        {step.kind === 'already' && (
+          <div className="center-stack">
+            <BookSummary book={step.book} />
+            <p className="kid-lead">{step.borrower === null ? t.alreadyYou : fmt(t.alreadyOther, { name: step.borrower })}</p>
+            {step.loan.due_date && <p className="muted">{fmt(t.alreadyDue, { date: formatCalendarDate(step.loan.due_date) })}</p>}
+            <ReadButton
+              title={step.book.title}
+              count={step.readCount}
+              waiting={waiting.has(step.book.isbn)}
+              onRead={(e) => {
+                // The read is for the reader using the app, whoever borrowed the book.
+                read(step.book.isbn, step.book.title, step.readCount > 0, e);
+              }}
+            />
+            <button type="button" className="btn btn--big" onClick={() => setStep({ kind: 'sticker', book: step.book })}>
+              <span aria-hidden="true">📚</span> {t.borrowToo}
             </button>
           </div>
-        </div>
-      )}
-    </Sheet>
+        )}
+
+        {step.kind === 'sticker' && (
+          <BookSummary book={step.book} />
+        )}
+
+        {step.kind === 'confirm' && (
+          <div className="stack">
+            <BookSummary book={step.book} />
+            {libraries.length > 1 && (
+              <div className="stack">
+                <p className="field-label">{t.whichLibrary}</p>
+                <div className="chip-row" role="group" aria-label={t.whichLibrary}>
+                  {libraries.map((lib) => (
+                    <button
+                      key={lib.id}
+                      type="button"
+                      className="chip"
+                      aria-pressed={library?.id === lib.id}
+                      onClick={() => setChoice(lib.id)}
+                    >
+                      {lib.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {libraries.length === 1 && library && <p className="muted">{fmt(t.fromLibrary, { library: library.name })}</p>}
+            <p className="kid-lead">{fmt(t.dueBackPreview, { date: formatCalendarDate(dueDate) })}</p>
+            {step.sticker && <p className="muted small">{fmt(t.stickerScanned, { sticker: step.sticker })}</p>}
+            <div className="row">
+              <button
+                type="button"
+                className="btn btn--accent btn--big"
+                disabled={busy}
+                onClick={(e) => void borrow(step.book, e.currentTarget)}
+              >
+                <span aria-hidden="true">📚</span> {t.borrowIt}
+              </button>
+            </div>
+          </div>
+        )}
+      </ScanSheet>
+      {finder.sheet}
+      {sheet}
+    </>
   );
 }
 

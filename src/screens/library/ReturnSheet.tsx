@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { pickStickerWinner, type Book, type DataStore, type Loan, type Reader } from '../../data';
 import { BookScanner } from '../../scan/BookScanner';
+import { ScanSheet } from '../../scan/ScanSheet';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
-import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
 
 /**
@@ -48,23 +48,13 @@ export function ReturnSheet({ store, reader, onClose }: { store: DataStore; read
   };
 
   return (
-    <Sheet title={t.title} onClose={onClose}>
-      {!found ? (
-        <div className="stack">
-          <p className="kid-lead">
-            <span aria-hidden="true">🏷️ </span>
-            {t.intro}
-          </p>
-          <BookScanner mode="sticker" message={message} onSticker={(value) => void onSticker(value)} />
-        </div>
-      ) : (
-        <div className="center-stack">
-          <div className="book-summary">
-            <div className="book-summary__cover">
-              <BookCover title={found.book?.title ?? strings.shelf.thisBook} coverUrl={found.book?.cover_url ?? null} />
-            </div>
-          </div>
-          <p className="kid-title">{fmt(t.confirm, { title: found.book?.title ?? strings.shelf.thisBook })}</p>
+    <ScanSheet
+      title={t.title}
+      onClose={onClose}
+      camera={found ? 'off' : <BookScanner mode="sticker" hint={null} message={message} onSticker={(value) => void onSticker(value)} />}
+      hint={t.intro}
+      footer={
+        found && (
           <div className="row">
             <button type="button" className="btn btn--accent btn--big" disabled={busy} onClick={() => void confirm()}>
               {t.yes}
@@ -73,8 +63,19 @@ export function ReturnSheet({ store, reader, onClose }: { store: DataStore; read
               {t.notNow}
             </button>
           </div>
-        </div>
+        )
+      }
+    >
+      {found && (
+        <>
+          <p className="kid-title">{fmt(t.confirm, { title: found.book?.title ?? strings.shelf.thisBook })}</p>
+          <div className="book-summary">
+            <div className="book-summary__cover">
+              <BookCover title={found.book?.title ?? strings.shelf.thisBook} coverUrl={found.book?.cover_url ?? null} />
+            </div>
+          </div>
+        </>
       )}
-    </Sheet>
+    </ScanSheet>
   );
 }

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useState, type ChangeEve
 import { normaliseIsbn } from '../books/isbn';
 import type { CropResult } from '../books/crop/CropScreen';
 import { collectionIdForIsbn, isDataStoreError, MAX_EXPECTED_COUNT, useDataQuery, type BookKey, type Collection, type DataStore, type Household } from '../data';
-import { BookScanner } from '../scan/BookScanner';
+import { ScanOneSheet } from '../scan/ScanOneSheet';
 import { fmt, strings } from '../strings';
 import { BookCover } from '../ui/BookCover';
 import { ConfirmSheet } from '../ui/ConfirmSheet';
@@ -129,146 +129,150 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
   };
 
   return (
-    <Sheet
-      title={collection ? fmt(t.editTitle, { title: collection.title }) : t.newTitle}
-      onClose={onClose}
-      footer={
-        <div className="row">
-          <button type="submit" form={formId} className="btn btn--primary" disabled={busy}>
-            {busy ? strings.common.saving : collection ? t.save : t.create}
-          </button>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>
-            {strings.common.cancel}
-          </button>
-          {!collection && summary.count > 0 && <span className="small muted">{fmt(t.pickSelected, { count: summary.count })}</span>}
-        </div>
-      }
-    >
-      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
-        <label htmlFor={ids.title} className="field-label">
-          {t.titleLabel}
-        </label>
-        <input id={ids.title} className="input" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" maxLength={200} />
-
-        <div className="book-sheet__photo">
-          <div className="book-sheet__preview">
-            <BookCover title={title.trim() || t.newTitle} coverUrl={coverUrl} seed={collection?.id ?? 'new'} fit="whole" />
+    <>
+      <Sheet
+        title={collection ? fmt(t.editTitle, { title: collection.title }) : t.newTitle}
+        onClose={onClose}
+        footer={
+          <div className="row">
+            <button type="submit" form={formId} className="btn btn--primary" disabled={busy}>
+              {busy ? strings.common.saving : collection ? t.save : t.create}
+            </button>
+            <button type="button" className="btn" onClick={onClose} disabled={busy}>
+              {strings.common.cancel}
+            </button>
+            {!collection && summary.count > 0 && <span className="small muted">{fmt(t.pickSelected, { count: summary.count })}</span>}
           </div>
-          <div className="stack">
-            <p className="field-label">{t.cover}</p>
-            <label htmlFor={ids.photo} className="btn">
-              📷 {coverUrl ? strings.bookSheet.changePhoto : strings.bookSheet.addPhoto}
-            </label>
-            <input id={ids.photo} className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={onPhoto} disabled={busy} />
-          </div>
-        </div>
+        }
+      >
+        <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
+          <label htmlFor={ids.title} className="field-label">
+            {t.titleLabel}
+          </label>
+          <input id={ids.title} className="input" value={title} onChange={(e) => setTitle(e.target.value)} autoComplete="off" maxLength={200} />
 
-        <label htmlFor={ids.isbn} className="field-label">
-          {t.boxIsbn}
-        </label>
-        <div className="row">
+          <div className="book-sheet__photo">
+            <div className="book-sheet__preview">
+              <BookCover title={title.trim() || t.newTitle} coverUrl={coverUrl} seed={collection?.id ?? 'new'} fit="whole" />
+            </div>
+            <div className="stack">
+              <p className="field-label">{t.cover}</p>
+              <label htmlFor={ids.photo} className="btn">
+                📷 {coverUrl ? strings.bookSheet.changePhoto : strings.bookSheet.addPhoto}
+              </label>
+              <input id={ids.photo} className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={onPhoto} disabled={busy} />
+            </div>
+          </div>
+
+          <label htmlFor={ids.isbn} className="field-label">
+            {t.boxIsbn}
+          </label>
+          <div className="row">
+            <input
+              id={ids.isbn}
+              className="input"
+              inputMode="numeric"
+              autoComplete="off"
+              value={isbn}
+              onChange={(e) => setIsbn(e.target.value)}
+              placeholder={strings.grownups.books.manualPlaceholder}
+              aria-describedby={`${ids.isbn}-help`}
+            />
+            <button type="button" className="btn" onClick={() => setScanning(true)}>
+              📷 {t.scanBox}
+            </button>
+          </div>
+          <p id={`${ids.isbn}-help`} className="small muted">
+            {t.boxIsbnHelp}
+          </p>
+
+          <label htmlFor={ids.expected} className="field-label">
+            {t.expected}
+          </label>
           <input
-            id={ids.isbn}
-            className="input"
+            id={ids.expected}
+            className="input input--short"
             inputMode="numeric"
-            autoComplete="off"
-            value={isbn}
-            onChange={(e) => setIsbn(e.target.value)}
-            placeholder={strings.grownups.books.manualPlaceholder}
-            aria-describedby={`${ids.isbn}-help`}
+            value={expected}
+            onChange={(e) => setTypedExpected(e.target.value)}
+            aria-describedby={`${ids.expected}-help`}
           />
-          <button type="button" className="btn" onClick={() => setScanning((v) => !v)}>
-            {scanning ? t.stopScan : `📷 ${t.scanBox}`}
-          </button>
-        </div>
-        <p id={`${ids.isbn}-help`} className="small muted">
-          {t.boxIsbnHelp}
-        </p>
-        {scanning && (
-          <BookScanner
-            mode="book"
-            onIsbn={(value) => {
-              setIsbn(value);
-              setScanning(false);
+          <p id={`${ids.expected}-help`} className="small muted">
+            {t.expectedHelp}
+          </p>
+
+          {error && (
+            <div className="alert alert--danger stack" role="alert">
+              <p>{error.text}</p>
+              {error.existing && onOpenExisting && (
+                <div className="row">
+                  <button type="button" className="btn btn--small" onClick={() => onOpenExisting(error.existing!)}>
+                    {t.openExisting}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {!collection && (
+            <section className="stack" aria-labelledby={ids.pick}>
+              <h3 id={ids.pick}>{t.pickHeading}</h3>
+              <p className="small muted">{t.pickHelp}</p>
+              {picking ? (
+                <>
+                  <label htmlFor={ids.numbered} className="grownups__check">
+                    <input id={ids.numbered} type="checkbox" role="switch" checked={numbered} onChange={(e) => setNumbered(e.target.checked)} />
+                    {t.pickNumbered}
+                  </label>
+                  <BookPicker candidates={candidates ?? null} picked={picked} numbered={numbered} onToggle={(k) => setPicked((p) => togglePick(p, k))} />
+                </>
+              ) : (
+                <div className="row">
+                  <button type="button" className="btn" onClick={() => setPicking(true)}>
+                    📚 {t.pickOpen}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+        </form>
+        {confirmMove && (
+          <ConfirmSheet
+            title={moveConfirmTitle(summary) ?? ''}
+            confirmLabel={t.save}
+            onClose={() => setConfirmMove(false)}
+            onConfirm={async () => {
+              setConfirmMove(false);
+              await write();
             }}
-          />
+          >
+            <p>{t.moveBody}</p>
+          </ConfirmSheet>
         )}
-
-        <label htmlFor={ids.expected} className="field-label">
-          {t.expected}
-        </label>
-        <input
-          id={ids.expected}
-          className="input input--short"
-          inputMode="numeric"
-          value={expected}
-          onChange={(e) => setTypedExpected(e.target.value)}
-          aria-describedby={`${ids.expected}-help`}
-        />
-        <p id={`${ids.expected}-help`} className="small muted">
-          {t.expectedHelp}
-        </p>
-
-        {error && (
-          <div className="alert alert--danger stack" role="alert">
-            <p>{error.text}</p>
-            {error.existing && onOpenExisting && (
-              <div className="row">
-                <button type="button" className="btn btn--small" onClick={() => onOpenExisting(error.existing!)}>
-                  {t.openExisting}
-                </button>
-              </div>
-            )}
-          </div>
+        {cropping && (
+          <Suspense fallback={null}>
+            <CropScreen
+              source={cropping}
+              onDone={(result) => {
+                setCropping(null);
+                setPhoto({ ...result, url: URL.createObjectURL(result.blob) });
+              }}
+              onCancel={() => setCropping(null)}
+            />
+          </Suspense>
         )}
-        {!collection && (
-          <section className="stack" aria-labelledby={ids.pick}>
-            <h3 id={ids.pick}>{t.pickHeading}</h3>
-            <p className="small muted">{t.pickHelp}</p>
-            {picking ? (
-              <>
-                <label htmlFor={ids.numbered} className="grownups__check">
-                  <input id={ids.numbered} type="checkbox" role="switch" checked={numbered} onChange={(e) => setNumbered(e.target.checked)} />
-                  {t.pickNumbered}
-                </label>
-                <BookPicker candidates={candidates ?? null} picked={picked} numbered={numbered} onToggle={(k) => setPicked((p) => togglePick(p, k))} />
-              </>
-            ) : (
-              <div className="row">
-                <button type="button" className="btn" onClick={() => setPicking(true)}>
-                  📚 {t.pickOpen}
-                </button>
-              </div>
-            )}
-          </section>
-        )}
-
-      </form>
-      {confirmMove && (
-        <ConfirmSheet
-          title={moveConfirmTitle(summary) ?? ''}
-          confirmLabel={t.save}
-          onClose={() => setConfirmMove(false)}
-          onConfirm={async () => {
-            setConfirmMove(false);
-            await write();
+      </Sheet>
+      {scanning && (
+        <ScanOneSheet
+          title={t.scanBox}
+          mode="book"
+          onScan={(value) => {
+            setIsbn(value);
+            setScanning(false);
           }}
-        >
-          <p>{t.moveBody}</p>
-        </ConfirmSheet>
+          onClose={() => setScanning(false)}
+        />
       )}
-      {cropping && (
-        <Suspense fallback={null}>
-          <CropScreen
-            source={cropping}
-            onDone={(result) => {
-              setCropping(null);
-              setPhoto({ ...result, url: URL.createObjectURL(result.blob) });
-            }}
-            onCancel={() => setCropping(null)}
-          />
-        </Suspense>
-      )}
-    </Sheet>
+    </>
   );
 }

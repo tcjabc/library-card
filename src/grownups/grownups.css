@@ -788,7 +788,3 @@
   }
 }
 
-.sync-scanner {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}

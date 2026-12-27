@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { dragSpeed, focusBackStep, largerCoverUrl, swipeCloses } from '../books/bookFocus';
+import { dragSpeed, largerCoverUrl, swipeCloses } from '../books/bookFocus';
 import { TAP_SLOP } from '../staircase/sheetState';
 import { strings } from '../strings';
 import { BookCover } from './BookCover';
 import { padClock, padReady } from './pressGuard';
 import { focusQuietly, quietDialogStart } from './quietFocus';
-import { openModal, topModal } from './topLayer';
+import { openModal } from './topLayer';
+import { useBackClose } from './useBackClose';
 
 interface BookFocusProps {
   title: string;
@@ -30,10 +31,6 @@ interface BookFocusProps {
   className?: string;
   cardStyle?: CSSProperties;
 }
-
-/** Marks the history entry the view keeps while open (with a number, so a second view's is its own). */
-const HISTORY_KEY = 'bookFocus';
-let lastEntry = 0;
 
 interface Drag {
   pointer: number;
@@ -64,9 +61,6 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
   const openedAt = useRef(padClock());
   const returnTo = useRef(returnFocus);
   const drag = useRef<Drag | null>(null);
-  /** The history entry: its number, and a pending step back when it is being left (React's StrictMode remounts). */
-  const entry = useRef<{ id: number; leaving?: ReturnType<typeof setTimeout> } | null>(null);
-  const closedByBack = useRef(false);
 
   // Open as a modal; Escape closes; the cover that opened it gets focus back.
   useEffect(() => {
@@ -90,42 +84,7 @@ export function BookFocus({ title, authors, coverUrl, seed, chips, children, onC
   }, []);
 
   // Back closes the topmost dialog: the view, or one opened over it (the read sheet).
-  useEffect(() => {
-    if (entry.current?.leaving !== undefined) {
-      // Remounted straight away (StrictMode): the entry is still there.
-      clearTimeout(entry.current.leaving);
-      entry.current.leaving = undefined;
-    } else {
-      lastEntry += 1;
-      entry.current = { id: lastEntry };
-      window.history.pushState({ ...(window.history.state ?? {}), [HISTORY_KEY]: lastEntry }, '');
-    }
-    const own = entry.current;
-    const onPop = () => {
-      const step = focusBackStep(window.history.state?.[HISTORY_KEY] === own.id, topModal() === dialog.current);
-      if (step === 'close-top') {
-        window.history.pushState({ ...(window.history.state ?? {}), [HISTORY_KEY]: own.id }, '');
-        // Sheet closes on its dialog's cancel event, as for Escape.
-        topModal()?.dispatchEvent(new Event('cancel', { cancelable: true }));
-      } else if (step === 'close') {
-        closedByBack.current = true;
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('popstate', onPop);
-    return () => {
-      window.removeEventListener('popstate', onPop);
-      if (closedByBack.current) {
-        entry.current = null;
-        return;
-      }
-      // Closed some other way: leave the entry (unless the app moved on to another page meanwhile).
-      own.leaving = setTimeout(() => {
-        entry.current = null;
-        if (window.history.state?.[HISTORY_KEY] === own.id) window.history.back();
-      }, 0);
-    };
-  }, []);
+  useBackClose(dialog, onClose);
 
   const setOffset = (dy: number, settling: boolean) => {
     const el = card.current;

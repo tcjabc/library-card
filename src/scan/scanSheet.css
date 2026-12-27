@@ -1,0 +1,129 @@
+/*
+ * The scan sheet (ScanSheet.tsx, docs/layout.md). Scoped under .sheet--scan where it changes a
+ * sheet's own rules: base.css may load after this.
+ *
+ * As tall as a sheet may be, always, and the camera a fixed share of that: a definite height from
+ * the dialog down, no vh (Chrome 103's is taller than the screen), so neither what is in the info
+ * side nor the camera's state changes its size.
+ */
+.sheet.sheet--scan {
+  height: calc(100% - var(--sheet-inset));
+}
+
+.sheet--scan .sheet__body {
+  display: grid;
+  grid-template-rows: minmax(0, 11fr) minmax(0, 9fr);
+  gap: var(--space-3);
+  overflow: hidden;
+}
+
+.scan-sheet__camera {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The scanner fills its slot, instead of its own shape and height. */
+.scan-sheet__camera > .scanner,
+.scan-sheet__off {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.scan-sheet__off {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-scanner-bg);
+  color: var(--color-on-scanner);
+}
+
+.scan-sheet__off-icon {
+  font-size: var(--text-3xl);
+  line-height: 1;
+}
+
+.scan-sheet__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Only this scrolls. */
+.scan-sheet__info {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.scan-sheet__info > * {
+  flex: none;
+}
+
+.scan-sheet__hint {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.scan-sheet__footer {
+  flex: none;
+  padding-top: var(--space-3);
+  border-top: var(--border-thin) solid var(--color-border);
+}
+
+@media (min-width: 48rem) {
+  .sheet.sheet--scan {
+    height: calc(100% - 2 * var(--sheet-inset));
+  }
+}
+
+/* The landscape band: half and half, the info on the left, the camera the body's whole height. */
+@media (orientation: landscape) and (max-height: 50rem) {
+  .sheet.sheet--scan {
+    max-width: var(--content-max-wide);
+  }
+
+  .sheet--scan .sheet__body {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sheet-columns-gap);
+  }
+
+  .scan-sheet__camera {
+    order: 1;
+  }
+}
+
+/* A soft keyboard open with little height left: no room for the camera too, so the field being
+   typed in gets it, and the sheet scrolls as one (as base.css does for the other sheets). */
+@media (max-height: 15rem), (max-width: 30rem) and (max-height: 24rem) {
+  .sheet.sheet--scan {
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .sheet--scan .sheet__body {
+    display: block;
+    flex: none;
+    overflow: visible;
+  }
+
+  .scan-sheet__camera {
+    display: none;
+  }
+
+  .scan-sheet__info {
+    overflow: visible;
+  }
+}

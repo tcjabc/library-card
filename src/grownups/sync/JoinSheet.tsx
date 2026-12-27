@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { Scanner, type ScanResult } from '../../scan/Scanner';
+import { ScanSheet } from '../../scan/ScanSheet';
 import { fmt, strings } from '../../strings';
 import type { JoinMode, LocalCounts, SyncService } from '../../sync/service';
 import { recoveryFromQr } from '../../sync/vendor/qr-scan.js';
 import { parseRecovery } from '../../sync/vendor/words.js';
 import { ChoiceButton } from '../../ui/ChoiceButton';
-import { Sheet } from '../../ui/Sheet';
 import { actionErrorText, countsText, totalCount } from './syncText';
 import { WordsInput } from './WordsInput';
 import { allWordsKnown, emptyWords } from './wordsLogic';
@@ -79,7 +79,16 @@ export function JoinSheet({ service, onJoined, onClose }: JoinSheetProps) {
   };
 
   return (
-    <Sheet title={t.title} onClose={onClose}>
+    <ScanSheet
+      title={t.title}
+      onClose={onClose}
+      hint={t.scanHint}
+      camera={
+        step.name === 'enter' && tab === 'scan' ? (
+          <Scanner formats="qr_code" camera="pairing" hint={null} notice={notice} onResult={onScan} paused={busy} />
+        ) : null
+      }
+    >
       {step.name === 'enter' && (
         <div className="stack">
           <div className="chip-row" role="group">
@@ -90,9 +99,6 @@ export function JoinSheet({ service, onJoined, onClose }: JoinSheetProps) {
               ⌨️ {t.typeTab}
             </button>
           </div>
-          {tab === 'scan' && (
-            <Scanner formats="qr_code" camera="pairing" hint={t.scanHint} notice={notice} onResult={onScan} paused={busy} className="sync-scanner" />
-          )}
           {tab === 'type' && (
             <form
               className="stack"
@@ -148,6 +154,6 @@ export function JoinSheet({ service, onJoined, onClose }: JoinSheetProps) {
           {error}
         </p>
       )}
-    </Sheet>
+    </ScanSheet>
   );
 }

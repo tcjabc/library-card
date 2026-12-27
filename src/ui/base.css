@@ -2280,10 +2280,6 @@ img {
   font-weight: var(--weight-bold);
 }
 
-.book-finder__alternatives {
-  justify-content: center;
-}
-
 .center-text {
   text-align: center;
 }

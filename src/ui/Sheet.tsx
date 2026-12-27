@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { strings } from '../strings';
 import { quietDialogStart } from './quietFocus';
 import { openModal } from './topLayer';
@@ -18,6 +18,10 @@ interface SheetProps {
    * everywhere else.
    */
   columns?: boolean;
+  /** One more class (the scan sheet's). */
+  className?: string;
+  /** The dialog, for a sheet that keeps a history entry (useBackClose). */
+  dialogRef?: RefObject<HTMLDialogElement | null>;
 }
 
 /**
@@ -25,8 +29,9 @@ interface SheetProps {
  * unmount to close. Uses <dialog> for focus trapping and Escape handling.
  * The header (title and ✕) and the footer stay put; only the body scrolls (base.css).
  */
-export function Sheet({ title, onClose, children, footer, columns }: SheetProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+export function Sheet({ title, onClose, children, footer, columns, className, dialogRef }: SheetProps) {
+  const own = useRef<HTMLDialogElement>(null);
+  const ref = dialogRef ?? own;
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -49,12 +54,12 @@ export function Sheet({ title, onClose, children, footer, columns }: SheetProps)
       dialog.removeEventListener('cancel', onCancel);
       if (dialog.open) dialog.close();
     };
-  }, []);
+  }, [ref]);
 
   return (
     <dialog
       ref={ref}
-      className={columns ? 'sheet sheet--columns' : 'sheet'}
+      className={['sheet', columns && 'sheet--columns', className].filter(Boolean).join(' ')}
       aria-labelledby={titleId}
       onClick={(event) => {
         // A click on the backdrop lands on the <dialog> element itself.

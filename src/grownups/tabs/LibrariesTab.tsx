@@ -3,7 +3,7 @@ import { DEFAULT_LOAN_DAYS, useDataQuery, type DataStore, type Household, type L
 import { useGrownUpSession } from '../useGrownUpSession';
 import { SAMPLE_ISBN, asWebUrl, fillSearchTemplate, searchTemplateFromUrl } from '../../library/searchTemplate';
 import { stickerPrefix } from '../../library/sticker';
-import { BookScanner } from '../../scan/BookScanner';
+import { ScanOneSheet } from '../../scan/ScanOneSheet';
 import { fmt, strings } from '../../strings';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { Sheet } from '../../ui/Sheet';
@@ -154,124 +154,128 @@ function LibraryForm({
   };
 
   return (
-    <Sheet
-      title={library ? t.editTitle : t.addTitle}
-      onClose={onClose}
-      footer={
-        <div className="row">
-          <button type="submit" form={formId} className="btn btn--primary">
-            {strings.bookSheet.save}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {strings.common.cancel}
-          </button>
-        </div>
-      }
-    >
-      <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
-        <label htmlFor={ids.name} className="field-label">
-          {t.name}
-        </label>
-        <input id={ids.name} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" placeholder={t.namePlaceholder} />
-
-        <label htmlFor={ids.days} className="field-label">
-          {t.days}
-        </label>
-        <input id={ids.days} className="input input--short" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
-
-        <label htmlFor={ids.prefix} className="field-label">
-          {t.prefix}
-        </label>
-        <div className="row">
-          <input id={ids.prefix} className="input" value={prefix} onChange={(e) => setPrefix(e.target.value)} autoComplete="off" />
-          <button type="button" className="btn" onClick={() => setScanning((v) => !v)}>
-            🏷️ {scanning ? t.stopScan : t.scanSticker}
-          </button>
-        </div>
-        <p className="small muted">{t.prefixHelp}</p>
-        {scanning && (
-          <BookScanner
-            mode="sticker"
-            onSticker={(value) => {
-              setPrefix(stickerPrefix(value));
-              setScanning(false);
-            }}
-          />
-        )}
-
-        <label htmlFor={ids.url} className="field-label">
-          {t.searchUrl}
-        </label>
-        <input
-          id={ids.url}
-          className="input"
-          value={pasted}
-          onChange={(e) => setPasted(e.target.value)}
-          inputMode="url"
-          autoComplete="off"
-          placeholder={t.searchUrlPlaceholder}
-        />
-        <p className="small muted">{t.searchUrlHelp}</p>
-        {pasted.trim() && detected && (
-          <div className="alert stack">
-            <p className="small">{fmt(t.detected, { isbn: detected.found })}</p>
-            <code className="template">{detected.template}</code>
-            <div className="row">
-              <button type="button" className="btn btn--small btn--primary" onClick={() => setTemplate(detected.template)}>
-                {t.useTemplate}
-              </button>
-            </div>
+    <>
+      <Sheet
+        title={library ? t.editTitle : t.addTitle}
+        onClose={onClose}
+        footer={
+          <div className="row">
+            <button type="submit" form={formId} className="btn btn--primary">
+              {strings.bookSheet.save}
+            </button>
+            <button type="button" className="btn" onClick={onClose}>
+              {strings.common.cancel}
+            </button>
           </div>
-        )}
-        {pasted.trim() && !detected && (
-          <div className="alert stack">
-            <p className="small">{pastedIsUrl ? t.noIsbnFound : t.notAUrl}</p>
-            {pastedIsUrl && (
+        }
+      >
+        <form id={formId} className="stack" onSubmit={(e) => void save(e)} noValidate>
+          <label htmlFor={ids.name} className="field-label">
+            {t.name}
+          </label>
+          <input id={ids.name} className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" placeholder={t.namePlaceholder} />
+
+          <label htmlFor={ids.days} className="field-label">
+            {t.days}
+          </label>
+          <input id={ids.days} className="input input--short" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
+
+          <label htmlFor={ids.prefix} className="field-label">
+            {t.prefix}
+          </label>
+          <div className="row">
+            <input id={ids.prefix} className="input" value={prefix} onChange={(e) => setPrefix(e.target.value)} autoComplete="off" />
+            <button type="button" className="btn" onClick={() => setScanning(true)}>
+              🏷️ {t.scanSticker}
+            </button>
+          </div>
+          <p className="small muted">{t.prefixHelp}</p>
+
+          <label htmlFor={ids.url} className="field-label">
+            {t.searchUrl}
+          </label>
+          <input
+            id={ids.url}
+            className="input"
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            inputMode="url"
+            autoComplete="off"
+            placeholder={t.searchUrlPlaceholder}
+          />
+          <p className="small muted">{t.searchUrlHelp}</p>
+          {pasted.trim() && detected && (
+            <div className="alert stack">
+              <p className="small">{fmt(t.detected, { isbn: detected.found })}</p>
+              <code className="template">{detected.template}</code>
               <div className="row">
-                <button type="button" className="btn btn--small" onClick={() => setHomepage(pasted.trim())}>
-                  {t.useAsHomepage}
+                <button type="button" className="btn btn--small btn--primary" onClick={() => setTemplate(detected.template)}>
+                  {t.useTemplate}
                 </button>
               </div>
-            )}
-          </div>
-        )}
-
-        {template && (
-          <div className="stack">
-            <p className="field-label">{t.template}</p>
-            <code className="template">{template}</code>
-            <div className="row">
-              {testUrl && (
-                <a className="btn btn--small" href={testUrl} target="_blank" rel="noopener noreferrer">
-                  {t.testIt}
-                </a>
-              )}
-              <button type="button" className="btn btn--small btn--quiet" onClick={() => setTemplate('')}>
-                {t.removeTemplate}
-              </button>
             </div>
-          </div>
-        )}
+          )}
+          {pasted.trim() && !detected && (
+            <div className="alert stack">
+              <p className="small">{pastedIsUrl ? t.noIsbnFound : t.notAUrl}</p>
+              {pastedIsUrl && (
+                <div className="row">
+                  <button type="button" className="btn btn--small" onClick={() => setHomepage(pasted.trim())}>
+                    {t.useAsHomepage}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
-        <label htmlFor={ids.homepage} className="field-label">
-          {t.homepage}
-        </label>
-        <input
-          id={ids.homepage}
-          className="input"
-          value={homepage}
-          onChange={(e) => setHomepage(e.target.value)}
-          inputMode="url"
-          autoComplete="off"
-          placeholder="https://"
+          {template && (
+            <div className="stack">
+              <p className="field-label">{t.template}</p>
+              <code className="template">{template}</code>
+              <div className="row">
+                {testUrl && (
+                  <a className="btn btn--small" href={testUrl} target="_blank" rel="noopener noreferrer">
+                    {t.testIt}
+                  </a>
+                )}
+                <button type="button" className="btn btn--small btn--quiet" onClick={() => setTemplate('')}>
+                  {t.removeTemplate}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <label htmlFor={ids.homepage} className="field-label">
+            {t.homepage}
+          </label>
+          <input
+            id={ids.homepage}
+            className="input"
+            value={homepage}
+            onChange={(e) => setHomepage(e.target.value)}
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://"
+          />
+
+          {error && (
+            <p className="alert alert--danger" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      </Sheet>
+      {scanning && (
+        <ScanOneSheet
+          title={t.scanSticker}
+          mode="sticker"
+          onScan={(value) => {
+            setPrefix(stickerPrefix(value));
+            setScanning(false);
+          }}
+          onClose={() => setScanning(false)}
         />
-
-        {error && (
-          <p className="alert alert--danger" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-    </Sheet>
+      )}
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { CollectionForm } from '../../collections/CollectionForm';
 import { loadCollections, type CollectionView } from '../../collections/load';
 import { setCover } from '../../collections/setDisplay';
 import { BookScanner } from '../../scan/BookScanner';
+import { ScanSheet } from '../../scan/ScanSheet';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
@@ -192,20 +193,11 @@ export function BooksTab({ store, household }: TabProps) {
             <button type="button" className="btn" onClick={() => setNewSet({})}>
               📦 {strings.collections.newCollection}
             </button>
-            <button type="button" className="btn btn--primary" onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
-              {adding ? t.doneAdding : `📷 ${t.scanToAdd}`}
+            <button type="button" className="btn btn--primary" onClick={() => setAdding(true)}>
+              📷 {t.scanToAdd}
             </button>
           </div>
         </div>
-        {adding && (
-          <AddBooks
-            store={store}
-            household={household}
-            onSheet={setSheet}
-            saved={saved}
-            onAddAsSet={(book) => setNewSet({ title: book.title, isbn: /^\d{13}$/.test(book.isbn) ? book.isbn : null, cover_url: book.cover_url })}
-          />
-        )}
 
         {items.length > 0 && (
           <div className="stack grownups__tools">
@@ -339,6 +331,18 @@ export function BooksTab({ store, household }: TabProps) {
             setOpenSet(id);
           }}
           onClose={() => setNewSet(null)}
+        />
+      )}
+
+      {adding && (
+        <AddBooks
+          store={store}
+          household={household}
+          onSheet={setSheet}
+          saved={saved}
+          covered={sheet !== null || newSet !== null || openSet !== null}
+          onClose={() => setAdding(false)}
+          onAddAsSet={(book) => setNewSet({ title: book.title, isbn: /^\d{13}$/.test(book.isbn) ? book.isbn : null, cover_url: book.cover_url })}
         />
       )}
 
@@ -589,21 +593,29 @@ function ReadsSheet({
   );
 }
 
-/** Scan or type an ISBN, look it up, and add it to Home (or add a book by hand). */
+/**
+ * Scan or type an ISBN, look it up, and add it to Home (or add a book by hand), one after another
+ * in one scan sheet: the result and "Scan another" show in its info side.
+ */
 function AddBooks({
   store,
   household,
   onSheet,
   saved,
+  covered,
   onAddAsSet,
+  onClose,
 }: {
   store: DataStore;
   household: Household;
   onSheet: (sheet: SheetState) => void;
   /** The book the sheet last saved, so the lookup result shows its new cover. */
   saved: { book: Book; inHome: boolean } | null;
+  /** Another sheet is open over this one: the camera stops meanwhile. */
+  covered: boolean;
   /** A scanned box: make it a set (its title and cover) instead of one book. */
   onAddAsSet: (book: Book) => void;
+  onClose: () => void;
 }) {
   const toast = useToast();
   const [scanning, setScanning] = useState(true);
@@ -620,6 +632,7 @@ function AddBooks({
       const controller = new AbortController();
       lookupAbort.current = controller;
       setLookup({ state: 'searching', isbn });
+      setManual('');
       try {
         const book = await lookupIsbn(isbn, { store, signal: controller.signal });
         if (controller.signal.aborted) return;
@@ -680,33 +693,44 @@ function AddBooks({
   };
 
   return (
-    <div className="stack grownups__add" aria-live="polite">
-      <h3>{t.addHeading}</h3>
-      {scanning ? (
-        <>
-          <BookScanner onIsbn={onIsbn} />
+    <ScanSheet
+      title={t.scanToAdd}
+      onClose={onClose}
+      camera={scanning && !covered ? <BookScanner hint={null} onIsbn={onIsbn} /> : 'off'}
+      hint={strings.scanner.hint}
+      footer={
+        !scanning && (
           <div className="row">
-            <button type="button" className="btn" onClick={() => setScanning(false)}>
-              {t.stopScan}
+            {shown.state === 'found' && !shown.inHome && (
+              <button type="button" className="btn btn--accent" onClick={() => void addToHome(shown.book)}>
+                {strings.collections.addAsOne}
+              </button>
+            )}
+            <button
+              type="button"
+              className={shown.state === 'found' && !shown.inHome ? 'btn' : 'btn btn--primary'}
+              onClick={() => {
+                lookupAbort.current?.abort();
+                setLookup({ state: 'idle' });
+                setManual('');
+                setScanning(true);
+              }}
+            >
+              {t.scanAnother}
             </button>
           </div>
-        </>
-      ) : (
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => {
-              lookupAbort.current?.abort();
-              setLookup({ state: 'idle' });
-              setScanning(true);
-            }}
-          >
-            {lookup.state === 'idle' ? t.startScan : t.scanAnother}
-          </button>
-        </div>
-      )}
-
+        )
+      }
+    >
+      <div aria-live="polite">
+        <LookupResult
+          lookup={shown}
+          onAddPhoto={(book) => onSheet({ mode: { kind: 'add-cover', book }, addToHome: shown.state === 'found' && !shown.inHome })}
+          onRetry={(isbn) => void runLookup(isbn)}
+          onManual={(isbn) => onSheet({ mode: { kind: 'new', isbn }, addToHome: true })}
+          onAddAsSet={onAddAsSet}
+        />
+      </div>
       <form className="stack" onSubmit={onManualSubmit}>
         <label htmlFor={manualId} className="small muted">
           {t.manualLabel}
@@ -731,29 +755,18 @@ function AddBooks({
           {strings.bookFinder.noBarcode}
         </button>
       </div>
-
-      <LookupResult
-        lookup={shown}
-        onAdd={(book) => void addToHome(book)}
-        onAddPhoto={(book) => onSheet({ mode: { kind: 'add-cover', book }, addToHome: shown.state === 'found' && !shown.inHome })}
-        onRetry={(isbn) => void runLookup(isbn)}
-        onManual={(isbn) => onSheet({ mode: { kind: 'new', isbn }, addToHome: true })}
-        onAddAsSet={onAddAsSet}
-      />
-    </div>
+    </ScanSheet>
   );
 }
 
 function LookupResult({
   lookup,
-  onAdd,
   onAddPhoto,
   onRetry,
   onManual,
   onAddAsSet,
 }: {
   lookup: Lookup;
-  onAdd: (book: Book) => void;
   onAddPhoto: (book: Book) => void;
   onRetry: (isbn: string) => void;
   onManual: (isbn: string) => void;
@@ -798,10 +811,8 @@ function LookupResult({
             <p className="muted small">
               {book.isbn} · {book.source}
             </p>
+            {inHome && <span className="chip-tag">{t.alreadyInHome}</span>}
             <div className="row">
-              <button type="button" className="btn btn--accent" disabled={inHome} onClick={() => onAdd(book)}>
-                {inHome ? t.alreadyInHome : strings.collections.addAsOne}
-              </button>
               <button type="button" className="btn" onClick={() => onAddAsSet(book)}>
                 📦 {strings.collections.addAsSet}
               </button>
