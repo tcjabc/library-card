@@ -8,6 +8,7 @@ import { LengthPicker } from '../../ui/LengthPicker';
 import { PrintPages, usePrint } from '../../ui/print/PrintRoot';
 import { ScaledPage } from '../../ui/print/ScaledPage';
 import { PosterSheet } from './JourneyPoster';
+import { Icon } from '../../ui/Icon';
 import './posters-print.css';
 
 const t = strings.grownups.posters;
@@ -77,7 +78,7 @@ export default function PostersSection({ store, householdId }: { store: DataStor
         />
         <div className="row">
           <button type="button" className="btn btn--primary" disabled={chosen.length === 0} onClick={() => print(POSTERS_JOB)}>
-            🖨️ {chosen.length === 1 ? t.printOne : fmt(t.print, { count: chosen.length })}
+            <Icon name="print" /> {chosen.length === 1 ? t.printOne : fmt(t.print, { count: chosen.length })}
           </button>
           {chosen.length === 0 && <span className="small muted">{t.nothingPicked}</span>}
         </div>
@@ -89,7 +90,7 @@ export default function PostersSection({ store, householdId }: { store: DataStor
         )}
         <div className="row">
           <button type="button" className="btn" onClick={() => setCreating(true)}>
-            <span aria-hidden="true">➕</span> {strings.grownups.customJourneys.create}
+            <Icon name="add" /> {strings.grownups.customJourneys.create}
           </button>
         </div>
       </section>

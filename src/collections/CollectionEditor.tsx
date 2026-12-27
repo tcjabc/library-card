@@ -11,6 +11,7 @@ import { useGrownUpSession } from '../grownups/useGrownUpSession';
 import { CollectionForm } from './CollectionForm';
 import { loadPickCandidates, PICK_ROWS_SHOWN, shownCandidates, type PickCandidate } from './pick';
 import { buildSlots, nextFreeVolume, quickAddPlan, stillToAdd } from './progress';
+import { Icon } from '../ui/Icon';
 
 const t = strings.collections;
 
@@ -104,7 +105,7 @@ export function CollectionEditor({ store, household, collectionId, onClose }: Co
                         {slot.volume}
                       </span>
                       <span>{fmt(t.notAddedYet, { volume: slot.volume ?? '' })}</span>
-                      <span aria-hidden="true">📷</span>
+                      <Icon name="scan" /> 
                     </button>
                   </li>
                 ) : (
@@ -134,7 +135,7 @@ export function CollectionEditor({ store, household, collectionId, onClose }: Co
                   {t.quickAdd}
                 </button>
                 <button type="button" className="btn" onClick={() => setMode({ kind: 'scan', slot: null })}>
-                  📷 {t.scanBooks}
+                  <Icon name="scan" /> {t.scanBooks}
                 </button>
                 <button type="button" className="btn" onClick={() => setMode({ kind: 'existing' })}>
                   {t.addExisting}
@@ -455,7 +456,7 @@ function ExistingPicker({ candidates, onPick, onDone }: { candidates: readonly P
           <label htmlFor={id} className="visually-hidden">
             {t.existingSearch}
           </label>
-          <input id={id} className="input" type="search" placeholder={`🔎 ${t.existingSearch}`} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input id={id} className="input" type="search" placeholder={t.existingSearch} value={search} onChange={(e) => setSearch(e.target.value)} />
           <ul className="gu-list">
             {shown.map((book) => (
               <li key={book.isbn}>

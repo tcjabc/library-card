@@ -5,19 +5,35 @@ import { dueStatus, type DueStatus } from '../library/due';
 
 /** Small pure helpers for the grown-up area (unit-tested). */
 
-export const GROWN_UP_TABS = ['books', 'readers', 'libraries', 'loans', 'cards', 'settings'] as const;
+/** The four tabs of the grown-ups' space (1.66.0). */
+export const GROWN_UP_TABS = ['home', 'books', 'family', 'settings'] as const;
 export type GrownUpTab = (typeof GROWN_UP_TABS)[number];
+
+/** Every page of the space, and the tab it belongs to. */
+export const GROWN_UP_PAGES = {
+  home: 'home',
+  books: 'books',
+  loans: 'books',
+  family: 'family',
+  cards: 'family',
+  settings: 'settings',
+  libraries: 'settings',
+} as const satisfies Record<string, GrownUpTab>;
+export type GrownUpPage = keyof typeof GROWN_UP_PAGES;
+
+/** Addresses from before the four tabs (1.65.0 and older): where each is now. */
+const OLD_PAGES: Record<string, GrownUpPage> = { readers: 'family' };
 
 export const GROWN_UPS_ROOT = '/grownups';
 
-/** "/grownups/loans" -> "loans". Null for the bare root or an unknown tab (both go to Books). */
-export function parseGrownUpsPath(path: string): GrownUpTab | null {
+/** "/grownups/loans" -> "loans". Null for the bare root or an unknown page (both go Home). */
+export function parseGrownUpsPath(path: string): GrownUpPage | null {
   if (!path.startsWith(`${GROWN_UPS_ROOT}/`)) return null;
-  const tab = path.slice(GROWN_UPS_ROOT.length + 1).replace(/\/+$/, '');
-  return (GROWN_UP_TABS as readonly string[]).includes(tab) ? (tab as GrownUpTab) : null;
+  const page = path.slice(GROWN_UPS_ROOT.length + 1).replace(/\/+$/, '');
+  return Object.hasOwn(GROWN_UP_PAGES, page) ? (page as GrownUpPage) : (OLD_PAGES[page] ?? null);
 }
 
-export function tabPath(tab: GrownUpTab, query?: Record<string, string>): string {
+export function tabPath(tab: GrownUpPage, query?: Record<string, string>): string {
   const search = query ? new URLSearchParams(query).toString() : '';
   return `${GROWN_UPS_ROOT}/${tab}${search ? `?${search}` : ''}`;
 }

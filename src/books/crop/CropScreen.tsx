@@ -21,6 +21,7 @@ import {
 import { quietDialogStart } from '../../ui/quietFocus';
 import { openModal } from '../../ui/topLayer';
 import { suggestCrop } from './suggestCrop';
+import { Icon } from '../../ui/Icon';
 import './crop.css';
 
 /** What the crop screen gives back: the cover photo, and how to open it again where it left off. */
@@ -318,7 +319,7 @@ export default function CropScreen({ source, initial, onDone, onCancel }: CropSc
           </button>
           <input id={retakeId} className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={onRetake} disabled={busy} />
           <label htmlFor={retakeId} className="btn">
-            <span aria-hidden="true">📷</span> {t.retake}
+            <Icon name="scan" /> {t.retake}
           </label>
           <button type="button" className="btn" disabled={!work || busy} onClick={() => void finish(FULL)}>
             {t.whole}

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { strings } from '../../strings';
 import { Sheet } from '../../ui/Sheet';
 import { useQrDataUrl } from '../../ui/useQrDataUrl';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.sync.add;
 
@@ -42,13 +43,13 @@ export function AddDeviceSheet({ words, writeDown = false, onClose }: AddDeviceS
       <div className="stack sync-secret">
         {writeDown && (
           <p className="alert" role="note">
-            <span aria-hidden="true">✍️ </span>
+            <Icon name="edit" /> 
             {p.writeDown}
           </p>
         )}
         <p>{t.intro}</p>
         <p className="alert alert--danger" role="note">
-          <span aria-hidden="true">⚠️ </span>
+          <Icon name="info" /> 
           {t.risk}
         </p>
         {words === null ? (

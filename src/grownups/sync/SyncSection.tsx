@@ -14,6 +14,7 @@ import { isPinUnlocked } from '../session';
 import { AddDeviceSheet } from './AddDeviceSheet';
 import { JoinSheet } from './JoinSheet';
 import { actionErrorText, lastSyncedText, photosWaitingText, stateText, waitingText } from './syncText';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.sync;
 
@@ -192,10 +193,10 @@ export default function SyncSection() {
               disabled={disabled}
               onClick={() => void act(t.syncing, () => service.syncNow())}
             >
-              🔄 {busy === t.syncing ? t.syncing : t.syncNow}
+              <Icon name="renew" /> {busy === t.syncing ? t.syncing : t.syncNow}
             </button>
             <button type="button" className="btn" disabled={disabled} onClick={showWords}>
-              📱 {t.addDevice}
+              <Icon name="device" /> {t.addDevice}
             </button>
           </div>
           <div className="row">

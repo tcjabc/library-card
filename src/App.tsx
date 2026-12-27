@@ -15,7 +15,10 @@ import { Splash } from './screens/Splash';
 import { GrownUpReaderGuard } from './session/GrownUpReaderGuard';
 import { HouseholdTimeZone } from './session/HouseholdTimeZone';
 import { RequireReader } from './session/RequireReader';
+import { useActiveReader } from './session/activeReader';
 import { strings } from './strings';
+import { lookFor, useLook } from './ui/look';
+import { tabPath } from './grownups/helpers';
 import { ToastProvider } from './ui/Toast';
 import { UpdatingNotice } from './ui/UpdatingNotice';
 
@@ -44,6 +47,8 @@ export function App() {
 
 function Routes() {
   const path = useHashPath();
+  const { reader: active } = useActiveReader();
+  useLook(lookFor(path, active));
 
   // Each screen starts at the top, as it would on a new page.
   useEffect(() => {
@@ -68,21 +73,26 @@ function Routes() {
 
   switch (path) {
     case '/hub':
-      return <RequireReader>{(reader) => <Hub reader={reader} />}</RequireReader>;
+      return <RequireReader>{(reader) => (reader.kind === 'grown_up' ? <GoTo path={tabPath('home')} /> : <Hub reader={reader} />)}</RequireReader>;
     case '/shelf':
       return <RequireReader>{(reader) => <Shelf reader={reader} />}</RequireReader>;
     case '/library':
       return <RequireReader>{(reader) => <LibraryBooks reader={reader} />}</RequireReader>;
     case '/journeys':
-      return <RequireReader>{(reader) => <JourneyGallery reader={reader} />}</RequireReader>;
+      return <RequireReader>{(reader) => (reader.kind === 'grown_up' ? <GoTo path={tabPath('home')} /> : <JourneyGallery reader={reader} />)}</RequireReader>;
     case '/journey':
       return (
         <RequireReader>
-          {(reader) => (
-            <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
-              <JourneyScreen reader={reader} />
-            </Suspense>
-          )}
+          {(reader) =>
+            // No journeys for grown-ups (1.66.0): theirs stay stored and just don't show.
+            reader.kind === 'grown_up' ? (
+              <GoTo path={tabPath('home')} />
+            ) : (
+              <Suspense fallback={<p className="page muted">{strings.common.loading}</p>}>
+                <JourneyScreen reader={reader} />
+              </Suspense>
+            )
+          }
         </RequireReader>
       );
     case '/check':
@@ -145,6 +155,11 @@ function Routes() {
 }
 
 function NotFound() {
-  useEffect(() => navigate('/', { replace: true }), []);
+  return <GoTo path="/" />;
+}
+
+/** Sends them on, leaving nothing behind for the back button. */
+function GoTo({ path }: { path: string }) {
+  useEffect(() => navigate(path, { replace: true }), [path]);
   return null;
 }

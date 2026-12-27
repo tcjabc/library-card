@@ -29,6 +29,7 @@ import { SkyDecorSection } from './SkyDecorSection';
 import { ThisDeviceSection } from './ThisDeviceSection';
 import { usePinGuard } from '../pin/pinGuardContext';
 import type { TabProps } from './types';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.settings;
 const ts = strings.grownups.sync;
@@ -299,12 +300,12 @@ export function SettingsTab({ store, household }: TabProps) {
         <h2>{t.backupHeading}</h2>
         <p>{t.backupIntro}</p>
         <p className="alert">
-          <span aria-hidden="true">🔒 </span>
+          <Icon name="pin" /> 
           {t.privacy}
         </p>
         <div className="row">
           <button type="button" className="btn btn--primary" disabled={downloading} onClick={() => void download()}>
-            ⬇️ {downloading ? t.preparing : t.download}
+            <Icon name="save" /> {downloading ? t.preparing : t.download}
           </button>
           {/* The input comes first so its focus can style the label (see base.css). */}
           <input
@@ -316,7 +317,7 @@ export function SettingsTab({ store, household }: TabProps) {
             onChange={(e) => void pickFile(e)}
           />
           <label htmlFor={ids.file} className="btn">
-            ⬆️ {t.restore}
+            <Icon name="restore" /> {t.restore}
           </label>
         </div>
         {lastDownload && (
@@ -350,7 +351,7 @@ export function SettingsTab({ store, household }: TabProps) {
         <p className="muted">{t.devIntro}</p>
         <div className="row">
           <a className="btn" href={href('/dev')}>
-            🛠️ {t.devLink}
+            <Icon name="tools" /> {t.devLink}
           </a>
         </div>
       </section>
@@ -452,7 +453,7 @@ function AboutSection({ timeZone }: { timeZone: string }) {
       <p className="small muted">{formatVersionLine(currentBuildInfo(), timeZone)}</p>
       <div className="row">
         <button type="button" className="btn" disabled={state === 'checking' || state === 'updating'} onClick={() => void check()}>
-          🔄 {state === 'checking' ? t.checking : t.checkUpdates}
+          <Icon name="renew" /> {state === 'checking' ? t.checking : t.checkUpdates}
         </button>
         {state && state !== 'checking' && (
           <span className="small" role="status">

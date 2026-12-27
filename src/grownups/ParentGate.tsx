@@ -11,6 +11,7 @@ import {
   type Attempts,
 } from './attempts';
 import { newGateQuestion, type GateQuestion } from './question';
+import { Icon } from '../ui/Icon';
 
 /**
  * The multiplication question, for the two times there is no PIN to ask for: before a household's
@@ -94,7 +95,7 @@ export function ParentGate({ onPass, onCancel, reason, title }: ParentGateProps)
       <div className="gate__info">
         {title && <h1 className="kid-title gate__title">{title}</h1>}
         <p className="gate__label">
-          <span aria-hidden="true">🔒</span> {reason}
+          <Icon name="pin" /> {reason}
         </p>
 
         {locked ? (

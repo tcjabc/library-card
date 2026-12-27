@@ -9,6 +9,7 @@ import { MoreMenu } from '../ui/MoreMenu';
 import { useToast } from '../ui/Toast';
 import { ViewToggle } from '../ui/ViewToggle';
 import { NoteEditor } from './NoteEditor';
+import { Icon } from '../ui/Icon';
 
 const t = strings.notes;
 
@@ -104,7 +105,7 @@ export function NotesSection({ store, household }: { store: DataStore; household
         <div className="row">
           {notes.length > 0 && <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />}
           <button type="button" className="btn btn--primary" onClick={() => setEditing('new')}>
-            <span aria-hidden="true">✏️</span> {t.write}
+            <Icon name="note" /> {t.write}
           </button>
         </div>
       </div>

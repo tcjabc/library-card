@@ -12,6 +12,7 @@ import { useToast } from '../../ui/Toast';
 import { LibraryCardsSection } from '../cards/LibraryCardsSection';
 import { paginate } from '../helpers';
 import type { TabProps } from './types';
+import { Icon } from '../../ui/Icon';
 import './cards-print.css';
 
 const t = strings.grownups.cards;
@@ -140,7 +141,7 @@ function CardsSections({ store, household, onReadyChange }: TabProps & { onReady
         <h2>{t.heading}</h2>
         <p>{t.intro}</p>
         <p className="alert">
-          <span aria-hidden="true">✂️ </span>
+          <Icon name="info" /> 
           {t.laminate}
         </p>
         {data && readers.length === 0 && <p className="muted">{t.none}</p>}
@@ -190,7 +191,7 @@ function CardsSections({ store, household, onReadyChange }: TabProps & { onReady
 
             <div className="row">
               <button type="button" className="btn btn--primary" disabled={entries.length === 0} onClick={() => print(CARDS_JOB)}>
-                🖨️ {entries.length === 1 ? t.printOne : fmt(t.print, { count: entries.length })}
+                <Icon name="print" /> {entries.length === 1 ? t.printOne : fmt(t.print, { count: entries.length })}
               </button>
               {entries.length === 0 && <span className="small muted">{t.nothingPicked}</span>}
             </div>
@@ -209,7 +210,7 @@ function CardsSections({ store, household, onReadyChange }: TabProps & { onReady
           <h2>{t.filesHeading}</h2>
           <p>{t.filesIntro}</p>
           <p className="alert">
-            <span aria-hidden="true">🔒 </span>
+            <Icon name="pin" /> 
             {t.filesPrivacy}
           </p>
           <ul className="dev-list">
@@ -220,10 +221,10 @@ function CardsSections({ store, household, onReadyChange }: TabProps & { onReady
                 </p>
                 <div className="row">
                   <button type="button" className="btn btn--small" onClick={() => void download(entry, 'svg')}>
-                    ⬇️ {t.downloadSvg}
+                    <Icon name="save" /> {t.downloadSvg}
                   </button>
                   <button type="button" className="btn btn--small" onClick={() => void download(entry, 'png')}>
-                    ⬇️ {t.downloadPng}
+                    <Icon name="save" /> {t.downloadPng}
                   </button>
                 </div>
               </li>

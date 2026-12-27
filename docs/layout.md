@@ -452,3 +452,18 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
 - `PHONE_LANDSCAPE_BAND`: the spine shelf prototype's phone layout and its `--spine-*` tokens, the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, the hub's shorter tiles and smaller avatar, the
   journey screen's narrower side column, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.
+
+## Two looks (1.66.0)
+
+`ui/look.ts` puts `data-look="plain"` on `<html>` for the grown-ups' space, the developer tools and a
+grown-up's own reading; anything else (the sign-in screen included) is `kids`. The plain tokens are at
+the end of `theme.css`, light and dark, under the same names, so shared components, sheets and toasts
+wear them. A new colour in the light block needs a dark one (`look.test.tsx`).
+
+- Titles are in `--font-title` (Literata for grown-ups), stamped dates in `--font-stamp` (IBM Plex Mono).
+  `src/fonts.css` bundles both and Nunito for children, Latin and Latin Extended only, precached.
+- Icons are `ui/Icon.tsx`: one set of lines on a 24 x 24 grid (`ui/icons.ts`). Reader faces stay emoji.
+- The grown-ups' space has four tabs (`GROWN_UP_TABS`), each with its pages (`GROWN_UP_PAGES`): a bar
+  at the bottom of a phone, a rail down the left from 40rem wide. Only the bar marks itself for toasts
+  to keep clear of (`.gu-nav__floor`); a toast must not treat the full-height rail as something below it.
+- Menus and settings are `ui/Rows.tsx`.

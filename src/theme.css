@@ -11,11 +11,13 @@
   --color-brand: #3b5bdb;
   --color-brand-strong: #2f4ac0;
   --color-on-brand: #ffffff;
+  --color-brand-soft: #dbe4ff;
   --color-accent: #f59f00;
   --color-on-accent: #2b1d00;
   --color-success: #2b8a3e;
   --color-danger: #c92a2a;
   --color-on-danger: #ffffff;
+  --color-danger-soft: #ffe3e3;
 
   --color-bg: #fffaf0;
   --color-surface: #ffffff;
@@ -281,6 +283,9 @@
 
   /* Typography */
   --font-body: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  /* Headings: the body's lettering, but a book face for grown-ups (the plain look, below). Stamped due dates. */
+  --font-title: var(--font-body);
+  --font-stamp: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
   /* Colour emoji, for drawing an avatar into an image (printed and downloaded cards). */
   --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Segoe UI Symbol', sans-serif;
   /* Tables of numbers (developer tools). */
@@ -295,6 +300,10 @@
   --text-emoji: 4.5rem;
   --weight-regular: 400;
   --weight-bold: 700;
+  --weight-title: 700;
+  /* Line icons (ui/Icon.tsx): as tall as this beside words. */
+  --icon-size: 1.375rem;
+  --icon-stroke: 1.8;
   --line-height: 1.45;
   /* Short labels that may take two lines inside a tap target (the Bookstack's "All stacks"), and Segmented choices. */
   --line-height-tight: 1.1;
@@ -318,6 +327,14 @@
   --radius-full: 999px;
   --border-thin: 1px;
   --border-thick: 3px;
+  /* A chip's outline: thick for children, thin in the plain look. */
+  --chip-border: var(--border-thick);
+  --chip-border-colour: var(--color-chip-active);
+  /* A Segmented row: its track, and the choice that's on. */
+  --segmented-track: var(--color-chip);
+  --segmented-on: var(--color-chip-active);
+  --segmented-on-text: var(--color-on-chip-active);
+  --segmented-on-line: transparent;
   --border-guide: 5px;
   --shadow-card: 0 2px 8px rgba(31, 36, 48, 0.08);
   --shadow-raised: 0 6px 20px rgba(31, 36, 48, 0.14);
@@ -329,6 +346,9 @@
   --grownups-cover: 3.5rem;
   --grownups-qr: 14rem;
   --grownups-tabbar: 4rem;
+  /* From 40rem wide the tabs are a rail this wide down the left, each this tall. */
+  --grownups-rail: 6rem;
+  --grownups-rail-item: 4rem;
   /* Grown-up Grid views: book tiles and cards at least this wide; List rows at least this tall. */
   --grownups-tile-min: 7.5rem;
   --grownups-card-min: 15rem;
@@ -863,5 +883,82 @@
 
   ::backdrop {
     --color-backdrop: rgba(0, 0, 0, 0.6);
+  }
+}
+
+/*
+ * The grown-ups' plain look (ui/look.ts puts data-look="plain" on <html>): white, thin lines, one
+ * blue, a book face for titles and the device's own lettering for the rest. Same names as above, so
+ * every shared component wears it. The dark version follows.
+ */
+:root[data-look='plain'] {
+  --color-brand: #2f4ac0;
+  --color-brand-strong: #243a9c;
+  --color-brand-soft: #eef1fb;
+  --color-accent: #2f4ac0;
+  --color-on-accent: #ffffff;
+  --color-focus: #2f4ac0;
+  --color-bg: #fdfdfb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f8;
+  --color-text: #1b2036;
+  --color-text-muted: #5f6779;
+  --color-border: #d9dfeb;
+  --color-danger: #b3263f;
+  --color-danger-soft: #fcebee;
+  --color-badge: #b3263f;
+  --color-chip: #ffffff;
+  --color-chip-active: #2f4ac0;
+  --color-due-overdue: #b3263f;
+  --color-due-soon: #fcebee;
+  --color-on-due-soon: #b3263f;
+  --color-due-later: #f1f3f8;
+  --color-on-due-later: #1b2036;
+  --shadow-card: 0 0 0 1px var(--color-border);
+  --shadow-raised: 0 0.25rem 1rem rgba(27, 32, 54, 0.12);
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-title: 'Literata', Georgia, 'Times New Roman', serif;
+  --weight-bold: 600;
+  --weight-title: 600;
+  --radius-lg: 0.75rem;
+  --radius-md: 0.75rem;
+  --chip-border: var(--border-thin);
+  --chip-border-colour: var(--color-border);
+  --segmented-track: var(--color-surface-muted);
+  --segmented-on: var(--color-surface);
+  --segmented-on-text: var(--color-text);
+  --segmented-on-line: var(--color-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look='plain'] {
+    --color-brand: #9db0ff;
+    --color-brand-strong: #b9c6ff;
+    --color-brand-soft: #252c47;
+    --color-on-brand: #10162f;
+    --color-accent: #9db0ff;
+    --color-on-accent: #10162f;
+    --color-focus: #9db0ff;
+    --color-bg: #12151f;
+    --color-surface: #1a1e2b;
+    --color-surface-muted: #232838;
+    --color-text: #eef0f6;
+    --color-text-muted: #a3abbe;
+    --color-border: #30374a;
+    --color-danger: #ff8a9b;
+    --color-danger-soft: #3a1f2a;
+    --color-on-danger: #2b0a12;
+    --color-badge: #ff8a9b;
+    --color-on-badge: #2b0a12;
+    --color-chip: #1a1e2b;
+    --color-chip-active: #9db0ff;
+    --color-on-chip-active: #10162f;
+    --color-due-overdue: #ff8a9b;
+    --color-on-due-overdue: #2b0a12;
+    --color-due-soon: #3a1f2a;
+    --color-on-due-soon: #ff8a9b;
+    --color-due-later: #232838;
+    --color-on-due-later: #eef0f6;
+    --shadow-raised: 0 0.25rem 1rem rgba(0, 0, 0, 0.45);
   }
 }

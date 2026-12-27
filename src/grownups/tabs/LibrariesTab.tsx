@@ -11,6 +11,7 @@ import type { TabProps } from './types';
 import { useToast } from '../../ui/Toast';
 import { ViewToggle } from '../../ui/ViewToggle';
 import { useGrownUpView } from '../views';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.libraries;
 
@@ -51,7 +52,7 @@ export function LibrariesTab({ store, household }: TabProps) {
           {libraries.map((lib) => (
             <li key={lib.id} className="gu-card">
               <p className="gu-card__title">
-                <span aria-hidden="true">🏛️</span> {lib.name}
+                <Icon name="library" /> {lib.name}
               </p>
               <p className="small muted">{summary(lib)}</p>
               <MoreMenu
@@ -186,7 +187,7 @@ function LibraryForm({
           <div className="row">
             <input id={ids.prefix} className="input" value={prefix} onChange={(e) => setPrefix(e.target.value)} autoComplete="off" />
             <button type="button" className="btn" onClick={() => setScanning(true)}>
-              🏷️ {t.scanSticker}
+              <Icon name="scan" /> {t.scanSticker}
             </button>
           </div>
           <p className="small muted">{t.prefixHelp}</p>

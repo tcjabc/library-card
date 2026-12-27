@@ -1085,17 +1085,28 @@ export const en = {
     moreFor: 'More for {name}',
     title: 'Grown-ups',
     backToReaders: 'Back to readers',
-    /** The same button for a grown-up signed in as a reader: their own home. */
-    home: 'Home',
     navLabel: 'Grown-up sections',
     storageError: 'Storage is unavailable: {message}',
     tabs: {
+      home: 'Home',
       books: 'Books',
-      readers: 'Readers',
-      libraries: 'Libraries',
-      loans: 'Loans',
+      family: 'Family',
+      settings: 'Settings',
+    },
+    /** A tab's own pages, side by side under its title. */
+    partsLabel: 'Pages',
+    parts: {
+      home: 'Home',
+      books: 'Our shelf',
+      loans: 'Library loans',
+      family: 'Readers',
       cards: 'Cards',
       settings: 'Settings',
+      libraries: 'Libraries',
+    },
+    homeTab: {
+      children: 'For the children',
+      mine: 'Your books',
     },
 
     books: {

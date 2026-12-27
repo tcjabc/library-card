@@ -83,7 +83,8 @@ export function useReadAction(store: DataStore | null, reader: Reader, options: 
         confettiBurst(ask.burstAt);
         const message = fmt(ask.readBefore ? strings.shelf.markedAgainToast : strings.shelf.markedToast, { title: ask.title });
         // The read is saved; a failed journey check must not look like a failed read.
-        const noJourney = await journeyAfterRead(store, reader.id).catch((error: unknown) => {
+        // Grown-ups have no journeys (1.66.0): nothing to check, and no "Pick a journey".
+        const noJourney = await (reader.kind === 'grown_up' ? Promise.resolve(false) : journeyAfterRead(store, reader.id)).catch((error: unknown) => {
           console.error('[journey] completion check failed', error);
           return false;
         });
@@ -94,7 +95,7 @@ export function useReadAction(store: DataStore | null, reader: Reader, options: 
         });
       });
     },
-    [store, reader.id, toast, undo, withPending],
+    [store, reader.id, reader.kind, toast, undo, withPending],
   );
 
   const read = useCallback(

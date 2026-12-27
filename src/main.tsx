@@ -6,6 +6,7 @@ import { requestPersistentStorage } from './lib/persist';
 import { installStackAudioUnlock } from './staircase/dropSound';
 import { getSyncService, SYNC_ENABLED } from './sync/app';
 import { trackLastInput } from './ui/quietFocus';
+import './fonts.css';
 import './theme.css';
 import './ui/base.css';
 

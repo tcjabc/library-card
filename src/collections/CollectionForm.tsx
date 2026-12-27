@@ -10,6 +10,7 @@ import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toast';
 import { BookPicker } from './BookPicker';
 import { expectedText, loadPickCandidates, moveConfirmTitle, pickEntries, pickSummary, togglePick } from './pick';
+import { Icon } from '../ui/Icon';
 
 const CropScreen = lazy(() => import('../books/crop/CropScreen'));
 
@@ -158,7 +159,7 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
             <div className="stack">
               <p className="field-label">{t.cover}</p>
               <label htmlFor={ids.photo} className="btn">
-                📷 {coverUrl ? strings.bookSheet.changePhoto : strings.bookSheet.addPhoto}
+                <Icon name="scan" /> {coverUrl ? strings.bookSheet.changePhoto : strings.bookSheet.addPhoto}
               </label>
               <input id={ids.photo} className="visually-hidden" type="file" accept="image/*" capture="environment" onChange={onPhoto} disabled={busy} />
             </div>
@@ -179,7 +180,7 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
               aria-describedby={`${ids.isbn}-help`}
             />
             <button type="button" className="btn" onClick={() => setScanning(true)}>
-              📷 {t.scanBox}
+              <Icon name="scan" /> {t.scanBox}
             </button>
           </div>
           <p id={`${ids.isbn}-help`} className="small muted">
@@ -228,7 +229,7 @@ export function CollectionForm({ store, household, collection, initial, onSaved,
               ) : (
                 <div className="row">
                   <button type="button" className="btn" onClick={() => setPicking(true)}>
-                    📚 {t.pickOpen}
+                    <Icon name="books" /> {t.pickOpen}
                   </button>
                 </div>
               )}

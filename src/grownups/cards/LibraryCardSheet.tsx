@@ -19,6 +19,7 @@ import { detectInPhoto, detectStill } from '../../scan/stillImage';
 import { fmt, strings } from '../../strings';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.libraryCards;
 const FORMATS = LIBRARY_CARD_FORMATS as readonly ScanFormat[];
@@ -172,11 +173,11 @@ export function LibraryCardSheet({ store, household, reader, libraries, card, on
 
           <div className="row">
             <button type="button" className="btn" onClick={() => setScanning(true)} disabled={reading}>
-              📷 {t.scan}
+              <Icon name="scan" /> {t.scan}
             </button>
             {/* No capture attribute: the grown-up can take a photo or pick one from the gallery. */}
             <label htmlFor={ids.photo} className="btn">
-              🖼️ {t.usePhoto}
+              <Icon name="picture" /> {t.usePhoto}
             </label>
             <input id={ids.photo} className="visually-hidden" type="file" accept="image/*" onChange={(e) => void onPhoto(e)} disabled={reading} />
           </div>

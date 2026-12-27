@@ -1,8 +1,8 @@
 /*
  * Grown-up area (#/grownups/*) and developer tools (#/dev). Same theme
  * tokens as the kid screens, but denser: 44px tap targets
- * (--tap-target-grownup) and compact lists. Tabs sit in a bottom bar on
- * phones and along the top from 48rem.
+ * (--tap-target-grownup) and compact lists. The four tabs sit in a bar along the
+ * bottom of a phone and in a rail down the left from 40rem wide.
  */
 
 .grownups,
@@ -12,8 +12,6 @@
 }
 
 .grownups {
-  max-width: var(--content-max-wide);
-  margin: 0 auto;
   padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-4)
     calc(var(--grownups-tabbar) + max(var(--space-4), env(safe-area-inset-bottom)));
   display: flex;
@@ -29,34 +27,47 @@
   flex-wrap: wrap;
 }
 
+.grownups__title {
+  flex: 1 1 auto;
+}
+
 .grownups__title h1 {
   font-size: var(--text-xl);
   line-height: 1.1;
 }
 
 .grownups__main {
+  width: 100%;
+  max-width: var(--content-max-wide);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-/* Tabs: a bottom bar on phones. */
-.grownups__tabs {
+/* The four tabs: a bar along the bottom of a phone, a rail down the left from 40rem wide. */
+.gu-nav {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: var(--z-tabbar);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   min-height: var(--grownups-tabbar);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--color-surface);
   border-top: var(--border-thin) solid var(--color-border);
-  box-shadow: var(--shadow-raised);
 }
 
-.grownups__tab {
+.gu-nav__floor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.gu-nav__item {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -67,62 +78,60 @@
   color: var(--color-text-muted);
   text-decoration: none;
   font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.gu-nav__item[aria-current='page'] {
+  color: var(--color-brand);
   font-weight: var(--weight-bold);
 }
 
-.grownups__tab[aria-current='page'] {
-  color: var(--color-brand);
-  box-shadow: inset 0 var(--border-thick) 0 var(--color-brand);
+.gu-nav__item[aria-current='page'] .icon {
+  fill: var(--color-brand-soft);
 }
 
-.grownups__tab-icon {
-  font-size: var(--text-lg);
-  line-height: 1;
+.grownups__parts {
+  max-width: var(--content-max);
 }
 
-.grownups__tab-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-@media (min-width: 48rem) {
+@media (min-width: 40rem) {
   .grownups {
+    padding-left: calc(var(--grownups-rail) + max(var(--space-5), env(safe-area-inset-left)));
+    padding-right: max(var(--space-5), env(safe-area-inset-right));
     padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
   }
 
-  /* Tabs along the top on wider screens. */
-  .grownups__tabs {
-    position: sticky;
+  .gu-nav {
     top: 0;
-    bottom: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    min-height: 0;
-    padding: var(--space-1);
-    border: 0;
-    border-radius: var(--radius-full);
-    box-shadow: var(--shadow-card);
-  }
-
-  .grownups__tab {
-    flex-direction: row;
+    right: auto;
+    width: calc(var(--grownups-rail) + env(safe-area-inset-left));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    align-content: start;
     gap: var(--space-2);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-full);
-    font-size: var(--text-md);
+    padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-left));
+    border-top: 0;
+    border-right: var(--border-thin) solid var(--color-border);
+    overflow-y: auto;
   }
 
-  .grownups__tab[aria-current='page'] {
-    background: var(--color-chip-active);
-    color: var(--color-on-chip-active);
-    box-shadow: none;
+  .gu-nav__floor {
+    display: none;
   }
 
-  .grownups__tab-icon {
-    font-size: var(--text-md);
+  .gu-nav__item {
+    min-height: var(--grownups-rail-item);
+    border-radius: var(--radius-md);
+  }
+
+  .gu-nav__item[aria-current='page'] {
+    background: var(--color-brand-soft);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .gu-nav {
+    gap: var(--space-1);
   }
 }
 

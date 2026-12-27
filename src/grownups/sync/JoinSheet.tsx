@@ -9,6 +9,7 @@ import { ChoiceButton } from '../../ui/ChoiceButton';
 import { actionErrorText, countsText, totalCount } from './syncText';
 import { WordsInput } from './WordsInput';
 import { allWordsKnown, emptyWords } from './wordsLogic';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.sync.join;
 
@@ -93,10 +94,10 @@ export function JoinSheet({ service, onJoined, onClose }: JoinSheetProps) {
         <div className="stack">
           <div className="chip-row" role="group">
             <button type="button" className="chip" aria-pressed={tab === 'scan'} onClick={() => setTab('scan')}>
-              📷 {t.scanTab}
+              <Icon name="scan" /> {t.scanTab}
             </button>
             <button type="button" className="chip" aria-pressed={tab === 'type'} onClick={() => setTab('type')}>
-              ⌨️ {t.typeTab}
+              <Icon name="edit" /> {t.typeTab}
             </button>
           </div>
           {tab === 'type' && (

@@ -1,16 +1,21 @@
 import { useEffect } from 'react';
 import { useDataQuery, type DataStore } from '../data';
 import { href, navigate } from '../router';
-import { getActiveReaderId, useActiveReaderId } from '../session/activeReader';
-import { isGrownUpSignedIn } from '../session/grownUpReader';
+import { getActiveReaderId } from '../session/activeReader';
+import { signOutGrownUpReader } from '../session/grownUpReader';
+import { useSignedInGrownUp } from '../session/useSignedInGrownUp';
 import { fmt, strings } from '../strings';
-import { GROWN_UP_TABS, parseGrownUpsPath, tabPath, type GrownUpTab } from './helpers';
 import { SYNC_ENABLED } from '../sync/app';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/icons';
+import { Segmented } from '../ui/Segmented';
+import { GROWN_UP_PAGES, GROWN_UP_TABS, parseGrownUpsPath, tabPath, type GrownUpPage, type GrownUpTab } from './helpers';
 import { PinGuardProvider } from './pin/PinGuardProvider';
 import { endGrownUpSession } from './session';
 import { SyncIndicator } from './sync/SyncIndicator';
 import { BooksTab } from './tabs/BooksTab';
 import { CardsTab } from './tabs/CardsTab';
+import { HomeTab } from './tabs/HomeTab';
 import { LibrariesTab } from './tabs/LibrariesTab';
 import { LoansTab } from './tabs/LoansTab';
 import { ReadersTab } from './tabs/ReadersTab';
@@ -19,64 +24,76 @@ import { ThisDeviceSection } from './tabs/ThisDeviceSection';
 import type { TabProps } from './tabs/types';
 import './grownups.css';
 
-const TAB_ICONS: Record<GrownUpTab, string> = {
-  books: '📚',
-  readers: '🧒',
-  libraries: '🏛️',
-  loans: '🔖',
-  cards: '🪪',
-  settings: '⚙️',
-};
+const TAB_ICONS: Record<GrownUpTab, IconName> = { home: 'home', books: 'books', family: 'family', settings: 'settings' };
 
 const householdQuery = (s: DataStore) => s.getCurrentHousehold();
 
 /**
- * #/grownups/<tab> — the grown-up area, behind the household PIN (GrownUpGate, see App).
- * Each tab has its own hash, so the back button moves between tabs; leaving
- * the area (back past the first tab, or "Back to readers") ends the session, except for a signed-in
- * grown-up, who goes to and from their own home ("Home") without another PIN (GrownUpReaderGuard).
+ * #/grownups/<page> — the grown-ups' one space, behind the household PIN (GrownUpGate, see App), in
+ * the plain look: four tabs (Home, Books, Family, Settings) in a bar along the bottom of a phone and
+ * down the left of anything wider. Each page has its own hash, so the back button moves between them.
+ * A grown-up signed in as a reader has their own reading here too; one who came by the "Grown-ups"
+ * link and the PIN has everything but that. Leaving is on Home: "Not you?" or "Back to readers".
  */
 export default function GrownUpsArea({ path }: { path: string }) {
   const t = strings.grownups;
-  const tab = parseGrownUpsPath(path);
+  const page = parseGrownUpsPath(path);
+  const tab = page && GROWN_UP_PAGES[page];
   const { data: household, store, error } = useDataQuery(householdQuery, ['households']);
+  const reader = useSignedInGrownUp();
 
-  // The bare #/grownups (and an unknown tab) opens Books.
+  // The bare #/grownups (and an unknown page) opens Home.
   useEffect(() => {
-    if (!tab) navigate(tabPath('books'), { replace: true });
-  }, [tab]);
+    if (!page) navigate(tabPath('home'), { replace: true });
+  }, [page]);
 
-  const signedIn = isGrownUpSignedIn(useActiveReaderId());
   const leave = () => {
-    if (!signedIn) endGrownUpSession();
+    if (reader) {
+      signOutGrownUpReader();
+      navigate('/');
+      return;
+    }
+    endGrownUpSession();
     navigate(getActiveReaderId() ? '/hub' : '/');
   };
+  const parts = (Object.keys(GROWN_UP_PAGES) as GrownUpPage[]).filter((p) => GROWN_UP_PAGES[p] === tab);
 
   return (
     <div className="grownups">
-      <header className="grownups__header">
-        <div className="grownups__title">
-          <h1>{t.title}</h1>
-          {household && <p className="muted small">{household.name}</p>}
-        </div>
-        {SYNC_ENABLED && <SyncIndicator />}
-        <button type="button" className="btn btn--accent" onClick={leave}>
-          <span aria-hidden="true">←</span> {signedIn ? t.home : t.backToReaders}
-        </button>
-      </header>
-
-      <nav className="grownups__tabs" data-toast-clear aria-label={t.navLabel}>
+      <nav className="gu-nav" aria-label={t.navLabel}>
+        {/* What a toast keeps clear of: the bar at the bottom, never the rail at the side. */}
+        <span className="gu-nav__floor" data-toast-clear aria-hidden="true" />
         {GROWN_UP_TABS.map((id) => (
-          <a key={id} className="grownups__tab" href={href(tabPath(id))} aria-current={id === tab ? 'page' : undefined}>
-            <span className="grownups__tab-icon" aria-hidden="true">
-              {TAB_ICONS[id]}
-            </span>
-            <span className="grownups__tab-label">{t.tabs[id]}</span>
+          <a key={id} className="gu-nav__item" href={href(tabPath(id))} aria-current={id === tab ? 'page' : undefined}>
+            <Icon name={TAB_ICONS[id]} />
+            <span className="gu-nav__label">{t.tabs[id]}</span>
           </a>
         ))}
       </nav>
 
       <main className="grownups__main">
+        <header className="grownups__header">
+          <div className="grownups__title">
+            <h1>{tab === 'home' && reader ? fmt(strings.hub.greeting, { name: reader.display_name }) : t.tabs[tab ?? 'home']}</h1>
+            {tab === 'home' && household && <p className="muted small">{household.name}</p>}
+          </div>
+          {SYNC_ENABLED && <SyncIndicator />}
+          {tab === 'home' && (
+            <button type="button" className="btn grownups__leave" onClick={leave}>
+              {reader ? <span aria-hidden="true">{reader.avatar}</span> : <Icon name="leave" />}
+              {reader ? strings.hub.notMe : t.backToReaders}
+            </button>
+          )}
+        </header>
+        {page && parts.length > 1 && (
+          <Segmented
+            className="grownups__parts"
+            label={t.partsLabel}
+            options={parts.map((value) => ({ value, label: t.parts[value] }))}
+            value={page}
+            onChange={(next) => navigate(tabPath(next), { replace: true })}
+          />
+        )}
         {error && (
           <p className="alert alert--danger" role="alert">
             {fmt(t.storageError, { message: error.message })}
@@ -84,9 +101,9 @@ export default function GrownUpsArea({ path }: { path: string }) {
         )}
         {/* The rest of Settings needs the database; what this device knows about its storage doesn't. */}
         {error && !household && tab === 'settings' && <ThisDeviceSection />}
-        {store && household && tab && (
+        {store && household && page && (
           <PinGuardProvider store={store} household={household}>
-            <TabContent tab={tab} store={store} household={household} />
+            <PageContent page={page} store={store} household={household} />
           </PinGuardProvider>
         )}
       </main>
@@ -94,19 +111,21 @@ export default function GrownUpsArea({ path }: { path: string }) {
   );
 }
 
-function TabContent({ tab, ...props }: TabProps & { tab: GrownUpTab }) {
-  switch (tab) {
+function PageContent({ page, ...props }: TabProps & { page: GrownUpPage }) {
+  switch (page) {
+    case 'home':
+      return <HomeTab {...props} />;
     case 'books':
       return <BooksTab {...props} />;
-    case 'readers':
-      return <ReadersTab {...props} />;
-    case 'libraries':
-      return <LibrariesTab {...props} />;
     case 'loans':
       return <LoansTab {...props} />;
+    case 'family':
+      return <ReadersTab {...props} />;
     case 'cards':
       return <CardsTab {...props} />;
     case 'settings':
       return <SettingsTab {...props} />;
+    case 'libraries':
+      return <LibrariesTab {...props} />;
   }
 }

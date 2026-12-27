@@ -6,6 +6,7 @@ import { fmt, strings } from '../../strings';
 import { ConfirmSheet } from '../../ui/ConfirmSheet';
 import { useToast } from '../../ui/Toast';
 import { useGrownUpSession } from '../useGrownUpSession';
+import { Icon } from '../../ui/Icon';
 import './customJourneys.css';
 
 const t = strings.grownups.customJourneys;
@@ -14,7 +15,8 @@ const CustomJourneyForm = lazy(() => import('./CustomJourneyForm'));
 /** The household's custom journeys, archived ones too, and how many readers are on each. */
 async function loadJourneys(store: DataStore, householdId: string) {
   const [journeys, readers] = await Promise.all([store.listCustomJourneys(householdId, { includeArchived: true }), store.listReaders(householdId)]);
-  const active = await Promise.all(readers.map((r) => store.getActiveJourney(r.id)));
+  // Only children have journeys to show (1.66.0).
+  const active = await Promise.all(readers.filter((r) => r.kind === 'child').map((r) => store.getActiveJourney(r.id)));
   const on = new Map<string, number>();
   for (const record of active) if (record) on.set(record.journey_id, (on.get(record.journey_id) ?? 0) + 1);
   // A built-in at another length is stored here too (1.52.0), but it isn't one of the household's own.
@@ -83,7 +85,7 @@ export default function JourneysSection({ store, household }: { store: DataStore
       )}
       <div className="row">
         <button type="button" className="btn btn--primary" onClick={() => setEditing('new')}>
-          <span aria-hidden="true">➕</span> {t.create}
+          <Icon name="add" /> {t.create}
         </button>
       </div>
 

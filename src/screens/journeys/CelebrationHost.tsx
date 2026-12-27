@@ -12,7 +12,7 @@ import { resolveWhenLoaded, type ResolvedJourney } from '../../journeys/resolve'
 import { useCustomJourneyList } from '../../journeys/useCustomJourneys';
 import { useDueFinishes } from '../../journeys/useDueFinishes';
 import { lastHashChangeFromApp, navigate, useHashPath } from '../../router';
-import { useActiveReaderId } from '../../session/activeReader';
+import { useActiveReader, useActiveReaderId } from '../../session/activeReader';
 import { fmt, strings } from '../../strings';
 import { readStackDecor } from '../../staircase/decorSetting';
 import { prefersReducedMotion } from '../../ui/confetti';
@@ -54,6 +54,7 @@ async function loadDueNote(store: DataStore, readerId: string) {
  */
 export function CelebrationHost() {
   const readerId = useActiveReaderId();
+  const { reader: active } = useActiveReader();
   const path = useHashPath();
   const { celebrated, paused } = useCelebrationList();
   const due = useDueFinishes(readerId);
@@ -98,7 +99,8 @@ export function CelebrationHost() {
     if (isPaper(journey)) return <FinishCelebration key={key} journey={journey} canSkip={!first} onPlayed={() => {}} onLeave={endFinalePreview} onDone={endFinalePreview} />;
     return <JourneyCelebration key={key} journey={journey} onDone={endFinalePreview} />;
   }
-  if (away || paused) return null;
+  // Grown-ups have no journeys and no parties (1.66.0): what they finished stays stored and waits, uncelebrated.
+  if (away || paused || active?.id !== readerId || active.kind === 'grown_up') return null;
   const waiting = nextFinish(due, record);
   if (waiting) {
     const { id, journey_id } = waiting.finish;

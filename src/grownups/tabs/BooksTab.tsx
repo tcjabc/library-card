@@ -21,6 +21,7 @@ import { findSameTitle, formatTimestampDate, matchesBookSearch } from '../helper
 import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import type { TabProps } from './types';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.books;
 
@@ -191,10 +192,10 @@ export function BooksTab({ store, household }: TabProps) {
           <h2>{narrowed ? fmt(t.headingFiltered, { count: visible.length, total: items.length }) : fmt(t.heading, { count: items.length })}</h2>
           <div className="row">
             <button type="button" className="btn" onClick={() => setNewSet({})}>
-              📦 {strings.collections.newCollection}
+              <Icon name="collection" /> {strings.collections.newCollection}
             </button>
             <button type="button" className="btn btn--primary" onClick={() => setAdding(true)}>
-              📷 {t.scanToAdd}
+              <Icon name="scan" /> {t.scanToAdd}
             </button>
           </div>
         </div>
@@ -210,7 +211,7 @@ export function BooksTab({ store, household }: TabProps) {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`🔎 ${t.searchPlaceholder}`}
+              placeholder={t.searchPlaceholder}
               aria-label={t.searchLabel}
               autoComplete="off"
             />
@@ -814,11 +815,11 @@ function LookupResult({
             {inHome && <span className="chip-tag">{t.alreadyInHome}</span>}
             <div className="row">
               <button type="button" className="btn" onClick={() => onAddAsSet(book)}>
-                📦 {strings.collections.addAsSet}
+                <Icon name="collection" /> {strings.collections.addAsSet}
               </button>
               {!book.cover_url && (
                 <button type="button" className="btn" onClick={() => onAddPhoto(book)}>
-                  📷 {strings.bookSheet.addPhoto}
+                  <Icon name="scan" /> {strings.bookSheet.addPhoto}
                 </button>
               )}
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { strings } from '../../strings';
+import { Icon } from '../../ui/Icon';
 // The words' grid, and what keeps them from being copied or printed (.sync-secret): this opens on the
 // PIN screen too, before Grown-ups has loaded them.
 import '../grownups.css';
@@ -37,7 +38,7 @@ export function WriteDownWords({ words, onDone, onHidden }: WriteDownWordsProps)
   return (
     <div className="stack sync-secret">
       <p className="alert" role="note">
-        <span aria-hidden="true">✍️ </span>
+        <Icon name="edit" /> 
         {t.writeDown}
       </p>
       {words === null ? (

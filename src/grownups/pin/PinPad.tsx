@@ -2,6 +2,7 @@ import { useCallback, useId, useState, type ReactNode } from 'react';
 import { PIN_MAX_DIGITS, PIN_MIN_DIGITS } from '../../data/pin';
 import { fmt, strings } from '../../strings';
 import { NumberPad } from '../../ui/NumberPad';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.pin;
 
@@ -50,7 +51,7 @@ export function PinPad({ title, label, reason, message, busy, covered = false, o
         {title && <h1 className="kid-title gate__title">{title}</h1>}
         {reason && (
           <p className="gate__label">
-            <span aria-hidden="true">🔒</span> {reason}
+            <Icon name="pin" /> {reason}
           </p>
         )}
         <p className="gate__question" id={labelId}>

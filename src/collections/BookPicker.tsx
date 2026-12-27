@@ -42,7 +42,7 @@ export function BookPicker({ candidates, picked, onToggle, numbered, initialSear
         className="input"
         type="search"
         autoComplete="off"
-        placeholder={`🔎 ${t.existingSearch}`}
+        placeholder={t.existingSearch}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />

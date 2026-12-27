@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useDataQuery, type DataStore } from '../data';
 import { fmt, strings } from '../strings';
 import { fillSearchTemplate } from './searchTemplate';
+import { Icon } from '../ui/Icon';
 
 /**
  * "Look it up at <library>" for a book the catalogues didn't know:
@@ -38,14 +39,14 @@ export function LibraryLookups({ store, isbn }: { store: DataStore; isbn: string
           if (searchUrl) {
             return (
               <a key={lib.id} className="btn btn--small" href={searchUrl} target="_blank" rel="noopener noreferrer">
-                🔎 {fmt(t.lookItUp, { library: lib.name })}
+                <Icon name="search" /> {fmt(t.lookItUp, { library: lib.name })}
               </a>
             );
           }
           if (!lib.homepage_url) return null;
           return (
             <button key={lib.id} type="button" className="btn btn--small" onClick={() => void openHomepage(lib.id, lib.homepage_url!)}>
-              🔎 {fmt(t.lookItUp, { library: lib.name })}
+              <Icon name="search" /> {fmt(t.lookItUp, { library: lib.name })}
             </button>
           );
         })}

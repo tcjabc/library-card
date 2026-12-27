@@ -442,3 +442,9 @@ What follows is said of Redwood; the others work the same way.
   changed one is fetched again after an update.
 - **Failures**: a picture that can't load is a CSS background that doesn't show. Without the trunk or the crown, or
   without the chunk, the screen is the plain track (`onFail`, `ArtFailed.tsx`), tried again when it next opens.
+
+## Children only (1.66.0)
+
+Grown-ups see no journeys: no gallery or journey screen (App sends them Home), no "Pick a journey" after a
+read, no finish. A journey a grown-up had going stays stored and synced, is not completed or celebrated,
+and is there again if that reader is changed to a child.

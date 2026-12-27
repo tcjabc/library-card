@@ -1,7 +1,7 @@
 {
   "name": "library-card",
   "private": true,
-  "version": "1.65.0",
+  "version": "1.66.0",
   "license": "MIT",
   "type": "module",
   "description": "A kids' reading PWA: QR library cards, home and borrowed books, and reading journeys.",
@@ -19,6 +19,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/literata": "^6.0.1",
+    "@fontsource/nunito": "^6.0.1",
     "barcode-detector": "^3.2.4",
     "idb": "^8.0.4",
     "jsbarcode": "^3.12.3",

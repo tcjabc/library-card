@@ -9,6 +9,7 @@ import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.loans;
 
@@ -225,7 +226,7 @@ export function LoanEditor({ store, loan, readers, libraries, onClose }: LoanEdi
                   aria-describedby={duplicateOf ? ids.problem : undefined}
                 />
                 <button type="button" className="btn" onClick={() => setScanningSticker(true)}>
-                  🏷️ {t.stickerScan}
+                  <Icon name="scan" /> {t.stickerScan}
                 </button>
                 {sticker && (
                   <button type="button" className="btn btn--quiet" onClick={() => setSticker('')}>

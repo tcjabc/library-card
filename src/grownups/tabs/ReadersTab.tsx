@@ -32,6 +32,7 @@ import { readStats, tabPath } from '../helpers';
 import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import type { TabProps } from './types';
+import { Icon } from '../../ui/Icon';
 
 const t = strings.grownups.readers;
 
@@ -109,7 +110,7 @@ export function ReadersTab({ store, household }: TabProps) {
       {pendingReads.length > 0 && (
         <section className="stack card" aria-labelledby="readers-to-check">
           <h2 id="readers-to-check">
-            <span aria-hidden="true">📝</span> {strings.reads.toCheckHeading} ({pendingReads.length})
+            <Icon name="check" /> {strings.reads.toCheckHeading} ({pendingReads.length})
           </h2>
           <p className="small muted">{strings.reads.toCheckIntro}</p>
           <div className="chip-row chip-row--dense" role="group" aria-labelledby="readers-to-check">
@@ -153,11 +154,11 @@ export function ReadersTab({ store, household }: TabProps) {
                     </div>
                   </div>
                   <p className="small">{statsLine(row)}</p>
-                  <p className="small muted">{journeyLine(row)}</p>
+                  {reader.kind === 'child' && <p className="small muted">{journeyLine(row)}</p>}
                   {waiting > 0 && (
                     <div className="row">
                       <button type="button" className="btn btn--small" onClick={() => setCheckFilter(reader.id)}>
-                        📝 {fmt(t.toCheck, { count: waiting })}
+                        <Icon name="check" /> {fmt(t.toCheck, { count: waiting })}
                       </button>
                     </div>
                   )}
@@ -175,7 +176,9 @@ export function ReadersTab({ store, household }: TabProps) {
           </ul>
         ) : (
           <ul className="dev-list">
-            {rows?.map(({ reader, booksRead, rereads, journey, completed }) => (
+            {rows?.map((row) => {
+              const { reader } = row;
+              return (
               <li key={reader.id} className="dev-list__row">
                 <div className="grownups-reader">
                   <span className="avatar avatar--md" aria-hidden="true">
@@ -187,18 +190,12 @@ export function ReadersTab({ store, household }: TabProps) {
                       {reader.kind === 'grown_up' && <span className="small muted"> · {t.grownUpTag}</span>}
                       {(toCheck.get(reader.id) ?? 0) > 0 && (
                         <button type="button" className="btn btn--small grownups__to-check" onClick={() => setCheckFilter(reader.id)}>
-                          📝 {fmt(t.toCheck, { count: toCheck.get(reader.id) ?? 0 })}
+                          <Icon name="check" /> {fmt(t.toCheck, { count: toCheck.get(reader.id) ?? 0 })}
                         </button>
                       )}
                     </p>
-                    <p className="small">
-                      {booksRead === 1 ? t.booksReadOne : fmt(t.booksRead, { count: booksRead })} ·{' '}
-                      {rereads === 1 ? t.rereadsOne : fmt(t.rereads, { count: rereads })}
-                    </p>
-                    <p className="small muted">
-                      {journey ? fmt(t.journeyNow, { emoji: journey.emoji, journey: journey.title, progress: journey.progress, steps: journey.steps }) : t.noJourney}
-                      {completed > 0 && ` · ${completed === 1 ? t.completedOne : fmt(t.completed, { count: completed })}`}
-                    </p>
+                    <p className="small">{statsLine(row)}</p>
+                    {reader.kind === 'child' && <p className="small muted">{journeyLine(row)}</p>}
                   </div>
                 </div>
                 <div className="row">
@@ -213,7 +210,8 @@ export function ReadersTab({ store, household }: TabProps) {
                   </button>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>
@@ -411,7 +409,7 @@ function NewCardSheet({ reader, onClose }: { reader: Reader; onClose: () => void
       footer={
         <div className="row">
           <a className="btn btn--primary" href={href(tabPath('cards', { reader: reader.id }))}>
-            🖨️ {t.printCard}
+            <Icon name="print" /> {t.printCard}
           </a>
           <button type="button" className="btn" onClick={onClose}>
             {strings.common.close}

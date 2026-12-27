@@ -6,6 +6,7 @@ import { BookCover } from '../ui/BookCover';
 import { Sheet } from '../ui/Sheet';
 import type { CropResult } from './crop/CropScreen';
 import { FULL, type Rect } from './crop/cropMath';
+import { Icon } from '../ui/Icon';
 
 // Only loaded once a photo is taken.
 const CropScreen = lazy(() => import('./crop/CropScreen'));
@@ -188,7 +189,7 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
             </div>
             <div className="stack">
               <label htmlFor={photoId} className={`btn ${mode.kind === 'add-cover' && !photo ? 'btn--accent' : ''}`}>
-                📷 {photoLabel}
+                <Icon name="scan" /> {photoLabel}
               </label>
               <input
                 id={photoId}
@@ -201,7 +202,7 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
               />
               {(canEdit || photoMissing) && (
                 <button type="button" className="btn" disabled={busy || !canEdit} onClick={() => void editPhoto()}>
-                  <span aria-hidden="true">✂️</span> {t.editPhoto}
+                  <Icon name="info" /> {t.editPhoto}
                 </button>
               )}
               <p className="muted small">{photoMissing && !photo ? t.photoArriving : catalogueCover ? t.catalogueCover : t.photoHint}</p>
