@@ -8,6 +8,7 @@ import { dragVisible, historyStep, isExpanded, nextSheetState, TAP_SLOP, type Sh
 import { readDate, type StackItem } from '../../staircase/stackItems';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
+import { Icon } from '../../ui/Icon';
 import { focusQuietly } from '../../ui/quietFocus';
 import './bookDetailsSheet.css';
 
@@ -20,7 +21,7 @@ import './bookDetailsSheet.css';
  * (the parent's layout and heights, `states` collapsed and half only), and covers nothing.
  *
  * The bar is a button (aria-expanded); while open, the sheet's panel is a non-modal dialog that
- * takes the focus, and the focus goes back to the bar when it closes. The bar's avatar and title
+ * takes the focus, and the focus goes back to the bar when it closes. The bar's cover, title and line
  * are written by the parent straight into its spans, as the pile scrolls (no re-render).
  */
 
@@ -40,8 +41,11 @@ interface BookDetailsSheetProps {
   /** The states a drag snaps between (sheetState.sheetStates): two beside the pile, three over it. */
   states: readonly SheetState[];
   onChange: (next: SheetState, cause: SheetCause) => void;
+  /** The bar's book: its cover (over the reader's face, for a book without one), title and second line. */
   barAvatar: RefObject<HTMLSpanElement | null>;
+  barCover: RefObject<HTMLImageElement | null>;
   barTitle: RefObject<HTMLSpanElement | null>;
+  barLine: RefObject<HTMLSpanElement | null>;
   /** The open sheet's name ("About Moon Soup"). */
   label: string;
   children: ReactNode;
@@ -65,7 +69,7 @@ function releaseSpeed(samples: readonly { t: number; y: number }[]): number {
   return dt > 0 ? (first.y - last.y) / dt : 0;
 }
 
-export function BookDetailsSheet({ state, heights, states, onChange, barAvatar, barTitle, label, children }: BookDetailsSheetProps) {
+export function BookDetailsSheet({ state, heights, states, onChange, barAvatar, barCover, barTitle, barLine, label, children }: BookDetailsSheetProps) {
   const panelId = useId();
   const sheet = useRef<HTMLElement | null>(null);
   const bar = useRef<HTMLButtonElement | null>(null);
@@ -177,7 +181,7 @@ export function BookDetailsSheet({ state, heights, states, onChange, barAvatar, 
       <button
         ref={bar}
         type="button"
-        className="stack-sheet__bar"
+        className="stack-sheet__bar paper-tag paper-tag--wide"
         aria-expanded={expanded}
         aria-controls={panelId}
         onClick={onClick}
@@ -187,8 +191,15 @@ export function BookDetailsSheet({ state, heights, states, onChange, barAvatar, 
         onPointerCancel={(e) => endDrag(e, true)}
       >
         <span className="stack-sheet__handle" aria-hidden="true" />
-        <span ref={barAvatar} className="stack-sheet__bar-avatar" aria-hidden="true" />
-        <span ref={barTitle} className="stack-sheet__bar-title" />
+        <span className="stack-sheet__bar-cover" aria-hidden="true">
+          <span ref={barAvatar} className="stack-sheet__bar-avatar" />
+          <img ref={barCover} className="stack-sheet__bar-picture" alt="" hidden decoding="async" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.hidden = true)} />
+        </span>
+        <span className="stack-sheet__bar-words">
+          <span ref={barTitle} className="stack-sheet__bar-title" />
+          <span ref={barLine} className="stack-sheet__bar-line" />
+        </span>
+        <Icon name="next" className="stack-sheet__bar-arrow" />
         <span className="visually-hidden">{expanded ? t.sheetCloseHint : t.sheetOpenHint}</span>
       </button>
       <div

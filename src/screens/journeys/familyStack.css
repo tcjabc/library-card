@@ -12,11 +12,25 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  max-width: var(--content-max-wide);
-  margin: 0 auto;
   padding-top: env(safe-area-inset-top);
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/*
+ * The pile's sky carried on behind the header, the rail and the bar (1.74.0): the canvas tells its
+ * colours at the top and the foot as they change (CanvasStack's onSky). An element of its own, so a
+ * change restyles nothing else.
+ */
+.family-stack__sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(var(--sky-top, var(--stack-sky-high)) 30%, var(--sky-foot, var(--stack-sky-low)) 90%);
+}
+
+.family-stack--overview .family-stack__sky {
+  background: var(--stack-sky-high);
 }
 
 /*
@@ -28,10 +42,18 @@
   overscroll-behavior: none;
 }
 
-/* Drags on the header and filters don't pan anything (taps still work); the book sheet's bar takes its own. */
+/* The header and filters, over the pile, which runs the screen's whole height; between the tags it can be dragged. */
 .family-stack__rail {
+  position: relative;
+  z-index: 1;
   flex: none;
   touch-action: none;
+  pointer-events: none;
+}
+
+.family-stack__rail a,
+.family-stack__rail button {
+  pointer-events: auto;
 }
 
 .family-stack__header {
@@ -44,152 +66,157 @@
   touch-action: pan-y;
 }
 
+/* Back, the title with the count, and the sounds, as the other paper screens' first row (ui/paperScreen.css). */
 .family-stack__header {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) 0;
-}
-
-.family-stack__header > .back-link {
-  align-self: center;
-  flex: none;
-  padding: 0 var(--space-2);
+  justify-content: space-between;
+  gap: var(--paper-tag-gap);
+  padding: 0 calc(var(--space-4) - var(--paper-tag-margin));
 }
 
 .family-stack__title {
+  --paper-icon-size: 2.1875rem;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-width: 0;
-  margin: 0;
-  font-size: var(--text-lg);
+  min-height: 5.4375rem;
+  margin: 0 -0.375rem;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  font-size: var(--text-paper-title);
+  line-height: 1.1;
 }
 
-/*
- * "All stacks" / "One stack", then sounds on or off (a square tap target) at the end of the header
- * row. The mode button's words stay on one line (a 56px-tall target, .btn's min-height); the title
- * and the count give way on a narrow phone (below), so the header stays one row at 360px.
- */
-.family-stack__mode {
-  flex: none;
-  margin-left: auto;
-  padding: 0 var(--space-2);
-  color: var(--color-brand);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-.family-stack__sound {
-  flex: none;
-  width: var(--tap-target);
-  padding: 0;
-  font-size: var(--text-xl);
+.family-stack__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .family-stack__total {
-  color: var(--color-brand);
-  font-size: var(--text-xl);
+  color: var(--paper-ink-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
 }
 
-/*
- * A narrow phone (up to 400px, so a 390px iPhone too): the title and the count a size or two smaller,
- * and Back's sides a little narrower, so they fit beside the mode button: the title over the count,
- * the count on one line even at "1,200 books!" on a 360px phone.
- */
-@media (max-width: 25rem) {
-  .family-stack__header {
-    gap: var(--space-1);
-  }
-
-  .family-stack__header > .back-link {
-    padding: 0 var(--space-1);
-  }
-
+@media (min-width: 40rem) {
   .family-stack__title {
-    font-size: var(--text-md);
+    flex: 0 1 auto;
+    margin: 0 auto 0 0;
+    padding-inline: var(--space-5);
   }
+}
 
-  .family-stack__total {
-    font-size: var(--text-md);
-  }
+/* "All stacks" / "One stack": beside the switcher, or in the overview's own row. */
+.family-stack__mode {
+  flex: none;
+  min-height: var(--search-height-paper);
+  padding: 0 var(--space-4) var(--space-1);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-black);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .family-stack__message {
   margin: var(--space-4);
 }
 
-/* The filters: Family | Mine above All time | Year | Month, side by side on a wider screen. */
+/* The filters: Family, Mine above All time, Year, Month; side by side on a wider screen. */
 .family-stack__filters {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-4) var(--space-2);
+  padding: 0 var(--space-4);
+}
+
+.family-stack__filters > .books-filters {
+  flex-wrap: nowrap;
+}
+
+/* The tags' clear margins overlap the row above, as on the shelf. */
+.family-stack__filters > * {
+  margin-top: -0.4375rem;
+}
+
+.family-stack .books-filter {
+  padding-inline: var(--space-3);
+}
+
+.family-stack__who .books-filter {
+  flex: 1 1 0;
+}
+
+/* With another reader's name, as wide as their words, on two rows if need be. */
+.family-stack__filters > .family-stack__who--three {
+  flex-wrap: wrap;
+}
+
+.family-stack__who--three .books-filter {
+  flex: 1 1 auto;
 }
 
 @media (min-width: 40rem) {
   .family-stack__filters {
     flex-direction: row;
-  }
-
-  .family-stack__who {
-    flex: 2 1 0;
-  }
-
-  .family-stack__when {
-    flex: 3 1 0;
+    gap: var(--space-4);
   }
 }
 
-/*
- * The overview's period bar (‹ Nov 2026 ›), in the Family | Mine row's place (the overview hides
- * that row), so the overview keeps the pile's height. Its buttons are 48px square.
- */
+/* The overview's row, in Family | Mine's place: its period bar (‹ Nov 2026 ›) and "One stack". */
+.family-stack__period-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--paper-tag-gap);
+}
+
 .family-stack__period {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  min-height: var(--segmented-height);
-  border: var(--border-thin) solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-text);
+  min-width: 0;
+  min-height: var(--search-height-paper);
 }
 
-.family-stack__period-button {
+/* ‹ and › on the period bar and the stack switcher. */
+.family-stack__step {
+  --paper-icon-size: 1.8125rem;
   flex: none;
-  width: var(--segmented-height);
-  min-height: var(--segmented-height);
-  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  padding: 0 0 var(--space-1);
   border: 0;
-  color: var(--color-brand);
-  font-size: var(--text-xl);
-  line-height: 1;
+  background: none;
+  cursor: pointer;
+}
+
+.family-stack__step:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .family-stack__period-text {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-weight: var(--weight-bold);
+  padding-bottom: var(--space-1);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (min-width: 40rem) {
-  .family-stack__period {
-    flex: 2 1 0;
-  }
-}
-
-/* The pile's place: the pile itself, and the message over it when the view has no books. */
+/* The pile's place, the whole screen, and the message over it when the view has no books. */
 .family-stack__stage {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
-  min-height: 0;
 }
 
 .family-stack__empty {
@@ -213,44 +240,41 @@
   text-align: center;
 }
 
-/*
- * Over the top of the pile (over the sky when the pile opens on its newest book), so the header
- * keeps one row and the pile keeps its height: which stack this is and the ‹ › buttons to the
- * others ("Family · 1 of 4"; upright only: in the landscape band it is in the rail), and under it
- * the period chip ("Nov 2026") while the pile shows a past period (stepped to in the overview).
- */
-.family-stack__float {
-  position: absolute;
-  top: var(--space-2);
-  left: 50%;
+/* Which stack this is, with ‹ › to the others ("Family · 1 of 4"), and "All stacks". */
+.family-stack__stacks {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: calc(100% - 2 * var(--space-2));
-  pointer-events: none;
-  transform: translateX(-50%);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--paper-tag-gap);
+  margin: -0.4375rem calc(var(--space-4) - var(--paper-tag-margin)) 0;
 }
 
+/* The same width whatever the name, so the arrows don't move. */
 .family-stack__switch {
   display: flex;
+  /* On a phone "All stacks" fits beside it. */
+  flex: 1 1 13rem;
   align-items: center;
-  /*
-   * At least --stack-switch-width, so the arrows don't move as the name changes; on a phone narrower
-   * than that, the screen's width less the float's margins (a % would resolve against the float,
-   * which takes its width from this, so it would count as nothing).
-   */
-  min-width: min(var(--stack-switch-width), calc(100vw - 2 * var(--space-2)));
-  max-width: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-card);
-  pointer-events: auto;
+  max-width: calc(var(--stack-switch-width) * 1.25);
+  min-width: 0;
+  min-height: var(--search-height-paper);
 }
 
+.family-stack__switch-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Nov 2026", while the pile shows a past period (stepped to in the overview). */
 .family-stack__period-chip {
-  margin: 0;
+  width: fit-content;
+  margin: 0 auto;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
   background: var(--color-chip-active);
@@ -260,65 +284,38 @@
   box-shadow: var(--shadow-card);
 }
 
-/*
- * A wider pile area (a tablet, a phone on its side) has sky beside the pile: the top-left corner, off
- * the books and clear of the month labels down the right edge (the flags on the left are fewer).
- */
+/* A wider pile has sky beside it: the switcher keeps to the left, off the books. */
 @media (min-width: 40rem) {
-  .family-stack__float {
-    left: var(--space-2);
-    align-items: flex-start;
-    transform: none;
+  .family-stack__stacks {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .family-stack__switch {
+    flex: none;
+    width: var(--stack-switch-width);
+  }
+
+  .family-stack__period-chip {
+    margin-left: var(--space-5);
   }
 }
 
-.family-stack__switch-button {
-  flex: none;
-  width: var(--tap-target);
-  padding: 0;
-  color: var(--color-brand);
-  font-size: var(--text-xl);
-  line-height: 1;
-}
-
-.family-stack__switch-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
- * In the landscape band the switcher is in the rail under the filters, the rail's width (fixed: a
- * longer name ends in an ellipsis, the arrows never move), so it never lies over the pile, its
- * flags or its month labels.
- */
-.family-stack__switch--rail {
-  min-width: 0;
-  margin: 0 var(--space-3) var(--space-2);
-  border: var(--border-thin) solid var(--color-border);
-  box-shadow: none;
-}
-
-/* The overview (staircase/StackOverview.tsx) covers the pile and the bar's place under it. */
+/* The overview starts under the header (FamilyStack measures it). */
 .family-stack__stage > .stack-overview {
-  bottom: calc(-1 * (var(--stack-bar-height) + env(safe-area-inset-bottom)));
+  top: var(--family-stack-rail-foot, 0);
 }
 
 /*
- * The bar's place under the pile. The bar itself is the book sheet's (bookDetailsSheet.css),
- * which lies over the page, so the pile keeps this size whether the sheet is open or not.
+ * The bar's place, over the foot of the pile, which carries on under it (the eye line is well above).
+ * The bar itself is the book sheet's (bookDetailsSheet.css), which lies over the page, so the pile
+ * keeps its size whether the sheet is open or not.
  */
 .family-stack__dock {
   flex: none;
   height: calc(var(--stack-bar-height) + env(safe-area-inset-bottom));
-  /* As the collapsed bar looks, for a view with no books (the sheet isn't shown then). */
-  border-top: var(--border-thin) solid var(--color-border);
-  background: var(--color-surface);
+  margin-top: auto;
+  pointer-events: none;
 }
 
 /*
@@ -345,37 +342,45 @@
     grid-row: 1;
     min-height: 0;
     padding-left: env(safe-area-inset-left);
+    pointer-events: auto;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-right: var(--border-thin) solid var(--color-border);
     touch-action: pan-y;
   }
 
-  /* Back, the mode button and the sound button on one row; the title and the count under them. */
   .family-stack__header {
-    flex-wrap: wrap;
-    gap: 0 var(--space-1);
-    padding: var(--space-2) var(--space-3) 0;
+    padding: 0 var(--space-2);
     touch-action: pan-y;
-  }
-
-  .family-stack__header > .back-link {
-    padding: 0 var(--space-1);
   }
 
   .family-stack__title {
-    order: 1;
-    flex-basis: 100%;
-    font-size: var(--text-md);
-  }
+    --paper-icon-size: 1.75rem;
 
-  .family-stack__total {
     font-size: var(--text-lg);
+    flex: 1 1 auto;
+    margin: 0 -0.375rem;
+    padding-inline: var(--space-3);
   }
 
   .family-stack__filters {
     flex-direction: column;
-    padding: var(--space-1) var(--space-3) var(--space-2);
+    gap: 0;
+    padding: 0 var(--space-3);
+  }
+
+  .family-stack__filters .books-filter {
+    flex: 1 1 auto;
+  }
+
+  .family-stack__stacks--rail {
+    flex-wrap: wrap;
+    margin: -0.4375rem var(--space-3) 0;
+  }
+
+  .family-stack__stacks--rail > * {
+    flex: 1 1 100%;
+    max-width: none;
+    margin-top: -0.25rem;
   }
 
   .family-stack__stage,
@@ -384,20 +389,21 @@
     grid-row: 1 / -1;
   }
 
+  .family-stack__stage {
+    position: relative;
+    inset: auto;
+    min-height: 0;
+  }
+
+  .family-stack__stage > .stack-overview {
+    top: 0;
+  }
+
   /* The bar's place, at the foot of the rail. */
   .family-stack__dock {
     grid-column: 1;
     grid-row: 2;
-    border-right: var(--border-thin) solid var(--color-border);
-  }
-
-  /* The overview has no bar under it here: it fills the pile's column, and the rail's empty bar goes. */
-  .family-stack__stage > .stack-overview {
-    bottom: 0;
-  }
-
-  .family-stack--overview .family-stack__dock {
-    visibility: hidden;
+    margin-top: 0;
   }
 
   /* The book sheet lives in the rail (its heights: sheetState.sideSheetHeights). */
@@ -405,41 +411,125 @@
     right: auto;
     width: var(--family-stack-rail);
     padding-left: env(safe-area-inset-left);
-    border-right: var(--border-thin) solid var(--color-border);
   }
 }
 
-/*
- * A phone on its side: the compact rail (it fits a 289px-tall Chrome view), All time | Year | Month
- * one under another, 44px choices.
- */
+/* A phone on its side: the compact rail, the title without its icon, the words a size smaller. */
 @media (orientation: landscape) and (max-height: 30rem) {
   .family-stack {
     --family-stack-rail: calc(var(--stack-rail-width-compact) + env(safe-area-inset-left));
   }
 
+  .family-stack__title {
+    min-height: var(--paper-button-size);
+    font-size: var(--text-lg);
+  }
+
+  .family-stack__title > .paper-icon {
+    display: none;
+  }
+
   .family-stack__filters {
-    padding: 0 var(--space-3) var(--space-1);
+    padding: 0 var(--space-2);
   }
 
-  .family-stack__when {
-    flex-direction: column;
-    border-radius: var(--radius-xl);
+  .family-stack__filters .books-filter {
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
   }
 
-  .family-stack .segmented__option {
-    min-height: var(--segmented-height-compact);
+  /* The switcher and "All stacks" share a row. */
+  .family-stack__stacks--rail {
+    flex-wrap: nowrap;
+    margin-inline: var(--space-1);
+  }
+
+  .family-stack__stacks--rail > * {
+    flex: 1 1 auto;
+  }
+
+  .family-stack__stacks--rail > .family-stack__mode {
+    padding-inline: var(--space-3);
+    font-size: var(--text-xs);
+    white-space: normal;
+  }
+
+  .family-stack__stacks--rail .family-stack__switch-text {
+    max-height: 2.4em;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .family-stack .stack-sheet__bar {
+    gap: var(--space-2);
+  }
+
+  .family-stack .stack-sheet__bar-line {
+    font-size: var(--text-xs);
   }
 }
 
-/* Each choice as wide as its words need: "All time" is longer than "Year", and the rail is narrow. */
-.family-stack__when .segmented__option {
-  flex: 1 1 auto;
-  padding: 0 var(--space-2);
+/* A very narrow phone: the title without its icon. */
+@media (max-width: 21.5rem) {
+  .family-stack__title > .paper-icon {
+    display: none;
+  }
+
+  .family-stack__switch {
+    flex-basis: 9rem;
+  }
+
+  .family-stack__mode {
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+  }
 }
 
-/* Back is a paper tag here too: small, to leave the title its room. */
-.family-stack .family-stack__header > .back-link {
-  padding: 0 var(--space-3);
-  font-size: var(--text-sm);
+/* Large text on a phone: the title on a row of its own, and everything lower and closer, to leave the pile some room. */
+@media (max-width: 18rem) {
+  .family-stack__header {
+    flex-wrap: wrap;
+  }
+
+  .family-stack__title {
+    flex-basis: 100%;
+    order: 1;
+    min-height: 3rem;
+    margin: -0.375rem 0 0;
+    padding-block: var(--space-1);
+    font-size: var(--text-md);
+  }
+
+  .family-stack__words {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: var(--space-2);
+  }
+
+  .family-stack__filters > .books-filters {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+
+  .family-stack .books-filter,
+  .family-stack__switch,
+  .family-stack__mode {
+    min-height: 2.5rem;
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .family-stack__step {
+    width: 1.75rem;
+    height: 2.5rem;
+  }
+
+  .family-stack__switch-text {
+    font-size: var(--text-xs);
+  }
+
+  .books-filter__icon {
+    display: none;
+  }
 }

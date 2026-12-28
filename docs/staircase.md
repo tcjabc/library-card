@@ -69,7 +69,7 @@ Two rows between the header and the pile (1.30.0), `src/staircase/stackFilter.ts
 - **Defaults**: Family and All time on every visit. The choice is plain React state: never stored, synced or
   backed up.
 - **A view is numbered on its own** (`filterStack`): its oldest book is 1, so the flags (#1, 10, 50, 100…), the
-  header count ("9 books!", "1 book!"), the book sheet's "Book #N on the Bookstack", the screen reader list ("Book
+  header count ("9 books", "1 book"), the book sheet's "Book #N on the Bookstack", the screen reader list ("Book
   #N") and the pile's label all count within the view. Each book keeps `householdStep`, the household's number.
   The facing twist, the camera and the month lines work on the view's own list, as they did on the household's.
   The book sheet's "Who read it" still counts every reader's reads.
@@ -371,10 +371,29 @@ three layers (`LAYERS`). Only with the sky on.
   the other ink under its dashes. Checked for every sky colour in both themes by a unit test. Flags and month labels
   keep their own chips, so a cloud never touches their text's contrast.
 
+### The paper screen (1.74.0)
+
+Where older notes in this file differ, this section is right.
+
+- **The pile runs the screen's whole height** in portrait, under the header's tags and the bar; the overview
+  starts under the header (`--family-stack-rail-foot`, measured by `FamilyStack`). The sheet's half and full
+  states are worked out from the header's foot. In the landscape band the rail and the pile are side by side.
+- **The sky carries on** behind the header, rail and bar: `CanvasStack` tells its colours at the top and foot
+  (`onSky`) when they change by a bucket, and only `.family-stack__sky` is restyled.
+- **Header**: Back, the title with the count, the sounds; the filters as paper tags (`ui/TagChoices.tsx`); then the
+  stack switcher with "All stacks" beside it (in the header in every layout). In the overview "One stack" is in the
+  Family | Mine row's place.
+- **Spines** (`renderSpine`): the book's own colour with a grain, a light edge, one or two cream bands, the title,
+  and the reader's face on a cream disc at the right end (it replaces the reader's coloured band; the overview keeps
+  the band). All of it is on the cached label, so a scrolling frame costs what it did: 6.9 ms of script a frame
+  before and 7.0 after (400 books, 800 x 1200, a desktop slowed 6 times; not measured on the G Pad).
+- **The bar**: the book's cover (once the pile has stayed on it 150 ms), title, number and reader.
+- **The squirrel** reads on the newest book, and rides it down when it falls.
+
 ### The paper pieces (1.71.0)
 
 `paperSky.ts`: a sun high on the right (not by night; it fades near space), a hot-air balloon among the clouds
-and a squirrel on the grass, from the journeys' own pictures. They're drawn on the pile's canvas with the clouds
+birds, and a squirrel on the newest book, from the journeys' own pictures. They're drawn on the pile's canvas with the clouds
 (none with Decor None), always behind the books; one that can't load isn't drawn. With reduced motion the balloon
 keeps its place in the world.
 

@@ -65,6 +65,7 @@ import {
   shadowInView,
   shadowStrength,
   skyColour,
+  skyBucket,
   skyT,
   viewSky,
   type Rgba,
@@ -82,7 +83,7 @@ import {
   type CloudLayer,
   type PlacedCloud,
 } from './clouds';
-import { loadSkyArt, placeSkyArt, type SkyArt, type SkyPiece } from './paperSky';
+import { loadSkyArt, placeSkyArt, placeSquirrel, type SkyArt, type SkyPiece } from './paperSky';
 import {
   FAN_CAP,
   budgetDue,
@@ -365,6 +366,8 @@ export interface CanvasStackProps {
   onScroller?: (el: HTMLDivElement | null) => void;
   /** Each scroll by the reader (not the settle's own scroll). */
   onScroll?: () => void;
+  /** The sky's colours at the pile's top and foot, each time they change: what's round the pile carries them on. */
+  onSky?: (top: string, foot: string) => void;
   /** What each frame drew. */
   onDraw?: (stats: DrawStats) => void;
   /** Given the benchmark's handle while mounted, and null when unmounted (developer tools). */
@@ -405,17 +408,16 @@ interface BookTheme {
   bandWidth: number;
   stripePaper: number;
   stripeLine: number;
-  /** The spine's gap between band, avatar and title, and its padding after the title (px). */
+  /** The cream of a spine's bands and its reader's disc. */
+  paper: string;
+  /** The spine's gap between band, title and disc (px). */
   gap: number;
   titleFont: string;
-  avatarFont: string;
-  /** The spine's title and avatar sizes (px), weight and families, for text scaled to a book's thickness. */
+  /** The spine's title size (px), weight and families, for text scaled to a book's thickness. */
   titleSize: number;
   titleWeight: string;
   bodyFamily: string;
   emojiFamily: string;
-  /** The avatar's size (px), for the benchmark's plain avatars. */
-  avatarSize: number;
   /** The inset's lines (px) and colours. */
   borderThin: number;
   borderThick: number;
@@ -509,14 +511,13 @@ function readTheme(): BookTheme {
     bandWidth: px('--book-band-width'),
     stripePaper: px('--book-page-stripe-paper'),
     stripeLine: px('--book-page-stripe-line'),
+    paper: v('--paper-tag'),
     gap: px('--space-2'),
-    titleFont: `${v('--weight-bold')} ${px('--text-sm')}px ${v('--font-body')}`,
-    avatarFont: `${px('--text-md')}px ${v('--font-emoji')}`,
+    titleFont: `${v('--weight-black')} ${px('--text-sm')}px ${v('--font-body')}`,
     titleSize: px('--text-sm'),
-    titleWeight: v('--weight-bold'),
+    titleWeight: v('--weight-black'),
     bodyFamily: v('--font-body'),
     emojiFamily: v('--font-emoji'),
-    avatarSize: px('--text-md'),
     borderThin: px('--border-thin'),
     borderThick: px('--border-thick'),
     insetLine: v('--color-text-muted'),
@@ -584,9 +585,37 @@ function context2d(canvas: HTMLCanvasElement | null, opaque: boolean): CanvasRen
   return canvas?.getContext('2d', opaque ? { alpha: false } : undefined) ?? null;
 }
 
+/** The paper's grain: one small tile of light and dark specks, drawn once and laid over every spine label. */
+const GRAIN_TILE = 96;
+const GRAIN_SPECKS = 2600;
+let grainTile: HTMLCanvasElement | null = null;
+function grain(): HTMLCanvasElement {
+  if (grainTile) return grainTile;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = GRAIN_TILE;
+  const ctx = canvas.getContext('2d');
+  // The same specks every time (a small generator, not Math.random).
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; ctx && i < GRAIN_SPECKS; i++) {
+    ctx.fillStyle = i % 2 ? '#fff' : '#000';
+    ctx.globalAlpha = 0.03 + next() * 0.09;
+    ctx.fillRect(Math.floor(next() * GRAIN_TILE), Math.floor(next() * GRAIN_TILE), 1, 1);
+  }
+  return (grainTile = canvas);
+}
+
+/** A spine's paper pieces, as shares of its thickness: the reader's disc, its face, and the bands' places. */
+const DISC = 0.39;
+const FACE = 1.25;
+/** The light along a spine's top and left edges, and the dark along its foot. */
+const EDGE_LIGHT = 0.4;
+const EDGE_DARK = 0.22;
+
 /**
- * A spine at `scale` canvas pixels per px: the book's colour (its cover's, `fill`, when known) and
- * shade, the reader's band and avatar, then the title.
+ * A spine at `scale` canvas pixels per px, cut from paper: the book's colour (its cover's, `fill`, when
+ * known) with a grain and a light edge, one or two cream bands, the title, and the reader's face on a
+ * cream disc at the right end. Drawn once and kept (spineLabel), so none of it costs a scrolling frame.
  */
 function renderSpine(
   book: BookPaint,
@@ -600,8 +629,6 @@ function renderSpine(
   const { width: w, thickness: t } = size;
   // Text scaled to the book's thickness (cover shapes); 1: the theme's own fonts, as before.
   const titleFont = textScale === 1 ? theme.titleFont : `${theme.titleWeight} ${theme.titleSize * textScale}px ${theme.bodyFamily}`;
-  const avatarFont = textScale === 1 ? theme.avatarFont : `${theme.avatarSize * textScale}px ${theme.emojiFamily}`;
-  const avatarSize = theme.avatarSize * textScale;
   const canvas = document.createElement('canvas');
   canvas.width = backingSize(w, scale);
   canvas.height = backingSize(t, scale);
@@ -613,33 +640,56 @@ function renderSpine(
   const shade = ctx.createLinearGradient(0, 0, 0, t);
   shade.addColorStop(0.55, 'transparent');
   shade.addColorStop(1, theme.shade);
+  ctx.globalAlpha = 0.5;
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, w, t);
-  ctx.fillStyle = book.band;
-  ctx.fillRect(0, 0, theme.bandWidth, t);
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = theme.onBook;
-  let x = theme.bandWidth + theme.gap;
-  if (plainAvatar) {
-    // The benchmark's "plain avatars": a circle in the reader's colour with the title's initial, no emoji.
-    const r = avatarSize / 2;
-    ctx.fillStyle = book.band;
-    ctx.beginPath();
-    ctx.arc(x + r, t / 2, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = theme.onBook;
-    ctx.font = titleFont;
-    ctx.textAlign = 'center';
-    ctx.fillText((graphemes(book.title)[0] ?? '').toUpperCase(), x + r, t / 2);
-    ctx.textAlign = 'start';
-    x += avatarSize + theme.gap;
-  } else {
-    ctx.font = avatarFont;
-    ctx.fillText(book.avatar, x, t / 2);
-    x += ctx.measureText(book.avatar).width + theme.gap;
+  ctx.globalAlpha = 1;
+  // One band or two, by the book, so neighbours differ.
+  ctx.fillStyle = theme.paper;
+  let x = theme.gap * 1.25;
+  ctx.globalAlpha = 0.92;
+  ctx.fillRect(x, 0, theme.bandWidth * 0.8, t);
+  x += theme.bandWidth * 0.8;
+  if (book.spineHue % 2 === 1) {
+    ctx.globalAlpha = 0.75;
+    ctx.fillRect(x + theme.gap * 0.4, 0, theme.bandWidth * 0.3, t);
+    x += theme.gap * 0.4 + theme.bandWidth * 0.3;
   }
+  ctx.globalAlpha = 1;
+  const specks = ctx.createPattern(grain(), 'repeat');
+  if (specks) {
+    ctx.fillStyle = specks;
+    ctx.fillRect(0, 0, w, t);
+  }
+  ctx.fillStyle = '#fff';
+  ctx.globalAlpha = EDGE_LIGHT;
+  ctx.fillRect(0, 0, w, 1);
+  ctx.fillRect(0, 1, 1, t - 1);
+  ctx.fillStyle = '#000';
+  ctx.globalAlpha = EDGE_DARK;
+  ctx.fillRect(0, t - 1, w, 1);
+  ctx.globalAlpha = 1;
+  x += theme.gap;
+  // The reader's face on its disc, with a small shadow.
+  const radius = t * DISC;
+  const middle = w - theme.gap - radius;
+  ctx.beginPath();
+  ctx.arc(middle + 0.6, t / 2 + 1.2, radius, 0, Math.PI * 2);
+  ctx.fillStyle = theme.shade;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(middle, t / 2, radius, 0, Math.PI * 2);
+  ctx.fillStyle = plainAvatar ? book.band : theme.paper;
+  ctx.fill();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.onBook;
+  // The benchmark's "plain avatars": a disc in the reader's colour with the title's initial, no emoji.
+  ctx.font = plainAvatar ? titleFont : `${radius * FACE}px ${theme.emojiFamily}`;
+  ctx.fillText(plainAvatar ? (graphemes(book.title)[0] ?? '').toUpperCase() : book.avatar, middle, t / 2 + radius * 0.08);
+  ctx.textAlign = 'start';
   ctx.font = titleFont;
-  const title = fitWithEllipsis(book.title, w - x - theme.gap, (s) => ctx.measureText(s).width);
+  const title = fitWithEllipsis(book.title, middle - radius - x - theme.gap, (s) => ctx.measureText(s).width);
   ctx.fillText(title, x, t / 2);
   return canvas;
 }
@@ -1195,6 +1245,7 @@ function CanvasStack({
   onDropEnd,
   onScroller,
   onScroll,
+  onSky,
   onDraw,
   onBench,
 }: CanvasStackProps) {
@@ -1297,6 +1348,8 @@ function CanvasStack({
     /** The frame asked for while a cover fades in (when the camera isn't moving anyway), and what it does. */
     fadeRaf: 0,
     fadeFrame: () => {},
+    /** The sky last told to onSky. */
+    skyKey: '',
     /** New books falling, or highlighted, and the frame asked for them. */
     drop: null as DropRun | null,
     highlight: null as HighlightRun | null,
@@ -1328,6 +1381,7 @@ function CanvasStack({
     settle,
     describeCentre,
     measureRaster,
+    onSky,
     onDraw,
     drop,
     liveDrops: liveDrops && !away,
@@ -1357,6 +1411,7 @@ function CanvasStack({
       settle,
       describeCentre,
       measureRaster,
+      onSky,
       onDraw,
       drop,
       // Put away: new books are added where they belong, never dropped unseen.
@@ -1439,6 +1494,13 @@ function CanvasStack({
         ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         ops += 1;
       }
+      const foot = groundNow && sc.ground ? sc.ground : null;
+      const skyKey = skyNow ? `${skyBucket(skyNow.tTop)} ${foot ? 'ground' : skyBucket(skyNow.tBottom)}` : 'none';
+      if (scene.current.onSky && skyKey !== c.skyKey) {
+        c.skyKey = skyKey;
+        const colourAt = (t: number) => (sc.sky ? cssColour(skyColour(t, sc.sky)) : theme.background);
+        scene.current.onSky(skyNow ? colourAt(skyNow.tTop) : theme.background, foot ? cssColour(foot) : skyNow ? colourAt(skyNow.tBottom) : theme.background);
+      }
       // The backdrop clouds (clouds.ts), behind the ground so the meadow hides any behind the horizon.
       const decorNow = o ? { decor: o.decor, why: 'fixed' as DecorWhy } : decorInEffect(scene.current.decor, c.decorCap, c.reduced);
       // Which layers: the backdrop (the still layer with reduced motion) and, with Full decor, the wisps.
@@ -1470,9 +1532,9 @@ function CanvasStack({
         ctx.globalAlpha = 1;
         return list;
       };
-      // The paper pieces, with the clouds: the sun behind them all, the balloon in front of the far clouds, the squirrel on the grass.
+      // The paper pieces, with the clouds: the sun behind them all, the birds and the balloon in front of the far clouds. The squirrel is on the pile's newest book, with the books.
       const pieces =
-        layers.length > 0 ? placeSkyArt({ width, height, horizon, meadow, ground: groundNow, still: c.reduced }) : [];
+        layers.length > 0 ? placeSkyArt({ width, height, horizon, still: c.reduced }) : [];
       const paintPiece = (piece: SkyPiece) => {
         const image = skyArt.current[piece];
         const p = pieces.find((one) => one.piece === piece);
@@ -1488,6 +1550,7 @@ function CanvasStack({
       paintPiece('sun');
       // Behind the ground: the meadow hides any cloud behind the horizon.
       const backdrop = cloudsOf(c.reduced ? 'still' : 'backdrop');
+      paintPiece('birds');
       paintPiece('balloon');
       if (groundNow && paint.current.ground) {
         // From the horizon down: the haze above its line, the meadow (hazier far off), the line.
@@ -1508,7 +1571,6 @@ function CanvasStack({
           ops += 1;
         }
       }
-      paintPiece('squirrel');
       // The wisps in front of the backdrop and the ground, and still behind every book.
       const wisps = cloudsOf('foreground');
       const clouds = wisps.length > 0 ? [...backdrop, ...wisps] : backdrop;
@@ -1693,6 +1755,19 @@ function CanvasStack({
         // Bottom of the pile first: index order is painter's order (stackProjection's drawOrder).
         const hl = c.highlight;
         const pulse = hl ? highlightAlpha(started - hl.from) : 0;
+        /** The squirrel, reading on the newest book there is (also while it falls). */
+        const reading = () => {
+          const image = skyArt.current.squirrel;
+          let top = total - 1;
+          while (dw && top > 0 && waiting(dw, top)) top--;
+          if (!image || layers.length === 0 || top < from || top >= to) return;
+          const p = placeSquirrel(projectAt(top).faces);
+          if (!p) return;
+          const tall = (p.width * image.naturalHeight) / image.naturalWidth;
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          ctx.drawImage(image, p.x - p.width / 2, p.foot - tall, p.width, tall);
+          ops += 1;
+        };
         for (let i = from; i < to; i++) {
           // A new book not yet let go isn't there yet.
           if (dw && waiting(dw, i)) continue;
@@ -1717,6 +1792,7 @@ function CanvasStack({
             ops += book.faces.length;
           }
         }
+        reading();
         if (dw && dw.dust.length > 0) {
           // Dust from the landing books' lower corners: small circles, fading.
           ctx.setTransform(scale, 0, 0, scale, 0, 0);

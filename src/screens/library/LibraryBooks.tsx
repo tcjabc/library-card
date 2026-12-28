@@ -14,6 +14,7 @@ import { fmt, strings } from '../../strings';
 import { BookFocus } from '../../ui/BookFocus';
 import { Icon, PaperIcon } from '../../ui/Icon';
 import { NoSearchMatch, SearchBar } from '../../ui/SearchBar';
+import { TagChoices } from '../../ui/TagChoices';
 import { useReaderSearch } from '../../ui/useReaderSearch';
 import { BackToHub } from '../BackToHub';
 import { BorrowSheet } from './BorrowSheet';
@@ -102,14 +103,15 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
 
       {/* Mine / My house, then Borrow and Return: one row where the width allows. */}
       <div className="books-tools">
-        <div className="books-filters" role="group" aria-label={t.viewLabel}>
-          <button type="button" className={`paper-tag paper-tag--${house ? 'filter' : 'chosen'} books-filter`} aria-pressed={!house} onClick={() => choose('mine')}>
-            {t.viewMine}
-          </button>
-          <button type="button" className={`paper-tag paper-tag--${house ? 'chosen' : 'filter'} books-filter`} aria-pressed={house} onClick={() => choose('house')}>
-            {t.viewHouse}
-          </button>
-        </div>
+        <TagChoices
+          label={t.viewLabel}
+          options={[
+            { value: 'mine', label: t.viewMine },
+            { value: 'house', label: t.viewHouse },
+          ]}
+          value={view}
+          onChange={choose}
+        />
 
         <div className="books-filters">
           <button type="button" className="paper-tag paper-tag--chosen books-filter books-filter--action" disabled={!store} onClick={() => setSheet('borrow')}>

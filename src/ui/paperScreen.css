@@ -180,6 +180,12 @@
   cursor: pointer;
 }
 
+.books-filter__icon {
+  display: inline-flex;
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
 .books-filter--action {
   min-height: var(--search-height-paper);
 }

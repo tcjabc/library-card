@@ -288,9 +288,9 @@
   /* Family Staircase scenery (scenery.ts): the sky behind the pile by altitude, low (at the */
   /* horizon) → high (about 10 books up) → upper (about 100) → space (1,000 and up), then the */
   /* meadow it stands on, hazier towards the horizon, with a soft shadow under the base book. */
-  --stack-sky-low: #e3f2fb;
-  --stack-sky-high: #8ecaf0;
-  --stack-sky-upper: #3f7fc6;
+  --stack-sky-low: #dff0ea;
+  --stack-sky-high: #a9d8e6;
+  --stack-sky-upper: #5a9fcb;
   --stack-sky-space: #152457;
   --stack-horizon: #f4f8f2;
   --stack-ground: #74b04c;
@@ -598,7 +598,8 @@
   /* The Bookstack's book sheet: the bar under the pile (a drag handle over a 56px tap
      target), its handle, the bigger cover, the least the half state shows over the bar, and how
      many lines of a description show before "Read more". */
-  --stack-bar-height: 4.75rem;
+  --stack-bar-height: 5.75rem;
+  --stack-bar-cover: 2.125rem;
   --stack-sheet-handle-width: 2.5rem;
   --stack-sheet-handle-height: 0.3125rem;
   --stack-sheet-cover: 8rem;

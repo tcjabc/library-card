@@ -175,8 +175,8 @@ export const en = {
     title: 'Bookstack',
     someone: 'Someone',
     // The pile of books (the Bookstack screen).
-    stackTotal: '{count} books!',
-    stackTotalOne: '1 book!',
+    stackTotal: '{count} books',
+    stackTotalOne: '1 book',
     stackTotalNone: '0 books',
     /** A view with no books (the household's first visit, or a filter with nothing in it). */
     stackEmpty: 'No books here yet. Read one!',
@@ -210,6 +210,7 @@ export const en = {
     filterMonth: 'Month',
     // The overview: every stack side by side (the header's button switches to it and back; its
     // words stay on one line, so keep them short).
+    barLine: 'Book {step}, read by {reader}',
     overviewOpen: 'All stacks',
     overviewOpenLabel: 'All stacks, side by side',
     overviewClose: 'One stack',

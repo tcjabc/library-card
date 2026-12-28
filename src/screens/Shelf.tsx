@@ -17,6 +17,7 @@ import { fmt, strings } from '../strings';
 import { BookFocus } from '../ui/BookFocus';
 import { PaperIcon } from '../ui/Icon';
 import { NoSearchMatch, SearchBar } from '../ui/SearchBar';
+import { TagChoices } from '../ui/TagChoices';
 import { useReaderSearch } from '../ui/useReaderSearch';
 import { BackToHub } from './BackToHub';
 import { loadShelf, SHELF_TABLES, type ShelfEntry } from './shelfData';
@@ -57,10 +58,10 @@ export function Shelf({ reader }: { reader: Reader }) {
   );
   const searching = isSearching(search);
 
-  const chips: { id: ShelfFilter; label: string }[] = [
-    { id: 'all', label: fmt(t.filterAll, { count: found.length }) },
-    { id: 'read', label: fmt(t.filterRead, { count: readCount }) },
-    { id: 'unread', label: fmt(t.filterUnread, { count: found.length - readCount }) },
+  const chips: { value: ShelfFilter; label: string }[] = [
+    { value: 'all', label: fmt(t.filterAll, { count: found.length }) },
+    { value: 'read', label: fmt(t.filterRead, { count: readCount }) },
+    { value: 'unread', label: fmt(t.filterUnread, { count: found.length - readCount }) },
   ];
 
   const countOf = (isbn: string) => data?.summaries.get(isbn)?.count ?? 0;
@@ -97,19 +98,7 @@ export function Shelf({ reader }: { reader: Reader }) {
       ) : (
         <>
           <div className="books-tools">
-            <div className="books-filters" role="group" aria-label={t.filterLabel}>
-              {chips.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  className={`paper-tag paper-tag--${filter === chip.id ? 'chosen' : 'filter'} books-filter`}
-                  aria-pressed={filter === chip.id}
-                  onClick={() => setFilter(chip.id)}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+            <TagChoices label={t.filterLabel} options={chips} value={filter} onChange={setFilter} />
           </div>
 
           {visible.length === 0 ? (

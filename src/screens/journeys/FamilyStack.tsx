@@ -32,8 +32,8 @@ import { SwipeTracker, keyStep, sameBookStart, stackAfter, type StackStep, type 
 import { fmt, strings } from '../../strings';
 import { LANDSCAPE_BAND, useMediaQuery } from '../../ui/layoutBands';
 import { focusQuietly } from '../../ui/quietFocus';
-import { Icon } from '../../ui/Icon';
-import { Segmented } from '../../ui/Segmented';
+import { Icon, PaperIcon } from '../../ui/Icon';
+import { TagChoices } from '../../ui/TagChoices';
 import { BackToHub } from '../BackToHub';
 import { BookDetailsSheet, BookSheetContent } from './BookDetailsSheet';
 import './familyStack.css';
@@ -116,6 +116,8 @@ function landed({ mass, impulse }: { mass: number; impulse: number }): void {
 
 /** While the half-open sheet follows the pile, a book is looked up once it has been at the eye line this long (ms). */
 const LOOKUP_SETTLE_MS = 350;
+/** The bar shows a book's cover once the pile has stayed on it this long (ms). */
+const BAR_COVER_MS = 150;
 
 interface StackData {
   readers: Reader[];
@@ -298,11 +300,29 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const centre = useRef<StackItem | null>(null);
   const barAvatar = useRef<HTMLSpanElement | null>(null);
   const barTitle = useRef<HTMLSpanElement | null>(null);
+  const barLine = useRef<HTMLSpanElement | null>(null);
+  const barCover = useRef<HTMLImageElement | null>(null);
+  const barCoverShown = useRef<string | null>(null);
+  const barCoverTimer = useRef(0);
   const paintBar = useCallback(() => {
     const item = centre.current;
     if (barAvatar.current) barAvatar.current.textContent = item?.avatar ?? '';
     if (barTitle.current) barTitle.current.textContent = item?.title ?? '';
-  }, []);
+    if (barLine.current) barLine.current.textContent = item ? fmt(t.barLine, { step: item.step.toLocaleString(locale), reader: names.get(item.readerId) ?? t.someone }) : '';
+    // The cover waits until the pile has stayed on a book for a moment, not for every one going past.
+    const image = barCover.current;
+    const cover = item?.cover ?? null;
+    if (!image || barCoverShown.current === cover) return;
+    barCoverShown.current = cover;
+    image.hidden = true;
+    window.clearTimeout(barCoverTimer.current);
+    if (cover)
+      barCoverTimer.current = window.setTimeout(() => {
+        image.src = cover;
+        image.hidden = false;
+      }, BAR_COVER_MS);
+  }, [names]);
+  useEffect(() => () => window.clearTimeout(barCoverTimer.current), []);
   // The book index at the eye line (kept through empty views): the book number a swipe keeps.
   const bookAt = useRef<number | null>(null);
   const onCentre = useCallback(
@@ -430,6 +450,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const rail = useRef<HTMLDivElement | null>(null);
   const railBody = useRef<HTMLDivElement | null>(null);
   const header = useRef<HTMLElement | null>(null);
+  const around = useRef<HTMLDivElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [heights, setHeights] = useState<SheetHeights | null>(null);
   useLayoutEffect(() => {
@@ -447,6 +468,10 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
       // The bar's place (with the bottom safe area); its token if the dock isn't laid out.
       const bar = d.offsetHeight || length('--stack-bar-height');
       const minHalf = length('--stack-sheet-min-half');
+      // The pile runs under the header, so its eye line is measured from the header's foot.
+      const under = r.getBoundingClientRect().bottom - pageTop;
+      const eye = scroller.getBoundingClientRect().top - pageTop + scroller.clientHeight / 2;
+      p.style.setProperty('--family-stack-rail-foot', `${under}px`);
       const next = side
         ? sideSheetHeights({
             page: p.clientHeight,
@@ -458,8 +483,8 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
           })
         : sheetHeights({
             page: p.clientHeight,
-            headerBottom: scroller.getBoundingClientRect().top - pageTop,
-            view: scroller.clientHeight,
+            headerBottom: under,
+            view: 2 * (eye - under),
             bar,
             reach: eyeLineReach(coverShapes ? BIGGEST_SHAPED_BOOK : BIGGEST_BOOK, length('--space-3')),
             minHalf,
@@ -501,6 +526,13 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   // The stacks' names as the overview has them (Family, Me, a reader's name).
   const stackName = (id: StackWho) => (id === FAMILY ? t.overviewFamily : id === reader.id && canMine ? t.overviewMe : (names.get(id) ?? t.someone));
   const emptyText = whoChoice === 'other' ? fmt(t.stackEmptyReader, { name: otherName }) : t.stackEmpty;
+  /** The pile's sky carries on round it: behind the header, the rail and the bar. */
+  const paintSky = useCallback((top: string, foot: string) => {
+    const el = around.current;
+    if (!el) return;
+    el.style.setProperty('--sky-top', top);
+    el.style.setProperty('--sky-foot', foot);
+  }, []);
   // The ‹ › buttons: ← and → as the keys have them (stackSwipe.keyStep), each naming where it goes.
   const switcher = ([keyStep('ArrowLeft'), keyStep('ArrowRight')] as StackStep[]).map((step) => {
     const to = stackAfter(order, who, step);
@@ -514,27 +546,27 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     const newer = step > 0;
     const label = to === null ? (newer ? t.periodNewerNone : t.periodOlderNone) : fmt(newer ? t.periodNewer : t.periodOlder, { period: periodLabel(to, locale) });
     return (
-      <button type="button" className="btn btn--quiet family-stack__period-button" aria-label={label} disabled={to === null} onClick={() => stepPeriodBy(step)}>
-        <span aria-hidden="true">{step === PERIOD_LEFT_STEP ? '›' : '‹'}</span>
+      <button type="button" className="family-stack__step" aria-label={label} disabled={to === null} onClick={() => stepPeriodBy(step)}>
+        <PaperIcon name={step === PERIOD_LEFT_STEP ? 'next' : 'back'} />
       </button>
     );
   };
   const switchButton = (i: 0 | 1) => (
     <button
       type="button"
-      className="btn btn--quiet family-stack__switch-button"
+      className="family-stack__step"
       aria-label={switcher[i].label}
       disabled={switcher[i].to === null}
       onClick={() => stepTo(switcher[i].step)}
     >
-      <span aria-hidden="true">{i === 0 ? '‹' : '›'}</span>
+      <PaperIcon name={i === 0 ? 'back' : 'next'} />
     </button>
   );
 
   // Which stack this is, with ‹ › to the others: over the pile, or in the rail in the landscape band.
   const switchShown = swipeable && position >= 0;
   const switchGroup = switchShown && (
-    <div className={side ? 'family-stack__switch family-stack__switch--rail' : 'family-stack__switch'} role="group" aria-label={t.stackSwitchLabel}>
+    <div className="family-stack__switch paper-tag paper-tag--wide" role="group" aria-label={t.stackSwitchLabel}>
       {switchButton(0)}
       <span className="family-stack__switch-text" aria-live="polite">
         {fmt(t.stackSwitchPosition, { name: stackName(who), index: (position + 1).toLocaleString(locale), count: order.length.toLocaleString(locale) })}
@@ -543,42 +575,54 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     </div>
   );
 
+  // "All stacks" / "One stack", beside the switcher.
+  const modeButton = data && (
+    <button
+      type="button"
+      className="paper-tag paper-tag--filter family-stack__mode"
+      aria-label={overview ? t.overviewCloseLabel : t.overviewOpenLabel}
+      onClick={overview ? () => setOverview(false) : showOverview}
+    >
+      {overview ? t.overviewClose : t.overviewOpen}
+    </button>
+  );
+  const stacksRow = (
+    <div className={side ? 'family-stack__stacks family-stack__stacks--rail' : 'family-stack__stacks'}>
+      {switchGroup}
+      {modeButton}
+    </div>
+  );
+
   return (
     <main ref={page} className={overview ? 'page--kid page--wall family-stack family-stack--overview' : 'page--kid page--wall family-stack'}>
+      <div ref={around} className="family-stack__sky" aria-hidden="true" />
       <div ref={rail} className="family-stack__rail">
         <div ref={railBody} className="family-stack__rail-body">
           <header ref={header} className="family-stack__header">
             <BackToHub />
-            <h1 className="family-stack__title">
-              <span>{t.title}</span>
-              {data && !overview && <span className="family-stack__total">{totalText}</span>}
+            <h1 className="paper-tag paper-tag--large family-stack__title">
+              <PaperIcon name="stack" />
+              <span className="family-stack__words">
+                {t.title}
+                {data && !overview && <span className="family-stack__total">{totalText}</span>}
+              </span>
             </h1>
-            {data && (
-              <button
-                type="button"
-                className="btn family-stack__mode"
-                aria-label={overview ? t.overviewCloseLabel : t.overviewOpenLabel}
-                onClick={overview ? () => setOverview(false) : showOverview}
-              >
-                {overview ? t.overviewClose : t.overviewOpen}
-              </button>
-            )}
             <button
               type="button"
-              className="btn btn--quiet family-stack__sound"
+              className="paper-disc paper-button family-stack__sound"
               aria-pressed={sounds}
               aria-label={t.stackSounds}
               title={sounds ? t.stackSoundsOnHint : t.stackSoundsOffHint}
               onClick={() => writeStackSounds(!sounds)}
             >
-              <Icon name={sounds ? 'sounds' : 'muted'} />
+              <PaperIcon name={sounds ? 'sounds' : 'muted'} />
             </button>
           </header>
           {data && (
             <div className="family-stack__filters">
               {canMine && !overview && (
-                <Segmented
-                  className="family-stack__who"
+                <TagChoices
+                  className={whoChoice === 'other' ? 'family-stack__who family-stack__who--three' : 'family-stack__who'}
                   label={t.filterWhoLabel}
                   options={[
                     { value: 'family', label: t.filterFamily, icon: <Icon name="family" /> },
@@ -592,7 +636,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                   }}
                 />
               )}
-              <Segmented
+              <TagChoices
                 className="family-stack__when"
                 label={t.filterWhenLabel}
                 options={STACK_WHENS.map((value) => ({ value, label: whenLabels[value] }))}
@@ -603,18 +647,24 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                   setSwiped(null);
                 }}
               />
-              {overview && when !== 'all' && (
-                <div className="family-stack__period" role="group" aria-label={t.periodBarLabel}>
+              {overview && (!side || when !== 'all') && (
+                <div className="family-stack__period-row">
+                  {when !== 'all' && (
+                <div className="family-stack__period paper-tag paper-tag--wide" role="group" aria-label={t.periodBarLabel}>
                   {periodButton(-PERIOD_LEFT_STEP as PeriodStep)}
                   <span className="family-stack__period-text" aria-live="polite">
                     {periodText}
                   </span>
                   {periodButton(PERIOD_LEFT_STEP)}
                 </div>
+                  )}
+                  {!side && modeButton}
+                </div>
               )}
             </div>
           )}
-          {side && switchGroup}
+          {(side || !overview) && stacksRow}
+          {!overview && pastPeriod && <p className="family-stack__period-chip">{periodText}</p>}
         </div>
       </div>
       <p className="visually-hidden" role="status" aria-live="polite">
@@ -634,6 +684,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               seed={reader.household_id}
               label={label}
               onCentre={onCentre}
+              onSky={paintSky}
               onScroller={setScroller}
               paused={coversPile(sheet, side)}
               away={overview}
@@ -663,12 +714,6 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
                 onStep={when === 'all' ? undefined : stepPeriodBy}
               />
             )}
-            {((switchShown && !side) || (!overview && pastPeriod)) && (
-              <div className="family-stack__float">
-                {!side && switchGroup}
-                {!overview && pastPeriod && <p className="family-stack__period-chip">{periodText}</p>}
-              </div>
-            )}
             {(overview ? stacks[0]?.items.length === 0 : empty) && (
               <div className="family-stack__empty">
                 <div className="family-stack__empty-card">
@@ -688,7 +733,9 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               states={sheetStates(side)}
               onChange={changeSheet}
               barAvatar={barAvatar}
+              barCover={barCover}
               barTitle={barTitle}
+              barLine={barLine}
               label={fmt(t.sheetLabel, { title: shown?.title ?? '' })}
             >
               {shown && family && (

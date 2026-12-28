@@ -17,9 +17,7 @@
   /* clip, not just hidden: focus or "scroll into view" mustn't scroll the bar out of the sheet. */
   overflow: hidden;
   overflow: clip;
-  border-top: var(--border-thin) solid var(--color-border);
   border-radius: 0;
-  background: var(--color-surface);
   color: var(--color-text);
   transition:
     height var(--duration-sheet) ease-out,
@@ -29,6 +27,7 @@
 
 .stack-sheet:not(.stack-sheet--collapsed) {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-surface);
   box-shadow: var(--shadow-raised);
 }
 
@@ -37,24 +36,21 @@
   transition: none;
 }
 
-/* The bar: the drag handle, then the book at the eye line. It takes its own drags (no panning). */
+/* The bar, a wide paper tag: the book at the eye line, and a drag handle once it's open. It takes its own drags (no panning). */
 .stack-sheet__bar {
   appearance: none;
   position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  height: var(--stack-bar-height);
+  gap: var(--space-4);
+  width: min(100% - 1.25rem, 40rem);
+  /* The room under it is the sky's, or the panel's when open. */
+  height: calc(var(--stack-bar-height) - var(--space-2));
   min-height: var(--tap-target);
-  margin: 0;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  border: 0;
-  background: transparent;
-  color: inherit;
+  margin: 0 auto var(--space-2);
+  padding: var(--space-2) calc(5% + var(--space-2)) var(--space-3) calc(5% + var(--space-1));
   font: inherit;
-  font-weight: var(--weight-bold);
   text-align: start;
   cursor: pointer;
   touch-action: none;
@@ -78,11 +74,59 @@
   transform: translateX(-50%);
 }
 
-.stack-sheet__bar-avatar {
+.stack-sheet--collapsed .stack-sheet__handle {
+  display: none;
+}
+
+.stack-sheet__bar-cover {
+  position: relative;
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--stack-bar-cover);
+  aspect-ratio: var(--cover-aspect);
+}
+
+.stack-sheet__bar-avatar {
   font-family: var(--font-emoji);
   font-size: var(--text-xl);
   line-height: 1;
+}
+
+.stack-sheet__bar-picture {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--paper-tag);
+}
+
+.stack-sheet__bar-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stack-sheet__bar-line {
+  overflow: hidden;
+  color: var(--paper-ink-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-sheet__bar-arrow {
+  color: var(--paper-go);
+  stroke-width: 3;
+}
+
+.stack-sheet:not(.stack-sheet--collapsed) .stack-sheet__bar-arrow {
+  transform: rotate(90deg);
 }
 
 .stack-sheet__bar-title {
@@ -90,7 +134,8 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--text-md);
+  font-size: var(--text-paper-label);
+  font-weight: var(--weight-black);
 }
 
 /* The panel scrolls inside itself and keeps its drags (nothing passes to the page). */
