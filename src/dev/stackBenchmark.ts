@@ -30,7 +30,8 @@ export const BENCH_EXTRA_SCALE = 1.5;
 /**
  * Every set-up, in the order they run: each scale (lowest first) × labels prewarmed then on
  * demand × overlays on then off, then plain avatars and settle on at 1.5×. All at the default
- * twist, settle off unless said.
+ * twist, settle off unless said. After each scale's plain set-up (on demand, overlays off) comes the
+ * same one flat (twist 0, the Bookstack's flat shape), so the two shapes are measured side by side.
  */
 export function benchConfigs(): BenchConfig[] {
   const base = { plainAvatars: false, settle: false, twist: TWIST_DEG };
@@ -39,6 +40,7 @@ export function benchConfigs(): BenchConfig[] {
     for (const labels of ['prewarmed', 'on-demand'] as const) {
       for (const overlays of [true, false]) out.push({ ...base, scale, labels, overlays });
     }
+    out.push({ ...base, scale, labels: 'on-demand', overlays: false, twist: 0 });
   }
   out.push({ ...base, scale: BENCH_EXTRA_SCALE, labels: 'on-demand', overlays: true, plainAvatars: true });
   out.push({ ...base, scale: BENCH_EXTRA_SCALE, labels: 'on-demand', overlays: true, settle: true });
@@ -223,6 +225,7 @@ export function configLabel(config: BenchConfig): string {
   ];
   if (config.plainAvatars) parts.push(t.benchPlainAvatars);
   if (config.settle) parts.push(t.benchSettleOn);
+  if (config.twist === 0) parts.push(t.benchFlat);
   return parts.join(' · ');
 }
 
@@ -235,6 +238,7 @@ export function configCode(config: BenchConfig): string {
   ];
   if (config.plainAvatars) parts.push(t.benchCodePlain);
   if (config.settle) parts.push(t.benchCodeSettle);
+  if (config.twist === 0) parts.push(t.benchCodeFlat);
   return parts.join(' ');
 }
 

@@ -306,6 +306,30 @@
   top: var(--family-stack-rail-foot, 0);
 }
 
+/* No canvas on this device (FamilyStack's noCanvas): the pile's list of books on screen, newest first, on one sheet. */
+.family-stack__books {
+  position: absolute;
+  inset: var(--family-stack-rail-foot, 0) 0 0;
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+
+.family-stack__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
 /*
  * The bar's place, over the foot of the pile, which carries on under it (the eye line is well above).
  * The bar itself is the book sheet's (bookDetailsSheet.css), which lies over the page, so the pile
@@ -395,7 +419,8 @@
     min-height: 0;
   }
 
-  .family-stack__stage > .stack-overview {
+  .family-stack__stage > .stack-overview,
+  .family-stack__books {
     top: 0;
   }
 

@@ -276,6 +276,27 @@ names it.
 - The screen is pinned to the viewport: the page behind it never scrolls or rubber-bands (iOS), and drags on the
   header don't move anything (drags on the bar move the book sheet).
 
+## Spiral or flat
+
+The pile is a **spiral** (each book turned `TWIST_DEG` more than the one under it) or a **flat pile** (twist 0, every
+book facing front): the same `CanvasStack`, drops, filters, swipes, markers and covers, only the twist differs. On a
+flat pile a falling book doesn't turn as it comes down (`dropSpin`), and the developer tools hide the turn's degrees
+and the top-down inset. The grown-ups' own Bookstack is always flat and doesn't use this.
+
+- **The setting**: Grown-ups → Settings → "Motion and decoration" → "Bookstack shape": Automatic (the default),
+  Spiral or Flat (`pileShapeSetting.ts`, localStorage `library-card:stack-pile-shape`; this device only, never synced,
+  not in backups, followed live, cleared by "Reset this device").
+- **Automatic** is the spiral until this device is found too slow for it: the frames are still slow for another
+  second of motion after the drop-out rule's last step (`budgetSpent`, "Decor level and the drop-out rule" below).
+  That's kept in `library-card:stack-needs-flat` and read once as the screen opens, so the pile is flat from the next
+  opening and never changes shape under the reader. Settings says when it has happened. Tapping any choice, Automatic
+  included, forgets it. So does switching "Pretend slow frames" off. Spiral never goes flat.
+- **What flat saves**: a third of the faces (about 45 a frame instead of 70), as no book shows its side. On the app's
+  benchmark with the processor slowed 20 times, 10–28% more frames a second and 16–24% less script time
+  in five of six pairs (the sixth spiral run was unusually slow).
+- **No canvas**: if the browser gives the pile no 2D context (`onNoCanvas`), the screen shows the list of books that
+  screen readers get (see "Accessibility") in its place, without the bar. The filters, swipes and overview still work.
+
 ## Sky and ground
 
 The pile stands on a meadow under a sky whose colour changes with height. Code: `src/staircase/scenery.ts` (every
@@ -392,7 +413,7 @@ Where older notes in this file differ, this section is right.
 
 ### The paper pieces (1.71.0)
 
-`paperSky.ts`: a sun high on the right (not by night; it fades near space), a hot-air balloon among the clouds
+`paperSky.ts`: a sun high on the right (not by night; it fades near space), a hot-air balloon among the clouds,
 birds, and a squirrel on the newest book, from the journeys' own pictures. They're drawn on the pile's canvas with the clouds
 (none with Decor None), always behind the books; one that can't load isn't drawn. With reduced motion the balloon
 keeps its place in the world.

@@ -204,6 +204,16 @@ export function nextBudget(current: Budget, averageFrameMs: number, frames: numb
   return { ...current, scale: nextScale(current.scale, averageFrameMs, frames) };
 }
 
+/**
+ * Whether the frames are still slow with every step above already taken: this device can't keep up
+ * with the pile as it is (pileShapeSetting.ts: flat from its next opening).
+ */
+export function budgetSpent(current: Budget, averageFrameMs: number, frames: number = MIN_FRAMES_TO_DECIDE): boolean {
+  if (frames < MIN_FRAMES_TO_DECIDE || !(averageFrameMs > SLOW_FRAME_MS)) return false;
+  const next = nextBudget(current, averageFrameMs, frames);
+  return next.decor === current.decor && next.pages === current.pages && next.scale === current.scale;
+}
+
 /** Why the decor in effect is what it is: the device's setting, slow frames this visit, reduced motion, or the benchmark. */
 export type DecorWhy = 'setting' | 'slow' | 'motion' | 'fixed';
 

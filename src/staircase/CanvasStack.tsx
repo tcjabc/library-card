@@ -88,6 +88,7 @@ import {
   FAN_CAP,
   budgetDue,
   budgetFrameMs,
+  budgetSpent,
   decorInEffect,
   faceSpan,
   faceThickness,
@@ -309,7 +310,7 @@ export interface CanvasStackProps {
   markers?: StackMarkers;
   /** The book in the middle changed (and on the first frame). */
   onCentre?: (item: StackItem, index: number) => void;
-  /** Degrees each book is turned more than the one under it. */
+  /** Degrees each book is turned more than the one under it (0: the flat pile, every book facing front). */
   twist?: number;
   /** Come to rest square-on to a book when scrolling stops. */
   settle?: boolean;
@@ -362,6 +363,10 @@ export interface CanvasStackProps {
   onLanding?: (landing: { mass: number; impulse: number }) => void;
   /** A drop or highlight finished (or was cut short by the pile changing). */
   onDropEnd?: () => void;
+  /** Frames are still slow after the budget's last step (once per opening). The shape never changes under the reader. */
+  onTooSlow?: () => void;
+  /** The canvas can't draw here at all (no 2D context): the screen shows its books another way. */
+  onNoCanvas?: () => void;
   /** The scroll area, for measuring. */
   onScroller?: (el: HTMLDivElement | null) => void;
   /** Each scroll by the reader (not the settle's own scroll). */
@@ -1243,12 +1248,16 @@ function CanvasStack({
   viewStart: openAt = null,
   onLanding,
   onDropEnd,
+  onTooSlow,
+  onNoCanvas,
   onScroller,
   onScroll,
   onSky,
   onDraw,
   onBench,
 }: CanvasStackProps) {
+  // A flat pile has no turn to describe.
+  const showInset = inset && twist !== 0;
   const count = items.length;
   // Cover shapes: thickness from the book (its ISBN), the standard footprint until its cover's shape is known.
   const shapes = useMemo(() => items.map((item) => pileShape(coverShapes, seed, item)), [items, seed, coverShapes]);
@@ -1322,6 +1331,8 @@ function CanvasStack({
     pageRangeAt: 0,
     /** The budget's time for the moving frames since the last decision (ms; "Pretend slow frames" makes it more). */
     motionCost: 0,
+    /** onTooSlow has been told. */
+    tooSlow: false,
     tag: null as { step: number; degrees: number } | null,
     inset: null as InsetState | null,
     /** The book in the middle at the last frame (for onCentre), -1 before the first. */
@@ -1388,6 +1399,8 @@ function CanvasStack({
     openAt,
     onLanding,
     onDropEnd,
+    onTooSlow,
+    onNoCanvas,
     coverShapes,
   });
   useLayoutEffect(() => {
@@ -1419,6 +1432,8 @@ function CanvasStack({
       openAt,
       onLanding,
       onDropEnd,
+      onTooSlow,
+      onNoCanvas,
       coverShapes,
     };
   });
@@ -1632,7 +1647,7 @@ function CanvasStack({
               shape = { ...shape, thickness: shape.thickness * k.thickness, width: shape.width * k.footprint, depth: shape.depth * k.footprint };
               lift -= (shapes[i].thickness - shape.thickness) / 2;
             }
-            book = projectBook(fannedBook(i, items[i].step, shape, centres, s, twist, lift, dw ? dropSpin(dw, i) : 0), view);
+            book = projectBook(fannedBook(i, items[i].step, shape, centres, s, twist, lift, dw ? dropSpin(dw, i, twist) : 0), view);
             books[i - base] = book;
           }
           return book;
@@ -1737,7 +1752,7 @@ function CanvasStack({
           // A first book falling onto the ground: its shadow grows as it comes down.
           const strength = shadowStrength(fall(0));
           if (strength > 0 && shadowInView(contact, height, reach)) {
-            const yaw = relativeYaw(0, s, twist) + (dw ? dropSpin(dw, 0) : 0);
+            const yaw = relativeYaw(0, s, twist) + (dw ? dropSpin(dw, 0, twist) : 0);
             ctx.setTransform(scale, 0, 0, scale, 0, 0);
             ctx.fillStyle = sc.shadow;
             SHADOW_SPREAD.forEach((spread, k) => {
@@ -1941,7 +1956,7 @@ function CanvasStack({
             c.tag = { step: item.step, degrees };
             const text = describeCentre({ title: item.title, avatar: item.avatar, degrees });
             tagBook.current.textContent = text.book;
-            tagTurned.current.textContent = text.turned;
+            tagTurned.current.textContent = twist === 0 ? '' : text.turned;
           }
         }
       }
@@ -2002,7 +2017,13 @@ function CanvasStack({
         if (budgetDue(c.motionMs, c.motionFrames)) {
           // Only decor that's drawn can be lost: none with the clouds or the sky off.
           const shown = scene.current.clouds && scene.current.sky ? decorInEffect(scene.current.decor, c.decorCap, c.reduced).decor : 'none';
-          const next = nextBudget({ decor: shown, pages: c.pagesCap, scale: size.current.scale }, c.motionCost / c.motionFrames, c.motionFrames);
+          const now = { decor: shown, pages: c.pagesCap, scale: size.current.scale };
+          const average = c.motionCost / c.motionFrames;
+          const next = nextBudget(now, average, c.motionFrames);
+          if (!c.tooSlow && budgetSpent(now, average, c.motionFrames)) {
+            c.tooSlow = true;
+            scene.current.onTooSlow?.();
+          }
           c.motionFrames = 0;
           c.motionMs = 0;
           c.motionCost = 0;
@@ -2084,6 +2105,7 @@ function CanvasStack({
     const camState = cam.current;
     camState.scrollTop = el.scrollTop;
     fit(true);
+    if (!context2d(c, true)) scene.current.onNoCanvas?.();
     watchScale();
     const resize = new ResizeObserver(() => fit());
     resize.observe(el);
@@ -2292,8 +2314,9 @@ function CanvasStack({
 
   // A new twist, tag or inset: draw again where the camera is (unless a frame is coming anyway).
   useEffect(() => {
+    cam.current.tag = null;
     if (!cam.current.raf) draw(true);
-  }, [draw, twist, describeCentre, inset]);
+  }, [draw, twist, describeCentre, showInset]);
 
   const handleScroll = () => {
     const started = performance.now();
@@ -2567,7 +2590,7 @@ function CanvasStack({
           <span ref={tagTurned} className="canvas-stack__tag-turned" />
         </p>
       )}
-      {inset && <canvas ref={insetCanvas} className="canvas-stack__inset" aria-hidden="true" />}
+      {showInset && <canvas ref={insetCanvas} className="canvas-stack__inset" aria-hidden="true" />}
     </div>
   );
 }

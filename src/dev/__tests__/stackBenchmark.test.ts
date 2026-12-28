@@ -35,35 +35,38 @@ import {
 describe('benchConfigs', () => {
   const configs = benchConfigs();
 
-  it('runs 14 set-ups: the 3 × 2 × 2 matrix, then plain avatars and settle on at 1.5×', () => {
-    expect(configs).toHaveLength(14);
-    const matrix = configs.slice(0, 12).map((c) => `${c.scale} ${c.labels} ${c.overlays ? 'on' : 'off'}`);
+  it('runs 17 set-ups: the 3 × 2 × 2 matrix, each scale flat too, then plain avatars and settle on at 1.5×', () => {
+    expect(configs).toHaveLength(17);
+    const matrix = configs.slice(0, 15).map((c) => `${c.scale} ${c.labels} ${c.overlays ? 'on' : 'off'}${c.twist === 0 ? ' flat' : ''}`);
     expect(matrix).toEqual([
       '1 prewarmed on',
       '1 prewarmed off',
       '1 on-demand on',
       '1 on-demand off',
+      '1 on-demand off flat',
       '1.5 prewarmed on',
       '1.5 prewarmed off',
       '1.5 on-demand on',
       '1.5 on-demand off',
+      '1.5 on-demand off flat',
       '2 prewarmed on',
       '2 prewarmed off',
       '2 on-demand on',
       '2 on-demand off',
+      '2 on-demand off flat',
     ]);
-    expect(configs[12]).toMatchObject({ scale: BENCH_EXTRA_SCALE, labels: 'on-demand', overlays: true, plainAvatars: true, settle: false });
-    expect(configs[13]).toMatchObject({ scale: BENCH_EXTRA_SCALE, labels: 'on-demand', overlays: true, plainAvatars: false, settle: true });
+    expect(configs[15]).toMatchObject({ scale: BENCH_EXTRA_SCALE, labels: 'on-demand', overlays: true, plainAvatars: true, settle: false });
+    expect(configs[16]).toMatchObject({ scale: BENCH_EXTRA_SCALE, labels: 'on-demand', overlays: true, plainAvatars: false, settle: true });
   });
 
-  it('uses the default twist everywhere and settle off except the one settle set-up', () => {
-    expect(configs.every((c) => c.twist === TWIST_DEG)).toBe(true);
+  it('uses the default twist but for the flat ones, and settle off except the one settle set-up', () => {
+    expect(configs.filter((c) => c.twist !== TWIST_DEG).map((c) => c.twist)).toEqual([0, 0, 0]);
     expect(configs.filter((c) => c.settle)).toHaveLength(1);
     expect(configs.filter((c) => c.plainAvatars)).toHaveLength(1);
   });
 
   it('fixes everything for the stack, adaptive resolution off; afterwards nothing is overridden', () => {
-    expect(overridesFor(configs[5])).toEqual({
+    expect(overridesFor(configs[6])).toEqual({
       scale: 1.5,
       adaptive: false,
       overlays: false,
@@ -79,15 +82,15 @@ describe('benchConfigs', () => {
   });
 
   it('gives each set-up a short code for the table', () => {
-    expect(configs.map(configCode).slice(0, 4)).toEqual(['1× pre ovl', '1× pre -', '1× dem ovl', '1× dem -']);
-    expect(configCode(configs[12])).toBe('1.5× dem ovl +plain');
-    expect(configCode(configs[13])).toBe('1.5× dem ovl +settle');
+    expect(configs.map(configCode).slice(0, 5)).toEqual(['1× pre ovl', '1× pre -', '1× dem ovl', '1× dem -', '1× dem - +flat']);
+    expect(configCode(configs[15])).toBe('1.5× dem ovl +plain');
+    expect(configCode(configs[16])).toBe('1.5× dem ovl +settle');
   });
 
   it('names each set-up', () => {
     expect(configLabel(configs[0])).toBe('1× · labels prewarmed · overlays on');
-    expect(configLabel(configs[12])).toBe('1.5× · labels on demand · overlays on · plain avatars');
-    expect(configLabel(configs[13])).toBe('1.5× · labels on demand · overlays on · settle on');
+    expect(configLabel(configs[15])).toBe('1.5× · labels on demand · overlays on · plain avatars');
+    expect(configLabel(configs[16])).toBe('1.5× · labels on demand · overlays on · settle on');
   });
 });
 
@@ -178,7 +181,7 @@ describe('formatBenchResult', () => {
         longTasks: { count: 2, ms: 130.4 },
       },
       {
-        config: benchConfigs()[13],
+        config: benchConfigs()[16],
         width: 900,
         height: 1326,
         frames: 100,

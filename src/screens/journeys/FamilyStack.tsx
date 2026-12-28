@@ -17,6 +17,7 @@ import { useStackGround } from '../../staircase/groundSetting';
 import { useStackClouds } from '../../staircase/cloudsSetting';
 import { useStackForeground } from '../../staircase/foregroundSetting';
 import { useStackDecor } from '../../staircase/decorSetting';
+import { rememberNeedsFlat, usePileTwist } from '../../staircase/pileShapeSetting';
 import { useStackSlow } from '../../staircase/slowSetting';
 import { useStackSounds, writeStackSounds } from '../../staircase/soundSetting';
 import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } from '../../staircase/stackSeen';
@@ -172,6 +173,11 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const foreground = useStackForeground();
   const decor = useStackDecor();
   const pretendSlow = useStackSlow();
+  // A spiral or a flat pile (Settings); a device found too slow goes flat at the next opening, not now.
+  const twist = usePileTwist();
+  // No canvas on this device: the books as a list on screen instead of the pile.
+  const [noCanvas, setNoCanvas] = useState(false);
+  const showList = useCallback(() => setNoCanvas(true), []);
   const sounds = useStackSounds();
 
   // The household's whole pile (oldest first), then the view the filters pick from it.
@@ -593,6 +599,15 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     </div>
   );
 
+  // Every book in the view as text, newest first: for screen readers beside the pile, or on screen without a canvas.
+  const bookList = (
+    <ol className={noCanvas ? 'family-stack__list' : 'visually-hidden'} aria-label={t.stackListLabel} hidden={overview}>
+      {[...items].reverse().map((item) => (
+        <li key={item.key}>{stackListText(item, names.get(item.readerId) ?? t.someone, zone, { locale, template: t.stackListItem })}</li>
+      ))}
+    </ol>
+  );
+
   return (
     <main ref={page} className={overview ? 'page--kid page--wall family-stack family-stack--overview' : 'page--kid page--wall family-stack'}>
       <div ref={around} className="family-stack__sky" aria-hidden="true" />
@@ -676,33 +691,42 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
       ) : (
         <>
           <div className="family-stack__stage" onPointerDown={onPointerDown} onPointerMove={(e) => swipes.move(point(e))} onPointerUp={onPointerUp} onPointerCancel={(e) => swipes.cancel({ id: e.pointerId })} onKeyDown={onKeyDown}>
-            <CanvasStack
-              items={items}
-              view={view}
-              viewStart={openAt}
-              markers={markers}
-              seed={reader.household_id}
-              label={label}
-              onCentre={onCentre}
-              onSky={paintSky}
-              onScroller={setScroller}
-              paused={coversPile(sheet, side)}
-              away={overview}
-              covers={covers}
-              reportCovers
-              coverShapes={coverShapes}
-              gap={gap}
-              sky={sky}
-              ground={ground}
-              clouds={clouds}
-              foreground={foreground}
-              decor={decor}
-              pretendSlow={pretendSlow}
-              drop={greeted?.drop ?? null}
-              liveDrops
-              onLanding={landed}
-              onDropEnd={onDropEnd}
-            />
+            {noCanvas ? (
+              <div ref={setScroller} className="family-stack__books" role="region" aria-label={label} tabIndex={0} hidden={overview || empty}>
+                {bookList}
+              </div>
+            ) : (
+              <CanvasStack
+                items={items}
+                twist={twist}
+                view={view}
+                viewStart={openAt}
+                markers={markers}
+                seed={reader.household_id}
+                label={label}
+                onCentre={onCentre}
+                onSky={paintSky}
+                onScroller={setScroller}
+                paused={coversPile(sheet, side)}
+                away={overview}
+                covers={covers}
+                reportCovers
+                coverShapes={coverShapes}
+                gap={gap}
+                sky={sky}
+                ground={ground}
+                clouds={clouds}
+                foreground={foreground}
+                decor={decor}
+                pretendSlow={pretendSlow}
+                drop={greeted?.drop ?? null}
+                liveDrops
+                onLanding={landed}
+                onDropEnd={onDropEnd}
+                onTooSlow={twist === 0 ? undefined : rememberNeedsFlat}
+                onNoCanvas={showList}
+              />
+            )}
             {overview && (
               <StackOverview
                 stacks={stacks}
@@ -726,7 +750,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
             )}
           </div>
           <div ref={dock} className="family-stack__dock" aria-hidden="true" />
-          {!empty && !overview && (
+          {!empty && !overview && !noCanvas && (
             <BookDetailsSheet
               state={sheet}
               heights={heights}
@@ -752,11 +776,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               )}
             </BookDetailsSheet>
           )}
-          <ol className="visually-hidden" aria-label={t.stackListLabel} hidden={overview}>
-            {[...items].reverse().map((item) => (
-              <li key={item.key}>{stackListText(item, names.get(item.readerId) ?? t.someone, zone, { locale, template: t.stackListItem })}</li>
-            ))}
-          </ol>
+          {!noCanvas && bookList}
         </>
       )}
     </main>

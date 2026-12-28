@@ -156,13 +156,22 @@ describe('falling and landing', () => {
     expect(waiting(world, 5)).toBe(false);
     expect(waiting(world, 6)).toBe(true);
     expect(dropLift(world, 5)).toBeGreaterThan(DROP_HEIGHT - 2);
-    expect(dropSpin(world, 5)).toBeGreaterThan(SPIN_DEG - 1);
+    expect(dropSpin(world, 5, 10)).toBeGreaterThan(SPIN_DEG - 1);
     expect(spinYaw(DROP_HEIGHT)).toBe(SPIN_DEG);
     expect(spinYaw(DROP_HEIGHT / 2)).toBe(SPIN_DEG / 2);
     expect(spinYaw(0)).toBe(0);
     run(world);
-    expect(dropSpin(world, 5)).toBe(0);
+    expect(dropSpin(world, 5, 10)).toBe(0);
     expect(landedCount(world)).toBe(2);
+  });
+
+  it('a flat pile’s book lands straight: no turn at any height, the same fall and landings', () => {
+    const flat = startDrop(5, 7);
+    run(flat, undefined, (w) => {
+      expect(dropSpin(w, 5, 0)).toBe(0);
+      expect(dropSpin(w, 6, 0)).toBe(0);
+    });
+    expect(landedCount(flat)).toBe(2);
   });
 
   it('more books arriving during a drop go after the ones waiting, in order', () => {

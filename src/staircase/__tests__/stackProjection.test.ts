@@ -304,6 +304,22 @@ describe('the fan (stage 2a)', () => {
     expect(cameraYaw(3, 0)).toBe(0);
   });
 
+  it('with no twist every book faces front, wherever the camera is (the flat pile)', () => {
+    const shape: BookShape = { width: 200, depth: 110, thickness: 34, x: 3, z: 2, yaw: 5 };
+    const centres = pileCentres(Array.from({ length: 30 }, () => 34));
+    for (const s of [0, 7.4, 15, 29]) {
+      for (let i = 0; i < 30; i++) {
+        const book = fannedBook(i, i + 1, shape, centres, s, 0);
+        expect(Math.abs(book.shape.yaw)).toBe(0);
+        const faces = projectBook(book, { camera: FAN_CAMERA, originX: 0, originY: 0 });
+        expect(sidesOf(faces)).toEqual(['front', 'top']);
+        const front = faces.faces.find((f) => f.side === 'front')!;
+        expect(front.u.y).toBeCloseTo(0, 9);
+        expect(front.origin.x + front.u.x / 2).toBeCloseTo(0, 9);
+      }
+    }
+  });
+
   it('drops the seeded nudges and keeps the seeded size', () => {
     const { books, shapes } = fan(20, 10);
     books.forEach((b, i) => {

@@ -366,7 +366,9 @@ export function spinYaw(h: number): number {
 }
 
 /** A book's extra turn now (degrees). */
-export function dropSpin(world: DropWorld, index: number): number {
+export function dropSpin(world: DropWorld, index: number, twist: number): number {
+  // A flat pile's books face front all the way down.
+  if (twist === 0) return 0;
   const f = fallerOf(world, index);
   return f && f.state !== 'waiting' && f.impacts === 0 ? spinYaw(f.h) : 0;
 }
