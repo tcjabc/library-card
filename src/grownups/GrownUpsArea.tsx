@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useDataQuery, type DataStore, type Reader } from '../data';
 import { useToday } from '../lib/clock';
 import { formatLongDate } from '../lib/dates';
@@ -38,6 +38,13 @@ const GrownUpStack = lazy(() => import('./stack/GrownUpStack'));
 
 const TAB_ICONS: Record<GrownUpTab, IconName> = { home: 'home', books: 'books', family: 'family', settings: 'settings' };
 
+/** How many books are on the shelf and out on loan (for the two choices' labels). */
+async function countBooks(s: DataStore, householdId: string | undefined) {
+  if (!householdId) return null;
+  const [shelf, borrowed] = await Promise.all([s.listHomeItems(householdId), s.listLoans(householdId, { active: true })]);
+  return { shelf: shelf.length, borrowed: borrowed.length };
+}
+
 const householdQuery = (s: DataStore) => s.getCurrentHousehold();
 
 /**
@@ -52,6 +59,9 @@ export default function GrownUpsArea({ path }: { path: string }) {
   const page = parseGrownUpsPath(path);
   const tab = page && GROWN_UP_PAGES[page];
   const { data: household, store, error } = useDataQuery(householdQuery, ['households']);
+  const householdId = household?.id;
+  const countQuery = useCallback((s: DataStore) => countBooks(s, householdId), [householdId]);
+  const { data: counts } = useDataQuery(countQuery, ['home_items', 'loans']);
   const reader = useSignedInGrownUp();
   const today = useToday();
   const [scanning, setScanning] = useState(false);
@@ -96,7 +106,7 @@ export default function GrownUpsArea({ path }: { path: string }) {
         ))}
       </nav>
 
-      <main className="grownups__main">
+      <main className={tab !== 'books' ? 'grownups__main' : page === 'books' ? 'grownups__main grownups__main--books' : 'grownups__main grownups__main--books grownups__main--loans'}>
         {page !== 'stack' && !(page === 'family' && person) && (
           <header className="grownups__header">
             <div className="grownups__title">
@@ -121,7 +131,10 @@ export default function GrownUpsArea({ path }: { path: string }) {
           <Segmented
             className="grownups__parts"
             label={t.partsLabel}
-            options={parts.map((value) => ({ value, label: t.parts[value] }))}
+            options={parts.map((value) => {
+              const count = value === 'books' ? counts?.shelf : value === 'loans' ? counts?.borrowed : undefined;
+              return { value, label: count ? fmt(t.parts.counted, { label: t.parts[value], count }) : t.parts[value] };
+            })}
             value={page}
             onChange={(next) => navigate(tabPath(next), { replace: true })}
           />

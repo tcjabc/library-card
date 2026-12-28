@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import type { SpinePalette } from '../../staircase/spineFill';
+import type { ShelfPalette } from './spinePaint';
 import { strings } from '../../strings';
 import { useReducedMotion } from '../../ui/useReducedMotion';
 import { knownAspect, readLength, readVaryTokens } from './book3dTokens';
 import { bookDepth } from './book3d';
-import { readPalette, spineFillOf } from './spinePaint';
+import { readPalette, spinePaintOf } from './spinePaint';
 import {
   falloffWeight,
   fractionalIndex,
@@ -979,7 +979,7 @@ function RoomWood() {
   );
 }
 
-const Spine = memo(function Spine({ book, index, id, selected, palette, vary }: { book: SpineBook; index: number; id: string; selected: boolean; palette: SpinePalette; vary: Vary }) {
+const Spine = memo(function Spine({ book, index, id, selected, palette, vary }: { book: SpineBook; index: number; id: string; selected: boolean; palette: ShelfPalette; vary: Vary }) {
   const style = {
     '--spine-w': book.set ? slipcaseWidthScale(book.set.books) : spineWidthScale(book.seed),
     '--spine-h': book.set ? 1 : spineHeightScale(book.key),
@@ -1004,10 +1004,10 @@ const Spine = memo(function Spine({ book, index, id, selected, palette, vary }: 
  * progress and the waiting mark. The row's spines and the pulled-out 3D book (SpineBook3D) draw
  * the same one.
  */
-export function SpineFace({ book, palette, className, children }: { book: SpineBook; palette: SpinePalette; className: string; children?: ReactNode }) {
-  const fill = useMemo(() => spineFillOf(book, palette), [book, palette]);
+export function SpineFace({ book, palette, className, children }: { book: SpineBook; palette: ShelfPalette; className: string; children?: ReactNode }) {
+  const { fill, ink } = useMemo(() => spinePaintOf(book, palette), [book, palette]);
   return (
-    <span className={className} style={{ backgroundColor: fill }}>
+    <span className={className} style={{ backgroundColor: fill, color: ink }}>
       {book.set ? (
         <span className="spine__badge set-badge set-badge--inline" aria-hidden="true">
           {strings.collections.setBadge}

@@ -21,8 +21,12 @@ import { useGrownUpSession } from '../useGrownUpSession';
 import { useGrownUpView } from '../views';
 import type { TabProps } from './types';
 import { Icon } from '../../ui/Icon';
+import { useMediaQuery } from '../../ui/layoutBands';
 
 const t = strings.grownups.books;
+
+/** The title, the three choices, the search and the rest in one row (grownups.css has the same query). */
+const ONE_ROW = '(min-width: 64rem)';
 
 interface HomeEntry {
   item: HomeItem;
@@ -90,8 +94,8 @@ async function loadBooks(store: DataStore, householdId: string): Promise<BooksDa
 
 /**
  * Grown-ups > Books: the Home books, as a Grid of covers (the default) or a compact List; search,
- * sort and quick filters; fix, remove and per-reader reads (from a book's sheet, its ⋯ menu,
- * or the List row's buttons). Books are added with the Scan button (scan/ScanAnything.tsx).
+ * sort and quick filters; fix, remove and per-reader reads (from a book's sheet, which
+ * a cover opens, or the List row's buttons). Books are added with the Scan button (scan/ScanAnything.tsx).
  */
 export function BooksTab({ store, household }: TabProps) {
   const toast = useToast();
@@ -108,6 +112,7 @@ export function BooksTab({ store, household }: TabProps) {
   const [view, setView] = useGrownUpView('books');
   const [openSet, setOpenSet] = useState<string | null>(null);
   const [newSet, setNewSet] = useState<{ title?: string; isbn?: string | null; cover_url?: string | null } | null>(null);
+  const wide = useMediaQuery(ONE_ROW);
   const searchId = useId();
   const sortId = useId();
 
@@ -146,7 +151,6 @@ export function BooksTab({ store, household }: TabProps) {
 
   const fix = (entry: HomeEntry) =>
     setSheet(entry.book ? { kind: 'fix', book: entry.book } : { kind: 'new', isbn: entry.item.isbn });
-  const setActions = (it: SetItem): MoreMenuItem[] => [{ label: strings.collections.editDetails, onSelect: () => setOpenSet(it.view.collection.id) }];
   const actions = (entry: HomeEntry): MoreMenuItem[] => [
     { label: t.fix, onSelect: () => fix(entry) },
     { label: t.reads, onSelect: () => setReadsOf(entry) },
@@ -155,22 +159,27 @@ export function BooksTab({ store, household }: TabProps) {
 
   return (
     <>
-      <section className="stack">
-        <div className="row grownups__section-head">
-          <h2>{narrowed ? fmt(t.headingFiltered, { count: visible.length, total: items.length }) : fmt(t.heading, { count: items.length })}</h2>
-          <div className="row">
-            <button type="button" className="btn" onClick={() => setNewSet({})}>
-              <Icon name="collection" /> {strings.collections.newCollection}
+      <section className="gu-books">
+        <h2 className="visually-hidden" role="status">
+          {narrowed ? fmt(t.headingFiltered, { count: visible.length, total: items.length }) : fmt(t.heading, { count: items.length })}
+        </h2>
+        <div className="gu-books__aside">
+          {wide ? (
+            <MoreMenu label={t.moreLabel} items={[{ label: strings.collections.newCollection, onSelect: () => setNewSet({}) }]} />
+          ) : (
+            <button type="button" className="gu-books__link" onClick={() => setNewSet({})}>
+              {strings.collections.newCollection}
             </button>
-          </div>
+          )}
         </div>
 
         {items.length > 0 && (
-          <div className="stack grownups__tools">
+          <>
             <div className="grownups__find">
               <label htmlFor={searchId} className="visually-hidden">
                 {t.searchLabel}
               </label>
+              <Icon name="search" className="grownups__find-icon" />
               <input
                 id={searchId}
                 className="input"
@@ -183,10 +192,11 @@ export function BooksTab({ store, household }: TabProps) {
               />
               <button type="button" className={filter === 'all' ? 'btn' : 'btn btn--primary'} aria-expanded={tools} aria-label={t.toolsLabel} onClick={() => setTools((v) => !v)}>
                 <Icon name="filter" />
+                <span className="grownups__find-words">{t.toolsLabel}</span>
               </button>
             </div>
             {(tools || filter !== 'all') && (
-              <>
+              <div className="stack">
                 <div className="row grownups__tools-row">
                   <label htmlFor={sortId} className="small muted">
                     {t.sortLabel}
@@ -207,9 +217,9 @@ export function BooksTab({ store, household }: TabProps) {
                     </button>
                   ))}
                 </div>
-              </>
+              </div>
             )}
-          </div>
+          </>
         )}
         {data && items.length === 0 && <p className="muted">{t.empty}</p>}
         {items.length > 0 && visible.length === 0 && (
@@ -229,7 +239,6 @@ export function BooksTab({ store, household }: TabProps) {
                     <span className="gu-tile__title">{entry.title}</span>
                     <span className="gu-readby gu-readby--none">{setLine(entry)}</span>
                   </button>
-                  <MoreMenu className="gu-tile__more" label={fmt(strings.grownups.moreFor, { name: entry.title })} items={setActions(entry)} />
                 </li>
               ) : (
               <li key={entry.item.id} className="gu-tile">
@@ -238,7 +247,6 @@ export function BooksTab({ store, household }: TabProps) {
                   <span className="gu-tile__title">{entry.title}</span>
                   <ReadBy readers={entry.readBy} />
                 </button>
-                <MoreMenu className="gu-tile__more" label={fmt(t.moreFor, { title: entry.title })} items={actions(entry)} />
               </li>
               ),
             )}

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { SpineShelf, type SpineShelfBook } from '../../books/shelf/SpineShelf';
-import { spineFillOf, readPalette } from '../../books/shelf/spinePaint';
+import { readPalette, spinePaintOf } from '../../books/shelf/spinePaint';
 import { SPINE_ROOM_QUERY } from '../../books/shelf/spineLayout';
 import { useBookDetails } from '../../books/useBookDetails';
 import { useDataQuery, type DataStore, type Reader } from '../../data';
@@ -147,11 +147,13 @@ function Pile({ months, data, zone, onDetails }: ViewProps) {
             {m.items.map((item) => {
               const book = shelfBook(item, data, zone);
               const { height, length, inset } = lying(item);
+              const { fill, ink } = spinePaintOf(book, palette);
               const style = {
                 '--lying-height': `${height}px`,
                 '--lying-length': `${(length * 100).toFixed(1)}%`,
                 '--lying-inset': `${(inset * 100).toFixed(1)}%`,
-                backgroundColor: spineFillOf(book, palette),
+                backgroundColor: fill,
+                color: ink,
               } as CSSProperties;
               return (
                 <li key={item.key}>

@@ -104,7 +104,7 @@
   padding: 0 var(--space-5);
   border: 0;
   border-radius: var(--spine-radius);
-  background-image: linear-gradient(to bottom, transparent 55%, var(--color-book-shade));
+  box-shadow: inset 0 0 0 var(--border-thin) var(--color-book-shade);
   color: var(--color-on-book);
   font: inherit;
   text-align: left;
@@ -193,7 +193,34 @@
 }
 
 .gu-stack--standing .spine__book {
+  position: relative;
+  padding-block: var(--space-6);
   border-radius: var(--spine-radius);
+  background-image: none;
+  box-shadow: inset 0 0 0 var(--border-thin) var(--color-book-shade);
+}
+
+/* A ruled line near each end, as on the lying ones. */
+.gu-stack--standing .spine__book::before,
+.gu-stack--standing .spine__book::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: var(--border-thin) solid currentColor;
+  opacity: 0.55;
+}
+
+.gu-stack--standing .spine__book::before {
+  top: var(--space-4);
+}
+
+.gu-stack--standing .spine__book::after {
+  bottom: var(--space-4);
+}
+
+.gu-stack--standing .spine[aria-selected='true'] .spine__book {
+  box-shadow: inset 0 0 0 var(--border-thick) var(--color-brand);
 }
 
 /* Room to spare on both sides (GrownUpStack's WIDE): the chosen book beside the row, as in the landscape band. */

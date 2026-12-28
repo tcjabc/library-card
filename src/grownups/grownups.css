@@ -338,28 +338,14 @@
   cursor: pointer;
 }
 
-/* Always two lines high, so the tiles line up along each row. */
+/* One line, so the tiles line up along each row; the book's sheet has it all. */
 .gu-tile__title {
+  overflow: hidden;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   line-height: 1.25;
-  height: calc(2em * 1.25);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.gu-tile__more {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
-}
-
-.gu-tile__more .more-menu__button {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Who has read a book: a tiny row of avatars, or "Not read yet". */
@@ -1088,8 +1074,72 @@ button.slip__line {
   margin-bottom: var(--space-2);
 }
 
+/*
+ * Books (Our shelf, Borrowed, Returned; 1.75.0): one grid for the whole page, so the title, its link or
+ * menu, the search and the three choices are a phone's four rows or a wide screen's one. The page's
+ * wrappers aren't boxes of their own here.
+ */
+.grownups__main--books {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.grownups__main--books > .grownups__page,
+.gu-books {
+  display: contents;
+}
+
+.grownups__main--books > *,
+.gu-books > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.grownups__main--books > .grownups__header {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.grownups__main--books .grownups__title {
+  flex: 0 1 auto;
+}
+
+.gu-books__aside {
+  grid-row: 1;
+  grid-column: -2 / -1;
+}
+
+.gu-books > .grownups__find {
+  grid-row: 2;
+}
+
+.grownups__main--books > .grownups__parts {
+  grid-row: 3;
+  width: 100%;
+}
+
+/* Borrowed and Returned have no search row. */
+.grownups__main--loans > .grownups__parts {
+  grid-row: 2;
+}
+
+.gu-books__link {
+  min-height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-brand);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
 /* Search and its sort-and-filter button. */
 .grownups__find {
+  position: relative;
   display: flex;
   gap: var(--space-2);
 }
@@ -1097,8 +1147,84 @@ button.slip__line {
 .grownups__find .input {
   flex: 1 1 auto;
   min-width: 0;
+  padding-left: calc(var(--space-6) + var(--space-3));
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.grownups__find-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .grownups__find .btn {
   flex: none;
+}
+
+.grownups__find-words {
+  display: none;
+}
+
+/* Large text on a phone: one under another, the choices too. */
+@media (max-width: 18rem) {
+  .grownups__main--books > *,
+  .gu-books > * {
+    grid-row: auto !important;
+    grid-column: 1 / -1 !important;
+  }
+
+  .grownups__main--books > .grownups__parts {
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+  }
+
+  .grownups__main--books > .grownups__parts .segmented__option {
+    flex: none;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .grownups__find .btn:not(.btn--primary) {
+    min-width: var(--tap-target);
+    padding: 0;
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+  }
+}
+
+@media (min-width: 40rem) {
+  .grownups__main--books {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+  }
+
+  .grownups__main > .grownups__parts.grownups__parts {
+    grid-row: 1;
+    grid-column: 2;
+    max-width: var(--grownups-parts-width);
+  }
+}
+
+@media (min-width: 64rem) {
+  .grownups__main--books {
+    grid-template-columns: auto var(--grownups-parts-width) minmax(0, 1fr) auto;
+    max-width: var(--grownups-books-width);
+    row-gap: var(--space-5);
+  }
+
+  .gu-books > .grownups__find {
+    grid-row: 1;
+    grid-column: 3;
+    gap: var(--space-3);
+  }
+
+  .grownups__find-words {
+    display: inline;
+  }
 }

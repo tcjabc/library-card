@@ -113,9 +113,9 @@ export function LoansTab({ store, household, returned: history = false }: TabPro
 
   return (
     <>
-      <section className="stack">
-        <div className="row grownups__section-head">
-          <h2>{fmt(history ? t.returnedHeading : t.heading, { count: shown.length })}</h2>
+      <section className="gu-books">
+        <h2 className="visually-hidden">{fmt(history ? t.returnedHeading : t.heading, { count: shown.length })}</h2>
+        <div className="gu-books__aside">
           {data && data.active.length + data.returned.length > 0 && (
             <ViewToggle view={view} onChange={setView} label={strings.grownups.viewLabel} dense />
           )}

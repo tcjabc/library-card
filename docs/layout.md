@@ -506,3 +506,17 @@ Pages under a tab are in `GROWN_UP_PAGES` (`grownups/helpers.ts`); each has a wa
   and decoration" is what was Sky decoration (the same stored setting).
 - **Developer tools** are one row in Settings, which says how many test switches are on (`dev/testSwitches.ts`). Their page
   has one button that turns them all off.
+
+## Books, Settings and the spine cloths (1.75.0)
+
+- **Books** (`.grownups__main--books`): the page is one grid and its wrappers are `display: contents`, so the title,
+  the three choices (with their counts), the search and the rest are one row from 64rem (eight covers a row at
+  1280 px), two from 40rem and three on a phone; under 18rem (large text) one under another. "New collection" is a
+  link beside the title, or in the ⋯ menu from 64rem. A cover has no ⋯ of its own: tapping it opens the book's sheet,
+  with the same actions. The list keeps its buttons.
+- **Settings**: the mock-up's groups. Two rows can lead to one page (Name and Time zone, Save and Restore, Sync and
+  Add a device). "Leave or reset" also links to Sync, where leaving or deleting the synced household is.
+- **The grown-ups' spines** wear one of sixteen cloths, each with its own lettering (`--spine-cloths`, plain look
+  only): the nearest to the cover's colour, or one picked by the ISBN when the cover's colour isn't known
+  (`spinePaint.ts`). Every pair is 4.5:1 or better (`spinePaint.test.ts`). The children's shelf has no cloths and
+  keeps the Bookstack's colours.

@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode, type RefObject, type TransitionEvent } from 'react';
-import type { SpinePalette } from '../../staircase/spineFill';
+import type { ShelfPalette } from './spinePaint';
 import { largerCoverUrl } from '../bookFocus';
 import type { BookBox, Rect, shadowPlace } from './book3d';
 import { followSpines } from './followSpines';
 import { ShelfCover } from './ShelfCover';
 import { SpineFace, type SpineBook } from './SpineRow';
-import { spineFillOf } from './spinePaint';
+import { spinePaintOf } from './spinePaint';
 
 /**
  * The 3D books' layer in the row: a sibling of the scroller in the row's 3D space (never inside
@@ -97,7 +97,7 @@ export interface Part {
 
 interface BookProps {
   book: SpineBook;
-  palette: SpinePalette;
+  palette: ShelfPalette;
   box: BookBox;
   /** Its box's top left in its layer (px). */
   place: { left: number; top: number };
@@ -134,7 +134,7 @@ const own = (event: TransitionEvent<HTMLElement>) => event.target === event.curr
  * moves it, the inner one tips (or turns) it, each with its own timing.
  */
 export function Book3D({ book, palette, box, place, outer, inner, hidden = false, sharp = true, onOuterEnd, onInnerEnd, onAspect, seen = false }: BookProps) {
-  const fill = useMemo(() => spineFillOf(book, palette), [book, palette]);
+  const { fill } = useMemo(() => spinePaintOf(book, palette), [book, palette]);
   // A row book's transforms are RowBooks' (written straight to it): only their origin here.
   const origin = `${(box.width / 2).toFixed(2)}px ${box.height.toFixed(2)}px 0px`;
   const style = {

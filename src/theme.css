@@ -391,6 +391,9 @@
   --home-cover: 5.5rem;
   /* Grown-up Grid views: book tiles and cards at least this wide; List rows at least this tall. */
   --grownups-tile-min: 7.5rem;
+  /* Books on a wide screen: Our shelf, Borrowed and Returned in the title's row, and the page's width. */
+  --grownups-parts-width: 22.5rem;
+  --grownups-books-width: 80rem;
   --grownups-card-min: 15rem;
   --grownups-row-min: 4rem;
   --grownups-row-cover: 3rem;
@@ -967,6 +970,11 @@
   --segmented-on: var(--color-surface);
   --segmented-on-text: var(--color-text);
   --segmented-on-line: var(--color-border);
+  /* The grown-ups' Bookstack: its spines' cloths, each with its lettering (books/shelf/spinePaint.ts picks
+     the one nearest a book's cover). The same in the dark. */
+  --spine-cloths: #56705f #f8faee, #2b3a4a #f0e6cf, #151a3a #f4f0ff, #f3b49a #5a1f2b, #dcd6c4 #2f3b30,
+    #c9c3dd #33294f, #7c3b32 #f9e8d4, #e2a33b #2f1f0a, #2e6b4a #eef6dd, #c8d9df #1f3c4c, #f4efe2 #38465c,
+    #e8683f #2f1108, #9ed3dc #123f58, #cfe3f5 #24406b, #7a4a2b #fbe9c9, #f59b35 #3b1d08;
 }
 
 @media (prefers-color-scheme: dark) {

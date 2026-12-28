@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { budgetDue, SLOW_FRAME_MS } from '../../staircase/drawBudget';
 import { smoothstep } from '../../staircase/eyeGap';
-import type { SpinePalette } from '../../staircase/spineFill';
+import type { ShelfPalette } from './spinePaint';
 import {
   bookDepth,
   fitOut,
@@ -63,7 +63,7 @@ export interface RowBooksHandle {
 interface RowBooksProps {
   row: RefObject<SpineRowHandle | null>;
   books: readonly SpineBook[];
-  palette: SpinePalette;
+  palette: ShelfPalette;
   selected: number;
   /** Slide then tilt, or Tilt only (no slide). */
   pull: 'slide' | 'tip';
@@ -543,7 +543,7 @@ export function RowBooks({ row, books, palette, selected, pull, falloff, active,
 }
 
 /** One 3D book in the row's layer: drawn again only when it changes (another book coming or going leaves it be). */
-const Member = memo(function Member({ member: b, book, palette, sharp, seen, onAspect }: { member: RowBook; book: SpineBook; palette: SpinePalette; sharp: boolean; seen: boolean; onAspect: (key: string, aspect: number) => void }) {
+const Member = memo(function Member({ member: b, book, palette, sharp, seen, onAspect }: { member: RowBook; book: SpineBook; palette: ShelfPalette; sharp: boolean; seen: boolean; onAspect: (key: string, aspect: number) => void }) {
   const key = b.key;
   const told = useCallback((aspect: number) => onAspect(key, aspect), [onAspect, key]);
   return (

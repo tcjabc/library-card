@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   backupFileName,
   parseBackupText,
@@ -11,6 +11,7 @@ import {
 import { markAllCompletionsCelebrated } from '../../journeys/celebration';
 import { toCalendarDate } from '../../lib/dates';
 import { saveBlob } from '../../lib/download';
+import { readStorageStatus, type StorageStatus } from '../../lib/persist';
 import { deviceTimeZone, isTimeZone, listTimeZones } from '../../lib/timezone';
 import { href, navigate } from '../../router';
 import { clearActiveReader, getActiveReaderId } from '../../session/activeReader';
@@ -81,39 +82,49 @@ function SettingsList({ household }: Pick<TabProps, 'household'>) {
   const sounds = useStackSounds();
   const decor = useStackDecor();
   const switches = useTestSwitches();
+  const [protection, setProtection] = useState<StorageStatus['protection'] | null>(null);
+  useEffect(() => {
+    let gone = false;
+    void readStorageStatus().then((status) => {
+      if (!gone) setProtection(status.protection);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
   const g = t.groups;
   return (
     <div className="gu-groups">
       <div className="stack">
         <Rows heading={g.household}>
-          <Row icon="home" label={g.nameAndZone} value={household.name} href={href(tabPath('household'))} />
+          <Row icon="edit" label={g.name} value={household.name} href={href(tabPath('household'))} />
+          <Row icon="clock" label={g.timeZone} value={household.time_zone ?? deviceTimeZone()} href={href(tabPath('household'))} />
           <Row icon="pin" label={strings.grownups.pin.heading} value={household.parent_pin_hash ? g.on : g.off} href={href(tabPath('pin'))} />
           <Row icon="library" label={strings.grownups.parts.libraries} value={libraries?.length} href={href(tabPath('libraries'))} />
         </Rows>
         <Rows heading={g.devices}>
           {SYNC_ENABLED && (
-            <Row icon="renew" label={ts.heading} value={sync?.leaderSilent ? undefined : ts.state[sync?.state ?? 'off']} href={href(tabPath('sync'))} />
+            <>
+              <Row icon="renew" label={g.sync} value={sync?.leaderSilent ? undefined : ts.state[sync?.state ?? 'off']} href={href(tabPath('sync'))} />
+              <Row icon="device" label={ts.addDevice} href={href(tabPath('sync'))} />
+            </>
           )}
-          <Row icon="save" label={g.backup} href={href(tabPath('backup'))} />
+          <Row icon="save" label={g.save} href={href(tabPath('backup'))} />
+          <Row icon="restore" label={g.restore} href={href(tabPath('backup'))} />
         </Rows>
       </div>
       <div className="stack">
         <Rows heading={t.device.heading}>
-          <Row
-            icon="sounds"
-            label={t.stackSounds}
-            detail={t.stackSoundsNote}
-            control={<input type="checkbox" role="switch" checked={sounds} onChange={() => writeStackSounds(!sounds)} />}
-          />
-          <Row icon="motion" label={t.skyHeading} value={{ full: t.skyFull, reduced: t.skyReduced, none: t.skyNone }[decor]} href={href(tabPath('decor'))} />
-          <Row icon="device" label={g.device} href={href(tabPath('device'))} />
-          <Row icon="info" label={t.aboutHeading} value={currentBuildInfo().version} href={href(tabPath('about'))} />
-        </Rows>
-        <Rows heading={g.leave}>
-          <Row icon="remove" label={t.resetHeading} danger href={href(tabPath('reset'))} />
+          <Row icon="sounds" label={g.sounds} control={<input type="checkbox" role="switch" checked={sounds} onChange={() => writeStackSounds(!sounds)} />} />
+          <Row icon="motion" label={g.motion} value={{ full: t.skyFull, reduced: t.skyReduced, none: t.skyNone }[decor]} href={href(tabPath('decor'))} />
+          <Row icon="collection" label={g.storage} value={protection && protection !== 'unknown' ? g[protection] : undefined} href={href(tabPath('device'))} />
+          <Row icon="info" label={fmt(g.version, { version: currentBuildInfo().version })} value={t.checkUpdates} href={href(tabPath('about'))} />
         </Rows>
         <Rows>
-          <Row icon="tools" label={t.devHeading} detail={switches > 0 ? (switches === 1 ? g.switchOne : fmt(g.switches, { count: switches })) : undefined} href={href('/dev')} />
+          <Row icon="leave" label={strings.grownups.parts.reset} href={href(tabPath('reset'))} />
+        </Rows>
+        <Rows>
+          <Row icon="tools" label={t.devHeading} value={switches > 0 ? (switches === 1 ? g.switchOne : fmt(g.switches, { count: switches })) : undefined} href={href('/dev')} />
         </Rows>
       </div>
     </div>
@@ -386,6 +397,11 @@ export function SettingsTab({ store, household, page }: TabProps & { page: Setti
             </button>
           </div>
         </section>
+      )}
+      {page === 'reset' && syncOn && (
+        <Rows>
+          <Row icon="renew" label={t.groups.leaveSync} href={href(tabPath('sync'))} />
+        </Rows>
       )}
 
       {page === 'about' && <AboutSection timeZone={household.time_zone ?? device} />}
