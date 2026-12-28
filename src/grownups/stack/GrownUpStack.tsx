@@ -8,6 +8,8 @@ import { useToday } from '../../lib/clock';
 import { currentTimeZone } from '../../lib/timezone';
 import { href } from '../../router';
 import { FAMILY, STACK_WHENS, filterStack, stackPeriod, type StackWhen } from '../../staircase/stackFilter';
+import { PagesTotal } from '../../staircase/PagesTotal';
+import { pagesText, pagesTotal } from '../../staircase/stackPages';
 import type { StackItem } from '../../staircase/stackItems';
 import { fmt, strings } from '../../strings';
 import { BookCover } from '../../ui/BookCover';
@@ -41,6 +43,7 @@ export default function GrownUpStack({ store, reader }: { store: DataStore; read
   const { data } = useDataQuery(query, ['read_events', 'books', 'covers']);
   const period = useMemo(() => stackPeriod(when, today), [when, today]);
   const months = useMemo(() => byMonth(filterStack(data?.items ?? [], FAMILY, period, zone), zone, today, strings.app.locale), [data, period, zone, today]);
+  const pages = useMemo(() => pagesTotal(months.flatMap((m) => m.items)), [months]);
   const count = months.reduce((n, m) => n + m.items.length, 0);
   const [year, month] = today.split('-').map(Number);
   const names: Record<StackWhen, string> = {
@@ -57,7 +60,7 @@ export default function GrownUpStack({ store, reader }: { store: DataStore; read
         </a>
         <div className="gu-stack__name">
           <h1>{strings.staircase.title}</h1>
-          <p className="small muted">{count === 1 ? t.countOne : fmt(t.count, { count })}</p>
+          <p className="small muted"><PagesTotal books={count === 1 ? t.countOne : fmt(t.count, { count: count.toLocaleString(strings.app.locale) })} total={pages} /></p>
         </div>
         <Segmented
           className="gu-stack__when"
@@ -131,7 +134,11 @@ function Pile({ months, data, zone, onDetails }: ViewProps) {
         <div className="gu-stack__about">
           <h2>{chosen.title}</h2>
           <p className="small muted">{data.books.get(chosen.isbn)?.authors.join(', ')}</p>
-          <p className="small">{finished(chosen, zone)}</p>
+          {/* The pages on the date's line: a count that arrives never pushes the pile down. */}
+          <p className="small">
+            {finished(chosen, zone)}
+            {!!chosen.pages && ` · ${pagesText(chosen.pages)}`}
+          </p>
           {again(chosen) && <p className="small">{again(chosen)}</p>}
           <button type="button" className="btn btn--small" onClick={() => onDetails(chosen)}>
             {t.details}
@@ -201,6 +208,7 @@ function Standing({ months, data, zone, onDetails }: ViewProps) {
             <span className="small">
               {finished(item, zone)}
               {again(item) && ` · ${again(item)}`}
+              {!!item.pages && ` · ${pagesText(item.pages)}`}
             </span>
           ),
           actions: item && (

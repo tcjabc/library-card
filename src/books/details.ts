@@ -1,3 +1,4 @@
+import { isPageCount } from '../data';
 import { fetchJson, googleBooksUrl, openLibraryKeys, openLibraryUrl, providerOrder, type ProviderName } from './lookup';
 
 /**
@@ -216,6 +217,19 @@ export function fromGoogleVolume(response: unknown): BookDetails | null {
   };
 }
 
+/**
+ * The pages in a catalogue's pagination: 210 from "xii, 210 p.", 32 from "[32] p." or "32". Null when
+ * it doesn't say ("1 v. (unpaged)", as many picture books have it).
+ */
+export function pagesIn(v: unknown): number | null {
+  if (typeof v !== 'string') return null;
+  const match = /(\d+)\]?\s*(?:(?:unnumbered|unnumb\.|unp\.|numbered)\s*)?(?:p\b|pp\b|pages?\b)/i.exec(v) ?? /^\s*\[?(\d+)\]?\s*$/.exec(v);
+  return positiveInt(match?.[1]);
+}
+
+/** A source's page count worth keeping: 1 is a catalogue's "1 v." (one volume), which versions before 1.77.0 also read as a page and kept on the device. */
+export const isFoundCount = (n: unknown): n is number => isPageCount(n) && n > 1;
+
 /** Open Library's description field: a string, or { type, value }. */
 function openLibraryText(v: unknown): unknown {
   return isObject(v) ? v.value : v;
@@ -243,7 +257,7 @@ export function fromOpenLibraryDetails(response: unknown, keys: readonly string[
   const languages = Array.isArray(d.languages) ? d.languages : [];
   const works = Array.isArray(d.works) ? d.works : [];
   const work = works.map((w) => (isObject(w) ? w.key : null)).find((k): k is string => typeof k === 'string' && /^\/works\/OL\d+W$/.test(k));
-  const pages = positiveInt(d.number_of_pages) ?? (typeof d.pagination === 'string' ? positiveInt(/\d+/.exec(d.pagination)?.[0]) : null);
+  const pages = positiveInt(d.number_of_pages) ?? pagesIn(d.pagination);
   const link = safeLink(entry.info_url, 'openlibrary');
   return {
     description: plainParagraphs(openLibraryText(d.description)),
@@ -293,6 +307,17 @@ export class BookDetailsError extends Error {
     super(message);
     this.name = 'BookDetailsError';
   }
+}
+
+/**
+ * One source's page count for an ISBN-13 (pageLookups.ts), or null when it answers and has none.
+ * Rejects when it can't be reached or refuses (a 429). One request; Google Books, unlike above, is
+ * never asked first: the caller goes by Open Library.
+ */
+export async function fetchPages(source: ProviderName, isbn: string, signal?: AbortSignal): Promise<number | null> {
+  if (source === 'google') return fromGoogleVolume(await fetchJson(googleBooksUrl(isbn), signal))?.pageCount ?? null;
+  const keys = openLibraryKeys(isbn);
+  return fromOpenLibraryDetails(await fetchJson(openLibraryUrl(keys, 'details'), signal), keys)?.pageCount ?? null;
 }
 
 async function fromGoogle(isbn: string, signal?: AbortSignal): Promise<BookDetails | null> {

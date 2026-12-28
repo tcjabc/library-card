@@ -91,7 +91,7 @@ a newer one sends. Known fields must have the right type and size or the op is s
 | --- | --- | --- |
 | `households` | `main` | **name** (text ≤ 200), parent_pin_hash (text ≤ 300; never sent while unset), time_zone (text ≤ 64; never sent while unset) |
 | `readers` | id | **display_name** (≤ 200), kind (`child` or `grown_up`; missing or null = child), needs_check (true/false; missing = true for a child), **avatar** (≤ 32), **card_token** (≤ 200), active_journey_id (id or null) |
-| `books` | ISBN-13 or `noisbn-<id>` | **title** (≤ 1000), **authors** (≤ 50 texts of ≤ 300), cover_url (≤ 4096 or null), **source** (≤ 32), collection_id (id or null; missing = none), volume (1–9999 or null) |
+| `books` | ISBN-13 or `noisbn-<id>` | **title** (≤ 1000), **authors** (≤ 50 texts of ≤ 300), cover_url (≤ 4096 or null), **source** (≤ 32), collection_id (id or null; missing = none), volume (1–9999 or null), pages_found and pages_set (1–9999 or null; missing = none, see **Page counts**) |
 | `home_items` | book key | **isbn** (book key), **added_at** (timestamp) |
 | `libraries` | id | **name** (≤ 200), search_url_template, homepage_url (≤ 4096 or null), **default_loan_days** (1–3650), sticker_prefix (≤ 64 or null) |
 | `library_cards` | id | **reader_id**, library_id (id or null), library_name (≤ 300 or null), **value** (≤ 200), **format** (`code_128`, `code_39`, `codabar`, `itf` or `ean_13`), label (≤ 100 or null), **created_at** |
@@ -112,6 +112,13 @@ completion is a record (`completed_at`). Confirming is an ordinary field op
 (status, confirmed_at, confirmed_by); "Not yet" deletes the read (a tombstone). Cover photo bytes travel separately, as encrypted
 blobs (Photos, below); meta, the outbox, the photo outbox, the celebrated lists (journeys and
 collection trophies) and sync bookkeeping never sync.
+
+**Page counts** are two fields, so a lookup can never replace a typed number: `pages_found` (from a
+lookup, written only while it's empty) and `pages_set` (typed by a grown-up). `pages_set` is shown, or
+`pages_found` without one. A null in either is sent only when it empties a value (`SPARSE_FIELDS`), so a
+device that knows no count never sends "none" over one that does. Versions before 1.77.0 keep the two as
+unknown fields in their records and don't show them; the local database's v11 step copies them onto the
+books when such a device updates, before anything else is saved.
 
 **Collections** (box sets and series) group books: a book's `collection_id` and `volume` are
 ordinary fields, so a book is in at most one collection and the later move wins. A collection made

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HOUSEHOLD_ID, customJourneyRef, noteViewId } from '../../DataStore';
-import { rawAll, rawPut } from '../../testing/fixtures';
+import { HOUSEHOLD_ID, bookPages, customJourneyRef, noteViewId } from '../../DataStore';
+import { copyAtVersion, rawAll, rawPut } from '../../testing/fixtures';
 import { SYNCED_TABLES } from '../schema';
 import { stackItems } from '../../../staircase/stackItems';
 import { checkJourneyCompletion } from '../../../journeys/completion';
@@ -693,6 +693,76 @@ describe('sync adapter: two devices converge', () => {
     off();
     expect(heard).toEqual([]);
     expect(await views(b)).toBe(before);
+  });
+
+  describe('page counts', () => {
+    const BOOK = { isbn: ISBN_A, title: 'A', authors: [], cover_url: null, source: 'manual' as const };
+    const shown = async (d: Device) => bookPages(await d.store.getBook(ISBN_A));
+
+    it('typed beats found, whichever comes first, in any order', async () => {
+      for (const typedFirst of [true, false]) {
+        const { a, b } = await household();
+        await a.store.putBook(BOOK);
+        await send(a, b);
+        a.at = T0 + (typedFirst ? 10_000 : 20_000);
+        b.at = T0 + (typedFirst ? 20_000 : 10_000);
+        await a.store.setBookPages(ISBN_A, 40);
+        await b.store.savePagesFound([{ isbn: ISBN_A, pages: 32 }]);
+        await send(b, a);
+        for (const order of orders(await ops(a))) await send(a, b, order);
+        expect([await shown(a), await shown(b)]).toEqual([40, 40]);
+        expect(await views(a)).toBe(await views(b));
+        // Cleared on B: both go back to the found one.
+        b.at = T0 + 60_000;
+        await b.store.setBookPages(ISBN_A, null);
+        await send(b, a);
+        expect([await shown(a), await shown(b)]).toEqual([32, 32]);
+      }
+    });
+
+    it('a device that has no count never sends "none" over another’s', async () => {
+      const { key, a, b } = await household();
+      await a.store.putBook(BOOK);
+      await a.store.setBookPages(ISBN_A, 40);
+      // B adds the same book by itself, later, and a third device joins with its own copy, later still.
+      b.at = T0 + 50_000;
+      await b.store.putBook({ ...BOOK, title: 'B' });
+      const c = await device(T0 + 90_000);
+      await c.store.putBook({ ...BOOK, title: 'C' });
+      await c.store.enableSync(key);
+      for (const d of [b, c]) expect((await ops(d)).filter((op) => op.f.startsWith('pages_'))).toEqual([]);
+      await send(b, a);
+      await send(c, a);
+      await send(a, b);
+      await send(a, c);
+      expect([await shown(a), await shown(b), await shown(c)]).toEqual([40, 40, 40]);
+    });
+
+    it('a device that updates later catches up, and an edit before the next sync loses nothing', async () => {
+      const { a, b } = await household();
+      await a.store.putBook(BOOK);
+      await a.store.savePagesFound([{ isbn: ISBN_A, pages: 32 }]);
+      await a.store.setBookPages(ISBN_A, 40);
+      const log = await ops(a);
+      await send(a, b);
+      // B as a v10 app left it: the counts in its record (fields it didn't know), not on its book.
+      await b.store.close();
+      const { pages_found, pages_set, ...row } = (await rawAll<Record<string, unknown>>(b.dbName, 'books'))[0];
+      expect([pages_found, pages_set]).toEqual([32, 40]);
+      await rawPut(b.dbName, 'books', row);
+      const older = await copyAtVersion(b.dbName, 10);
+      indexedDB.deleteDatabase(b.dbName);
+      b.dbName = older;
+      b.store = await createSyncStore(older, { now: () => b.at });
+
+      expect(await b.store.getBook(ISBN_A)).toMatchObject({ pages_found: 32, pages_set: 40 });
+      b.at = T0 + 60_000;
+      await b.store.putBook({ ...BOOK, title: 'Renamed' });
+      await send(b, a);
+      await b.store.applyRemote(log, 99);
+      expect([await shown(a), await shown(b)]).toEqual([40, 40]);
+      expect(await views(a)).toBe(await views(b));
+    });
   });
 
   describe('custom journeys (1.25.0)', () => {

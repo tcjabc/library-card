@@ -17,6 +17,8 @@ registerSW({ immediate: true });
 void requestPersistentStorage();
 // Sync runs whenever the app is open (only in builds with the sync adapter and a relay).
 if (SYNC_ENABLED) void getSyncService();
+// Page counts for the household's books, in the background (pageLookups.ts). Without it the app is whole.
+void import('./books/pageLookups').then((m) => m.startPageLookups()).catch(() => undefined);
 // The Family Staircase's thud may sound only after a tap: the one that opens it counts (dropSound.ts).
 installStackAudioUnlock();
 // Focus the app moves itself shows its ring only after a key press (quietFocus.ts).

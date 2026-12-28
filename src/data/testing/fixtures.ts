@@ -82,6 +82,33 @@ export async function rawStoreNames(dbName: string): Promise<{ version: number; 
   return out;
 }
 
+/** A copy of a database (stores, indexes and rows) at an older version number: as an app of that version left it. Returns its name. */
+export async function copyAtVersion(from: string, version: number): Promise<string> {
+  const source = await openDB(from);
+  const name = `${from}-v${version}`;
+  const names = [...source.objectStoreNames];
+  const read = source.transaction(names);
+  const stores = await Promise.all(
+    names.map(async (store) => {
+      const s = read.objectStore(store);
+      const indexes = [...s.indexNames].map((i) => ({ name: i, keyPath: s.index(i).keyPath, options: { unique: s.index(i).unique, multiEntry: s.index(i).multiEntry } }));
+      return { store, keyPath: s.keyPath, indexes, rows: await s.getAll() };
+    }),
+  );
+  const copy = await openDB(name, version, {
+    upgrade(db) {
+      for (const { store, keyPath, indexes } of stores) {
+        const s = db.createObjectStore(store, { keyPath });
+        for (const i of indexes) s.createIndex(i.name, i.keyPath, i.options);
+      }
+    },
+  });
+  for (const { store, rows } of stores) for (const row of rows) await copy.put(store, row);
+  source.close();
+  copy.close();
+  return name;
+}
+
 function openRaw(name: string, version: number, upgrade: (db: IDBDatabase) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, version);

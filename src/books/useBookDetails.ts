@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { BookDetails } from './details';
+import { getDataStore } from '../data';
+import { isFoundCount, type BookDetails } from './details';
 import { cacheState, lookupDetails, readCachedDetails } from './detailsCache';
 
 /**
@@ -8,7 +9,8 @@ import { cacheState, lookupDetails, readCachedDetails } from './detailsCache';
  * this book for a moment): nothing is fetched before that. A cached answer older than 30 days is
  * asked again quietly (detailsCache.ts). Otherwise the providers get DETAILS_TIMEOUT_MS between
  * them; offline, or after a failure or the timeout, the sheet shows its friendly message with
- * "Try again" (retry). Failures are never cached.
+ * "Try again" (retry). Failures are never cached. A page count shown here is kept on the book too
+ * (pages_found, only if it has none).
  */
 
 /** The whole lookup's budget (ms), both providers together. */
@@ -83,5 +85,13 @@ export function useBookDetails(isbn: string | null, wanted: boolean): { status: 
   else if (cached) status = { kind: 'ready', details: cached.details };
   else if (!online) status = { kind: 'error' };
   else status = { kind: 'loading' };
+
+  const pages = wanted && lookup && status.kind === 'ready' ? (status.details?.pageCount ?? null) : null;
+  useEffect(() => {
+    if (!lookup || !isFoundCount(pages)) return;
+    getDataStore()
+      .then((store) => store.savePagesFound([{ isbn: lookup, pages }]))
+      .catch((error: unknown) => console.warn('[details] could not keep the page count', error));
+  }, [lookup, pages]);
   return { status, retry };
 }

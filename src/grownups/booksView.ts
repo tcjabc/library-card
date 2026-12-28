@@ -6,10 +6,10 @@ import type { ReadSummary, Reader } from '../data';
  */
 
 export type BookSort = 'recent' | 'title';
-export type BookFilter = 'all' | 'unread' | 'unreadMe' | 'nocover';
+export type BookFilter = 'all' | 'unread' | 'unreadMe' | 'nocover' | 'nopages';
 
 export const BOOK_SORTS: readonly BookSort[] = ['recent', 'title'];
-export const BOOK_FILTERS: readonly BookFilter[] = ['all', 'unread', 'unreadMe', 'nocover'];
+export const BOOK_FILTERS: readonly BookFilter[] = ['all', 'unread', 'unreadMe', 'nocover', 'nopages'];
 
 export interface SortableBook {
   title: string;
@@ -18,6 +18,8 @@ export interface SortableBook {
   /** Every read of it by anyone. */
   reads: number;
   coverUrl: string | null;
+  /** Its page count, typed or found; null for none. A set has none of its own and is never listed for one. */
+  pages?: number | null;
 }
 
 const byTitle = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true, ignorePunctuation: true });
@@ -29,11 +31,12 @@ export function sortBooks<T extends SortableBook>(books: readonly T[], sort: Boo
   return sorted.sort((a, b) => b.addedAt.localeCompare(a.addedAt) || byTitle.compare(a.title, b.title));
 }
 
-/** All; Not read by anyone (no reads at all); Not read by you (`readByMe`, for a signed-in grown-up); No cover (no photo or catalogue cover showing). */
+/** All; Not read by anyone (no reads at all); Not read by you (`readByMe`, for a signed-in grown-up); No cover (no photo or catalogue cover showing); No page count (neither typed nor found). */
 export function filterBooks<T extends SortableBook>(books: readonly T[], filter: BookFilter, readByMe: (book: T) => boolean = () => false): T[] {
   if (filter === 'unread') return books.filter((b) => b.reads === 0);
   if (filter === 'unreadMe') return books.filter((b) => !readByMe(b));
   if (filter === 'nocover') return books.filter((b) => !b.coverUrl);
+  if (filter === 'nopages') return books.filter((b) => b.pages === null);
   return [...books];
 }
 

@@ -41,6 +41,8 @@ export interface StackItem {
   readNumber: number;
   /** The book's cover (a display URL: a catalogue address or a photo's blob: URL), if it has one. */
   cover?: string | null;
+  /** The book's page count (typed or found), if it has one. */
+  pages?: number | null;
 }
 
 export interface StackReaderInfo {
@@ -104,6 +106,7 @@ export function stackItems(
   titleOf: (isbn: string) => string | null | undefined,
   placeholder: { title: string; avatar: string },
   coverOf?: (isbn: string) => string | null | undefined,
+  pagesOf?: (isbn: string) => number | null,
 ): StackItem[] {
   const byId = new Map(readers.map((r) => [r.id, r]));
   const colours = assignReaderColors(
@@ -127,6 +130,7 @@ export function stackItems(
       readAt: read.read_at,
       readNumber: numbers.get(read.id) ?? 1,
       ...(coverOf ? { cover: coverOf(read.isbn) ?? null } : {}),
+      ...(pagesOf ? { pages: pagesOf(read.isbn) } : {}),
     };
   });
 }

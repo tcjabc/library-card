@@ -1,4 +1,4 @@
-import type { Book, DataStore, ReadEvent } from '../../data';
+import { bookPages, type Book, type DataStore, type ReadEvent } from '../../data';
 import { formatCalendarDate } from '../../lib/dates';
 import { calendarDateIn } from '../../lib/timezone';
 import { bookThickness } from '../../staircase/bookShapes';
@@ -21,6 +21,7 @@ export async function loadMyStack(store: DataStore, readerId: string): Promise<M
     (isbn) => books.get(isbn)?.title,
     { title: strings.shelf.thisBook, avatar: '' },
     (isbn) => books.get(isbn)?.cover_url,
+    (isbn) => bookPages(books.get(isbn)),
   );
   return { items, books };
 }

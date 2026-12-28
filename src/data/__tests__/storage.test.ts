@@ -58,7 +58,7 @@ describe('coverage', () => {
       'createReader', 'getReader', 'getReaderByCardToken', 'listReaders', 'updateReader', 'rotateCardToken', 'deleteReader',
       'previewDeleteReader',
       // books and covers
-      'getBook', 'getBooks', 'putBook', 'saveCoverImage', 'isCoverPhotoMissing',
+      'getBook', 'getBooks', 'putBook', 'savePagesFound', 'setBookPages', 'listBooksWithoutPages', 'saveCoverImage', 'isCoverPhotoMissing',
       // custom journeys
       'createCustomJourney', 'getCustomJourney', 'listCustomJourneys', 'updateCustomJourney', 'archiveCustomJourney',
       // collections

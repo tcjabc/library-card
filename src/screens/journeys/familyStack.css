@@ -102,6 +102,12 @@
   font-weight: var(--weight-bold);
 }
 
+/* With its pages the line is long for a narrow title. */
+.family-stack__total.pages-total {
+  font-size: var(--text-xs);
+  line-height: 1.25;
+}
+
 @media (min-width: 40rem) {
   .family-stack__title {
     flex: 0 1 auto;

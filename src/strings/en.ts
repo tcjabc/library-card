@@ -178,6 +178,27 @@ export const en = {
     stackTotal: '{count} books',
     stackTotalOne: '1 book',
     stackTotalNone: '0 books',
+    // The pages beside the count ("214 books, 6,850 pages"), and the card they open.
+    booksThen: '{books},',
+    pagesMany: '{count} pages',
+    pagesOne: '1 page',
+    pagesAtLeast: 'at least {pages}',
+    heightTitle: 'How tall is that?',
+    heightLead: 'Piled up, {pages} would be',
+    heightTiny: 'less than 1 cm tall',
+    heightCm: 'about {count} cm tall',
+    heightM: 'about {count} m tall',
+    tallerThan: {
+      mug: 'As tall as a mug!',
+      ruler: 'Taller than a ruler!',
+      seat: 'Taller than the seat of a chair!',
+      table: 'Taller than a table!',
+      door: 'Taller than a door!',
+      giraffe: 'Taller than a giraffe!',
+      house: 'Taller than a house!',
+    },
+    notYetMug: 'Not as tall as a mug yet. Keep reading!',
+    heightMore: 'Some of these books have no page count, so the real pile is taller.',
     /** A view with no books (the household's first visit, or a filter with nothing in it). */
     stackEmpty: 'No books here yet. Read one!',
     /** Another reader's pile with no books in the period (opened from the overview or by swiping). */
@@ -211,6 +232,8 @@ export const en = {
     // The overview: every stack side by side (the header's button switches to it and back; its
     // words stay on one line, so keep them short).
     barLine: 'Book {step}, read by {reader}',
+    /** With its page count: before the reader, whose name is what a narrow bar cuts short. */
+    barLinePages: 'Book {step}, {pages}, read by {reader}',
     overviewOpen: 'All stacks',
     overviewOpenLabel: 'All stacks, side by side',
     overviewClose: 'One stack',
@@ -516,6 +539,11 @@ export const en = {
     titleRequired: 'Please add the book’s title.',
     authorLabel: 'Author',
     authorPlaceholder: 'Separate several authors with commas',
+    pagesLabel: 'Pages',
+    pagesFound: 'We found {count} pages. Leave this empty to use that.',
+    pagesFoundOne: 'We found 1 page. Leave this empty to use that.',
+    pagesNone: 'We haven’t found a page count for this book.',
+    pagesInvalid: 'Pages is a whole number from 1 to {max}, or empty.',
     save: 'Save',
     saveError: 'The book couldn’t be saved. Please try again.',
   },
@@ -1208,7 +1236,7 @@ export const en = {
       sortLabel: 'Sort',
       sorts: { recent: 'Recently added', title: 'Title A–Z' },
       filterLabel: 'Show',
-      filters: { all: 'All', unread: 'Not read by anyone', unreadMe: 'Not read by you', nocover: 'No cover' },
+      filters: { all: 'All', unread: 'Not read by anyone', unreadMe: 'Not read by you', nocover: 'No cover', nopages: 'No page count' },
       noneInFilter: 'No books here.',
       readBy: 'Read by {names}',
       moreReaders: '+{count}',

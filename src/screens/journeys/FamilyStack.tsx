@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react';
-import { useDataQuery, type Book, type Collection, type DataStore, type Library, type Loan, type Reader, type ReadEvent, type ReadSummary } from '../../data';
+import { bookPages, useDataQuery, type Book, type Collection, type DataStore, type Library, type Loan, type Reader, type ReadEvent, type ReadSummary } from '../../data';
 import { useBookDetails } from '../../books/useBookDetails';
 import { useToday } from '../../lib/clock';
 import { currentTimeZone, onTimeZoneChange } from '../../lib/timezone';
@@ -24,6 +24,8 @@ import { SeenTracker, arrival, parseSeen, seenKey, type Arrival, type Seen } fro
 import { coversPile, fitState, isExpanded, sheetBook, sheetHeights, sheetStates, sideSheetHeights, type SheetHeights, type SheetState } from '../../staircase/sheetState';
 import { compareStacks, stackOrder, viewItems } from '../../staircase/compareStacks';
 import { FAMILY, STACK_WHENS, stackCounts, stackPeriod, viewKey, type StackPeriod, type StackWho, type StackWhen } from '../../staircase/stackFilter';
+import { PagesTotal } from '../../staircase/PagesTotal';
+import { pagesText, pagesTotal } from '../../staircase/stackPages';
 import { stackItems, stackListText, stackMarkers, type StackItem } from '../../staircase/stackItems';
 import { BIGGEST_BOOK } from '../../staircase/stackModel';
 import { eyeLineReach } from '../../staircase/stackProjection';
@@ -190,6 +192,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
             (isbn) => data.books.get(isbn)?.title,
             { title: t.stackUntitled, avatar: t.stackNoAvatar },
             (isbn) => data.books.get(isbn)?.cover_url,
+            (isbn) => bookPages(data.books.get(isbn)),
           )
         : [],
     [data],
@@ -314,7 +317,10 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
     const item = centre.current;
     if (barAvatar.current) barAvatar.current.textContent = item?.avatar ?? '';
     if (barTitle.current) barTitle.current.textContent = item?.title ?? '';
-    if (barLine.current) barLine.current.textContent = item ? fmt(t.barLine, { step: item.step.toLocaleString(locale), reader: names.get(item.readerId) ?? t.someone }) : '';
+    if (barLine.current) {
+      const words = item && { step: item.step.toLocaleString(locale), reader: names.get(item.readerId) ?? t.someone };
+      barLine.current.textContent = !words ? '' : item.pages ? fmt(t.barLinePages, { ...words, pages: pagesText(item.pages) }) : fmt(t.barLine, words);
+    }
     // The cover waits until the pile has stayed on a book for a moment, not for every one going past.
     const image = barCover.current;
     const cover = item?.cover ?? null;
@@ -528,6 +534,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
       : fmt(shownCount === 1 ? t.stackLabelOne : t.stackLabel, { who: whose, when: during, count: shownCount.toLocaleString(locale) });
   const totalText =
     shownCount === 0 ? t.stackTotalNone : shownCount === 1 ? t.stackTotalOne : fmt(t.stackTotal, { count: shownCount.toLocaleString(locale) });
+  const pages = useMemo(() => pagesTotal(items), [items]);
   const whenLabels: Record<StackWhen, string> = { all: t.filterAllTime, year: t.filterYear, month: t.filterMonth };
   // The stacks' names as the overview has them (Family, Me, a reader's name).
   const stackName = (id: StackWho) => (id === FAMILY ? t.overviewFamily : id === reader.id && canMine ? t.overviewMe : (names.get(id) ?? t.someone));
@@ -619,7 +626,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
               <PaperIcon name="stack" />
               <span className="family-stack__words">
                 {t.title}
-                {data && !overview && <span className="family-stack__total">{totalText}</span>}
+                {data && !overview && <PagesTotal className="family-stack__total" books={totalText} total={pages} paper />}
               </span>
             </h1>
             <button

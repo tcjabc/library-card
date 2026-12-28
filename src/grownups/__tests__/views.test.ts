@@ -41,6 +41,11 @@ describe('Books: quick filters, with search and sort', () => {
     expect(titles(filterBooks(books, 'nocover'))).toEqual(['apple pie ABC', 'Émile and the Detectives']);
   });
 
+  it('No page count: only a book known to have none', () => {
+    const counted = [{ ...books[0], pages: null }, { ...books[1], pages: 32 }, books[2]];
+    expect(filterBooks(counted, 'nopages')).toEqual([counted[0]]);
+  });
+
   it('search, then filter, then sort (as the tab does)', () => {
     const run = (search: string, filter: 'all' | 'unread' | 'nocover', sort: 'recent' | 'title') =>
       titles(sortBooks(filterBooks(books.filter((b) => matchesBookSearch({ title: b.title, authors: [] }, search)), filter), sort));

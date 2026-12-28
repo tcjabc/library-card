@@ -8,6 +8,8 @@ import {
   fromOpenLibraryWork,
   isComplete,
   isEmptyDetails,
+  isFoundCount,
+  pagesIn,
   languageCode,
   mergeDetails,
   plainParagraphs,
@@ -124,6 +126,12 @@ describe('fromOpenLibraryDetails', () => {
       OL_KEYS,
     );
     expect(d).toMatchObject({ publisher: 'Name Press', pageCount: 210, description: ['Plain.'], language: 'zh', workKey: null });
+  });
+
+  it('reads pages from a pagination, and never a number of volumes', () => {
+    expect(['xii, 210 p.', '[32] p. :', '40 unnumbered pages', '316 p. :', '48', '64 pp'].map(pagesIn)).toEqual([210, 32, 40, 316, 48, 64]);
+    for (const none of ['1 v. (unpaged) :', '3 v.', '', null, 12]) expect(pagesIn(none)).toBeNull();
+    expect([isFoundCount(1), isFoundCount(2), isFoundCount(9999), isFoundCount(10_000)]).toEqual([false, true, true, false]);
   });
 
   it('is null when none of the keys has details', () => {

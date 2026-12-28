@@ -1,7 +1,7 @@
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { BookList } from '../../books/BookList';
 import { BookSheet, type BookSheetMode } from '../../books/BookSheet';
-import { isNoIsbnBookKey, useDataQuery, type Book, type DataStore, type HomeItem, type ReadSummary, type Reader } from '../../data';
+import { bookPages, isNoIsbnBookKey, useDataQuery, type Book, type DataStore, type HomeItem, type ReadSummary, type Reader } from '../../data';
 import { CollectionEditor } from '../../collections/CollectionEditor';
 import { CollectionForm } from '../../collections/CollectionForm';
 import { loadCollections, type CollectionView } from '../../collections/load';
@@ -38,6 +38,8 @@ interface HomeEntry {
   readBy: Reader[];
   addedAt: string;
   coverUrl: string | null;
+  /** Its page count, typed or found. */
+  pages: number | null;
 }
 
 interface BooksData {
@@ -87,6 +89,7 @@ async function loadBooks(store: DataStore, householdId: string): Promise<BooksDa
       readBy: readBy.get(item.isbn) ?? [],
       addedAt: item.added_at,
       coverUrl: book?.cover_url ?? null,
+      pages: bookPages(book),
     };
   });
   return { entries, readers, summaries, collections, reads };
@@ -122,9 +125,11 @@ export function BooksTab({ store, household }: TabProps) {
   // A set's books are listed inside it, not loose (a book whose set is gone stays loose).
   const setIds = new Set((data?.collections ?? []).map((v) => v.collection.id));
   const readMine = new Set((data?.summaries ?? []).filter((s) => s.reader_id === me?.id).map((s) => s.isbn));
+  // Looking for page counts, a set's books are listed loose too: each is filled in by itself.
+  const loose = filter === 'nopages';
   const items: Item[] = [
-    ...entries.filter((e) => !setIds.has(e.book?.collection_id ?? '')).map((e): BookItem => ({ ...e, kind: 'book', key: e.item.id })),
-    ...(data?.collections ?? []).map((v): SetItem => ({
+    ...entries.filter((e) => loose || !setIds.has(e.book?.collection_id ?? '')).map((e): BookItem => ({ ...e, kind: 'book', key: e.item.id })),
+    ...(loose ? [] : (data?.collections ?? [])).map((v): SetItem => ({
       kind: 'set',
       key: `set:${v.collection.id}`,
       view: v,

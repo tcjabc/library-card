@@ -462,6 +462,20 @@ seen on a fast device). All apply on the Bookstack on this device too. The reado
 why (the setting, this visit's cap, reduced motion), and the clouds behind the pile and the foreground wisps drawn
 at the latest frame.
 
+## Pages
+
+- **The total**: "214 books, 6,850 pages" beside the name, on the children's and the grown-ups' Bookstack
+  (`stackPages.ts`, `PagesTotal.tsx`), for the reader and period on show. A re-read counts its pages again. "At
+  least" when a book on show has no count; no pages at all when none has. The chosen book's bar has its own pages.
+  Only saved counts are used: the Bookstack never looks one up.
+- **How tall is that?** Tapping the total opens a card: 200 pages to 1 cm, rounded down, and the tallest of mug
+  10 cm, ruler 30, chair seat 45, table 75, door 200, giraffe 500 and house 800 it reaches.
+- **Where counts come from** (`src/books/pageLookups.ts`): in the background, while the app is on screen and online,
+  in one tab, one request every 5 s. Every book is asked of Open Library before any is asked of Google Books. Any
+  failure or 429 stops both for a day; "no count" is remembered on the device for 30 days
+  (`library-card:page-lookups`). Found counts are saved ten at a time. "About this book" saves its count too, and a
+  grown-up can type one in "Fix this book" (Books has a "No page count" filter).
+
 ## Page edges
 
 The paper sides of each book (`drawFace` in `CanvasStack.tsx`, rules in `drawBudget.ts`).

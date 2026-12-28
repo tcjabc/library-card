@@ -1,0 +1,46 @@
+/* The book and page count by a Bookstack's name: reads as the text it was, underlined, with a full-size tap area. */
+.pages-total {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.pages-total::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: var(--tap-target-grownup);
+  transform: translateY(-50%);
+}
+
+/* Each part on one line, unless it's wider than the title itself. */
+.pages-total > span {
+  display: inline-block;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* "How tall is that?" */
+.pages-card {
+  text-align: center;
+}
+
+.pages-card__answer.paper-tag {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.pages-card__height {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-black);
+  line-height: 1.1;
+}
+
+.pages-card__landmark {
+  font-size: var(--text-lg);
+}

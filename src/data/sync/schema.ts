@@ -1,4 +1,4 @@
-import { HOUSEHOLD_ID, JOURNEY_THEMES, LIBRARY_CARD_FORMATS, MAX_CUSTOM_JOURNEY_NAME, MAX_CUSTOM_JOURNEY_STEPS, MIN_CUSTOM_JOURNEY_STEPS, noteViewId } from '../DataStore';
+import { HOUSEHOLD_ID, JOURNEY_THEMES, LIBRARY_CARD_FORMATS, MAX_CUSTOM_JOURNEY_NAME, MAX_CUSTOM_JOURNEY_STEPS, MAX_PAGES, MIN_CUSTOM_JOURNEY_STEPS, noteViewId } from '../DataStore';
 import { DELETED, isFieldName, isOp, type JsonValue, type Op } from '../../sync/vendor/sync-core.js';
 
 /**
@@ -132,6 +132,9 @@ export const SCHEMA: Record<SyncedTable, TableSpec> = {
       // Its collection (box set or series) and number in it; missing (older records) reads as none.
       collection_id: id(NULLABLE),
       volume: { kind: { type: 'int', min: 1, max: 9999 }, nullable: true },
+      // Page counts: from a lookup, and typed by a grown-up (shown first). See SPARSE_FIELDS.
+      pages_found: { kind: { type: 'int', min: 1, max: MAX_PAGES }, nullable: true },
+      pages_set: { kind: { type: 'int', min: 1, max: MAX_PAGES }, nullable: true },
     },
   },
   collections: {
@@ -285,6 +288,15 @@ export const LARGEST_FIELDS: Partial<Record<SyncedTable, readonly string[]>> = {
   custom_journeys: ['steps'],
 };
 
+/**
+ * Fields whose null means only "not known here": never sent unless it empties a value the record
+ * holds (a typed page count cleared). Otherwise saving any book, or a device joining, would send a
+ * newer null that beats the number another device has.
+ */
+export const SPARSE_FIELDS: Partial<Record<SyncedTable, readonly string[]>> = {
+  books: ['pages_found', 'pages_set'],
+};
+
 /** Field names that are never sent: the local key and the implied household (and each table's own key, e.g. books' isbn). */
 export const RESERVED_FIELDS = ['id', 'household_id'] as const;
 
@@ -412,6 +424,7 @@ export function rowToRecord(table: SyncedTable, row: Row): { rec: string; fields
     // A household's time zone or PIN of null means "not set": never sent, so a device joining
     // with "Combine" can't wipe out the household's (and a synced PIN is never sent empty).
     if (table === 'households' && (name === 'time_zone' || name === 'parent_pin_hash') && value === null) continue;
+    if (value === null && SPARSE_FIELDS[table]?.includes(name)) continue;
     fields[name] = value as JsonValue;
   }
   return { rec: wireId(table, localId), fields };

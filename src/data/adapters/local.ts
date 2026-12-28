@@ -21,7 +21,10 @@ import {
   MAX_EXPECTED_COUNT,
   MAX_NOTE_STICKER,
   MAX_NOTE_TEXT,
+  MAX_PAGES,
   MAX_VOLUME,
+  bookPages,
+  isPageCount,
   NOTE_EVERYONE,
   NOTE_TRIGGERS,
   collectionIdForIsbn,
@@ -75,7 +78,7 @@ import {
   type BackupReadEvent,
   type BackupTables,
 } from '../backup';
-import { newCardToken, newId, toIso } from '../ids';
+import { isNoIsbnBookKey, newCardToken, newId, toIso } from '../ids';
 import { checkLibraryCardBarcode, cleanLibraryCardLabel } from '../libraryCardRules';
 import { hashPin, isValidPin, verifyPin } from '../pin';
 import { addToSummary, isConfirmedRead, isRepeatTap, latestEvent, summarize } from '../readRules';
@@ -109,10 +112,12 @@ import { setDatabaseUpgradeBlocked } from '../upgradeStatus';
  *       "<note id>:<reader id>", indexed by note, reader and household). New stores only.
  *   v10 `custom_journeys` (a household's own journeys: a theme at a length of its own), indexed by
  *       household. New store only.
+ *   v11 books.pages_found and books.pages_set (missing on older rows: none). A version before this one
+ *       kept other devices' counts in its sync records without showing them: copied to its books here.
  */
 
 const DB_NAME = 'library-card';
-export const DB_VERSION = 10;
+export const DB_VERSION = 11;
 
 // Highest possible string suffix for compound-key range upper bounds.
 const MAX_STRING = '￿';
@@ -380,6 +385,20 @@ async function openLibraryDb(name: string): Promise<DB> {
         if (oldVersion < 10) {
           const journeys = db.createObjectStore('custom_journeys', { keyPath: 'id' });
           journeys.createIndex('by_household', 'household_id');
+        }
+
+        // Page counts that synced here before this version knew them (records only). Without this the
+        // books would look as if they had none, and nothing newer would come to say otherwise.
+        if (oldVersion >= 5 && oldVersion < 11) {
+          const books = tx.objectStore('books');
+          let cursor = await tx.objectStore('records').openCursor(IDBKeyRange.bound('books:', `books:${MAX_STRING}`));
+          while (cursor) {
+            const { id, fields } = cursor.value;
+            const pages = { pages_found: isPageCount(fields.pages_found) ? fields.pages_found : null, pages_set: isPageCount(fields.pages_set) ? fields.pages_set : null };
+            const book = pages.pages_found === null && pages.pages_set === null ? undefined : await books.get(id.slice('books:'.length));
+            if (book) await books.put({ ...book, ...pages });
+            cursor = await cursor.continue();
+          }
         }
       },
       blocking(_currentVersion, blockedVersion, event) {
@@ -1278,6 +1297,9 @@ export async function createStoreWith<Extra extends object>(
         // Membership changes only through setBookCollection / clearBookCollection.
         collection_id: before?.collection_id ?? null,
         volume: before?.volume ?? null,
+        // Page counts only through savePagesFound and setBookPages (a book not saved before brings its own).
+        pages_found: (before ?? book).pages_found ?? null,
+        pages_set: (before ?? book).pages_set ?? null,
       };
       await tx.objectStore('books').put(stored);
       // Drop the old photo if no book uses it any more.
@@ -1294,6 +1316,56 @@ export async function createStoreWith<Extra extends object>(
         changed('books');
       }
       return resolved;
+    },
+
+    async savePagesFound(entries) {
+      const tx = (await getDb()).transaction('books', 'readwrite');
+      let saved = 0;
+      for (const { isbn, pages } of entries) {
+        if (!isPageCount(pages)) continue;
+        const book = await tx.store.get(isbn);
+        if (!book || (book.pages_found ?? null) !== null) continue;
+        await tx.store.put({ ...book, pages_found: pages });
+        saved++;
+      }
+      await tx.done;
+      if (saved > 0) changed('books');
+      return saved;
+    },
+
+    async setBookPages(isbn, pages) {
+      if (pages !== null && !isPageCount(pages)) throw new DataStoreError('invalid', `A page count is a whole number, 1–${MAX_PAGES}.`);
+      const tx = (await getDb()).transaction(['books', 'cover_images', 'covers'], 'readwrite');
+      const book = await tx.objectStore('books').get(isbn);
+      if (!book) throw notFound('Book', isbn);
+      const next: Book = { ...book, pages_set: pages };
+      await tx.objectStore('books').put(next);
+      const resolved = await resolveCover(tx, next);
+      await tx.done;
+      changed('books');
+      return resolved;
+    },
+
+    async listBooksWithoutPages(householdId) {
+      const tx = (await getDb()).transaction(['home_items', 'loans', 'read_events', 'books']);
+      const [home, loans, reads, books] = await Promise.all([
+        tx.objectStore('home_items').getAll(),
+        tx.objectStore('loans').getAll(),
+        tx.objectStore('read_events').getAll(),
+        tx.objectStore('books').getAll(),
+      ]);
+      await tx.done;
+      const latest = new Map<string, string>();
+      const saw = (row: { household_id: string; isbn: string }, at: string) => {
+        if (row.household_id === householdId && at > (latest.get(row.isbn) ?? '')) latest.set(row.isbn, at);
+      };
+      home.forEach((h) => saw(h, h.added_at));
+      loans.forEach((l) => saw(l, l.borrowed_at));
+      reads.forEach((r) => saw(r, r.read_at));
+      return books
+        .filter((b) => latest.has(b.isbn) && !isNoIsbnBookKey(b.isbn) && bookPages(b) === null)
+        .map((b) => ({ isbn: b.isbn, at: latest.get(b.isbn)! }))
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.isbn < b.isbn ? -1 : 1));
     },
 
     async isCoverPhotoMissing(isbn) {

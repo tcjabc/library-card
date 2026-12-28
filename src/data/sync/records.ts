@@ -18,6 +18,7 @@ import {
 import {
   LARGEST_FIELDS,
   MONOTONIC_FIELDS,
+  SPARSE_FIELDS,
   SYNCED_TABLES,
   isSyncedTable,
   parentOf,
@@ -184,6 +185,8 @@ export async function recordPut(tx: unknown, table: SyncedTable, row: Record<str
   const target = rowToRecord(table, row);
   if (!target) return;
   const stored: StoredRecord | undefined = await storeOf(tx, 'records').get(target.rec);
+  // Emptied here: the null is news (SPARSE_FIELDS).
+  for (const f of SPARSE_FIELDS[table] ?? []) if (row[f] === null && (stored?.fields[f] ?? null) !== null) target.fields[f] = null;
   const replica = { clock: await loadClock(tx), records: new Map(stored ? [[stored.id, fromStored(stored)]] : []) };
   const ops = putRecord(replica, target.rec, target.fields, { now: state.now(), newId: () => PENDING_ID });
   if (!ops.length) return;

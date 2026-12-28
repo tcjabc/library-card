@@ -99,6 +99,28 @@ export interface Book {
   collection_id?: Id | null;
   /** Its number in the collection (1–9999), or null. Several editions may share a number. */
   volume?: number | null;
+  /**
+   * Its page count from a lookup (1–9999), or null. Written only by savePagesFound, and only while
+   * it's empty. Missing (older rows, records and backups) reads as null. putBook keeps it.
+   */
+  pages_found?: number | null;
+  /** Its page count as a grown-up typed it (1–9999), or null. Written only by setBookPages; shown instead of pages_found (bookPages). putBook keeps it. */
+  pages_set?: number | null;
+}
+
+/** The most pages a book can have. */
+export const MAX_PAGES = 9999;
+
+/** Whether `n` can be a book's page count: a whole number, 1–9999. */
+export const isPageCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_PAGES;
+
+/** The page count to show: the typed one, else the one found, else null. */
+export const bookPages = (book: Pick<Book, 'pages_found' | 'pages_set'> | null | undefined): number | null => book?.pages_set ?? book?.pages_found ?? null;
+
+/** A book of the household's with no page count at all, and when it last came in (added, borrowed or read). */
+export interface BookWithoutPages {
+  isbn: Isbn;
+  at: Timestamp;
 }
 
 /**
@@ -577,8 +599,18 @@ export interface DataStore {
   getBook(isbn: Isbn): Promise<Book | null>;
   /** Missing ISBNs are simply absent from the result. */
   getBooks(isbns: Isbn[]): Promise<Book[]>;
-  /** Insert or replace. */
+  /** Insert or replace. A saved book keeps its collection, its number in it and both page counts, whatever is passed. */
   putBook(book: Book): Promise<Book>;
+  /**
+   * Page counts from a lookup, in one transaction with one change notification. Only a book with no
+   * pages_found gets one, so nothing found or typed is ever replaced; unknown books and numbers that
+   * aren't a page count are skipped. Returns how many were saved.
+   */
+  savePagesFound(entries: readonly { isbn: BookKey; pages: number }[]): Promise<number>;
+  /** The page count a grown-up typed; null goes back to the found one. "not_found" for an unknown book, "invalid" for a bad number. */
+  setBookPages(isbn: BookKey, pages: number | null): Promise<Book>;
+  /** The household's books (at Home, on loan or read) that have an ISBN and no page count, the latest first. */
+  listBooksWithoutPages(householdId: Id): Promise<BookWithoutPages[]>;
   /**
    * Stores a cover photo (at most MAX_COVER_BYTES) and returns a cover_url to
    * save on a book with putBook(). Photos are kept by content (SHA-256), so the

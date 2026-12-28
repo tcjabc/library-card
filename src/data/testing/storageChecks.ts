@@ -4,7 +4,7 @@ import {
   DEFAULT_LOAN_DAYS,
   HOUSEHOLD_ID,
   JOURNEY_THEMES,
-  MAX_COVER_BYTES,
+  bookPages, MAX_COVER_BYTES,
   STANDARD_JOURNEY_AT,
   customJourneyIdOf,
   customJourneyRef,
@@ -392,6 +392,36 @@ export const storageChecks: StorageCheck[] = [
     equal(await store.getBook(ISBN_B), null, 'unknown -> null');
     await store.putBook({ isbn: ISBN_B, title: 'B', authors: [], cover_url: null, source: 'manual' });
     equal((await store.getBooks([ISBN_A, ISBN_C, ISBN_B])).map((b) => b.isbn), [ISBN_A, ISBN_B], 'missing ISBNs left out');
+  }),
+  check('books', 'page counts: found ones only fill gaps, a typed one is shown first, putBook keeps both', async (ctx) => {
+    const { store } = await ctx.open();
+    const plain = { title: 'A', authors: [], cover_url: null, source: 'manual' as const };
+    await store.putBook({ isbn: ISBN_A, ...plain });
+    await store.putBook({ isbn: ISBN_B, ...plain });
+    const seen: DataChange[] = [];
+    store.subscribe((c) => seen.push(c));
+    equal(await store.savePagesFound([{ isbn: ISBN_A, pages: 32 }, { isbn: ISBN_C, pages: 10 }, { isbn: ISBN_B, pages: 0 }, { isbn: ISBN_B, pages: 10_000 }, { isbn: ISBN_B, pages: 1.5 }]), 1, 'only a known book and a real count');
+    equal(await store.savePagesFound([{ isbn: ISBN_A, pages: 99 }]), 0, 'a second lookup changes nothing');
+    equal(seen.length, 1, 'and announces nothing');
+    equal((await store.setBookPages(ISBN_A, 40)).pages_set, 40, 'typed');
+    await store.putBook({ isbn: ISBN_A, ...plain, title: 'A again' });
+    const after = await store.getBook(ISBN_A);
+    equal([after?.title, after?.pages_found, after?.pages_set, bookPages(after)], ['A again', 32, 40, 40], 'both kept, the typed one shown');
+    equal(bookPages(await store.setBookPages(ISBN_A, null)), 32, 'cleared: back to the found one');
+    for (const bad of [0, 10_000, 2.5, Number.NaN]) await rejectsWithCode(store.setBookPages(ISBN_A, bad), 'invalid', `pages ${bad}`);
+    await rejectsWithCode(store.setBookPages(ISBN_C, 5), 'not_found', 'unknown book');
+  }),
+  check('books', 'listBooksWithoutPages: the household\'s books with an ISBN and no count, the latest first', async (ctx) => {
+    const { store, h, a } = await withReaders(ctx);
+    const plain = { title: 'A', authors: [], cover_url: null, source: 'manual' as const };
+    for (const isbn of [ISBN_A, ISBN_B, ISBN_C, 'noisbn-x']) await store.putBook({ isbn, ...plain });
+    await store.markRead(a.id, ISBN_A, '2026-01-01T00:00:00Z');
+    await store.markRead(a.id, ISBN_B, '2026-01-03T00:00:00Z');
+    await store.markRead(a.id, 'noisbn-x', '2026-01-04T00:00:00Z');
+    equal((await store.listBooksWithoutPages(h.id)).map((b) => b.isbn), [ISBN_B, ISBN_A], 'read books only; one nobody has or read is left out');
+    await store.savePagesFound([{ isbn: ISBN_B, pages: 5 }]);
+    await store.setBookPages(ISBN_A, 6);
+    equal(await store.listBooksWithoutPages(h.id), [], 'found and typed ones are done');
   }),
   check('books', 'saveCoverImage stores photos by content as cover:<sha256>, once', async (ctx) => {
     const { store, dbName } = await ctx.open();
@@ -1384,11 +1414,11 @@ export const storageChecks: StorageCheck[] = [
   }),
 
   // Migrations ------------------------------------------------------------------------
-  check('migration', 'a fresh database is created at v10 with no legacy reads store', async (ctx) => {
+  check('migration', 'a fresh database is created at v11 with no legacy reads store', async (ctx) => {
     const { store, dbName } = await ctx.open();
     await store.coverStep;
     const { version, stores } = await rawStoreNames(dbName);
-    equal(version, 10, 'version');
+    equal(version, 11, 'version');
     equal(await rawIndexNames(dbName, 'custom_journeys'), ['by_household'], 'custom journey index');
     equal((await rawIndexNames(dbName, 'collections')).sort(), ['by_cover', 'by_household'], 'collection indexes');
     equal((await rawIndexNames(dbName, 'parent_notes')).sort(), ['by_household', 'by_target'], 'note indexes');
@@ -1477,12 +1507,12 @@ export const storageChecks: StorageCheck[] = [
     const third = await ctx.attach(name);
     equal((await third.coverStep).moved, 0, 'a finished step is a no-op');
   }),
-  check('migration', 'v4 -> v10: records, outbox, library_cards, collections, note and custom journey stores and the read status index added, every row kept, nothing recorded', async (ctx) => {
+  check('migration', 'v4 -> v11: records, outbox, library_cards, collections, note and custom journey stores and the read status index added, every row kept, nothing recorded', async (ctx) => {
     const name = ctx.name();
-    const fixture = await createV3Database(name); // upgrades through v4 … v9 to v10
+    const fixture = await createV3Database(name); // upgrades through v4 … v10 to v11
     const store = await ctx.attach(name);
     const { version, stores } = await rawStoreNames(name);
-    equal(version, 10, 'version');
+    equal(version, 11, 'version');
     ok(stores.includes('custom_journeys'), 'custom journey store', stores);
     equal(await store.listCustomJourneys(HOUSEHOLD_ID, { includeArchived: true }), [], 'no custom journeys yet');
     ok(stores.includes('parent_notes') && stores.includes('note_views'), 'note stores', stores);
@@ -1504,7 +1534,7 @@ export const storageChecks: StorageCheck[] = [
     const name = ctx.name();
     const fixture = await createV3Database(name);
     const store = await ctx.attach(name);
-    equal((await rawStoreNames(name)).version, 10, 'version');
+    equal((await rawStoreNames(name)).version, 11, 'version');
     const indexes = await rawIndexNames(name, 'loans');
     ok(!indexes.includes('by_household_sticker') && indexes.includes('by_library_sticker') && indexes.includes('by_sticker'), 'indexes', indexes);
     const loans = await rawAll<Record<string, unknown>>(name, 'loans');
@@ -1554,6 +1584,8 @@ export const storageChecks: StorageCheck[] = [
     const coverUrl = await store.saveCoverImage(photo);
     const photoRef = `cover:${await sha256Hex(photo)}`;
     await store.putBook({ isbn: ISBN_A, title: 'With photo', authors: ['X'], cover_url: coverUrl, source: 'manual' });
+    await store.savePagesFound([{ isbn: ISBN_A, pages: 32 }]);
+    await store.setBookPages(ISBN_A, 48);
     await store.putBook({ isbn: ISBN_B, title: 'Online cover', authors: [], cover_url: 'https://example.org/b.jpg', source: 'openlibrary' });
     await store.addHomeItem(h.id, ISBN_A);
     await store.addHomeItem(h.id, ISBN_B);
@@ -1567,7 +1599,7 @@ export const storageChecks: StorageCheck[] = [
     const journey = await store.startJourney(a.id, 'ocean_deep', '2026-01-01T00:00:00Z');
 
     const backup = await store.exportBackup();
-    equal([backup.format, backup.version, backup.schema], [BACKUP_FORMAT, 1, 10], 'format, version, schema');
+    equal([backup.format, backup.version, backup.schema], [BACKUP_FORMAT, 1, 11], 'format, version, schema');
     ok(!('records' in backup.tables) && !('outbox' in backup.tables), 'sync bookkeeping is never exported');
     ok(!('read_summaries' in backup.tables), 'summaries are not exported');
     equal(Object.keys(backup.covers), [photoRef], 'the one photo, under its cover: key');
@@ -1591,6 +1623,7 @@ export const storageChecks: StorageCheck[] = [
     equal((await target.listLibraries(HOUSEHOLD_ID)).map((l) => l.name), ['Branch'], 'library');
     equal((await target.listHomeItems(HOUSEHOLD_ID)).length, 2, 'home items');
     const restored = await target.getBook(ISBN_A);
+    equal([restored?.pages_found, restored?.pages_set], [32, 48], 'both page counts');
     ok(restored?.cover_url?.startsWith('blob:'), 'cover resolves to a fresh blob: URL', restored?.cover_url);
     ok(await sameBytes(await blobAt(restored?.cover_url), photo), 'photo bytes identical');
     equal((await target.getBook(ISBN_B))?.cover_url, 'https://example.org/b.jpg', 'online cover kept');

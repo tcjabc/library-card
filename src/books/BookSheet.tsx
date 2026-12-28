@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
-import { isNoIsbnBookKey, type Book, type DataStore } from '../data';
+import { isNoIsbnBookKey, isPageCount, MAX_PAGES, type Book, type DataStore } from '../data';
 import { LibraryLookups } from '../library/LibraryLookups';
 import { fmt, strings } from '../strings';
 import { BookCover } from '../ui/BookCover';
@@ -57,11 +57,14 @@ const isPhotoUrl = (url: string | null | undefined): url is string => !!url && u
 
 export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClose }: BookSheetProps) {
   const t = strings.bookSheet;
+  const pagesInvalid = fmt(t.pagesInvalid, { max: MAX_PAGES.toLocaleString(strings.app.locale) });
   const original = mode.kind === 'new' ? null : mode.book;
   const isbn = mode.kind === 'new' ? mode.isbn : mode.book.isbn;
 
   const [title, setTitle] = useState(original?.title ?? '');
   const [authors, setAuthors] = useState(original?.authors.join(', ') ?? '');
+  /** The grown-up's own count; empty: the one found, if any. */
+  const [pages, setPages] = useState(String(original?.pages_set ?? ''));
   const [photo, setPhoto] = useState<(CropResult & { url: string }) | null>(null);
   const [cropping, setCropping] = useState<Cropping | null>(null);
   const [photoMissing, setPhotoMissing] = useState(false);
@@ -69,6 +72,8 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
   const [error, setError] = useState<string | null>(null);
   const titleId = useId();
   const authorId = useId();
+  const pagesId = useId();
+  const pagesHintId = useId();
   const photoId = useId();
   const formId = useId();
 
@@ -127,13 +132,18 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
       setError(t.titleRequired);
       return;
     }
+    const typed = pages.trim() ? Number(pages) : null;
+    if (typed !== null && !isPageCount(typed)) {
+      setError(pagesInvalid);
+      return;
+    }
     if (confirmSave && !(await confirmSave(cleanTitle))) return;
     setBusy(true);
     setError(null);
     try {
       // A new photo is stored by its content (cover:<hash>); the old one goes once no book uses it.
       const coverUrl = photo ? await store.saveCoverImage(photo.blob) : (original?.cover_url ?? null);
-      const saved = await store.putBook({
+      let saved = await store.putBook({
         isbn,
         title: cleanTitle,
         authors: authors
@@ -143,6 +153,7 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
         cover_url: coverUrl,
         source: original?.source ?? 'manual',
       });
+      if (mode.kind === 'fix' && typed !== (saved.pages_set ?? null)) saved = await store.setBookPages(isbn, typed);
       onSaved(saved);
     } catch (err) {
       console.error('[book sheet] save failed', err);
@@ -151,6 +162,7 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
     }
   };
 
+  const found = original?.pages_found ?? null;
   const noIsbn = isNoIsbnBookKey(isbn);
   const heading = mode.kind === 'new' ? t.titleNew : mode.kind === 'add-cover' ? t.titleAddCover : t.titleFix;
   const previewUrl = photo?.url ?? original?.cover_url ?? null;
@@ -235,6 +247,28 @@ export function BookSheet({ mode, store, saveLabel, confirmSave, onSaved, onClos
             autoComplete="off"
             placeholder={t.authorPlaceholder}
           />
+
+          {mode.kind === 'fix' && (
+            <>
+              <label htmlFor={pagesId} className="field-label">
+                {t.pagesLabel}
+              </label>
+              <input
+                id={pagesId}
+                className="input input--number"
+                value={pages}
+                onChange={(e) => setPages(e.target.value)}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={found === null ? undefined : String(found)}
+                aria-describedby={pagesHintId}
+                aria-invalid={error === pagesInvalid || undefined}
+              />
+              <p id={pagesHintId} className="muted small">
+                {found === null ? t.pagesNone : found === 1 ? t.pagesFoundOne : fmt(t.pagesFound, { count: found.toLocaleString(strings.app.locale) })}
+              </p>
+            </>
+          )}
 
           {error && (
             <p className="alert alert--danger" role="alert">

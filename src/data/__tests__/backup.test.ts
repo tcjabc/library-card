@@ -28,9 +28,9 @@ function sample(): Backup {
         { id: 'r2', household_id: 'main', display_name: 'B', kind: 'child', needs_check: true, avatar: '🐢', card_token: 'tok-2', active_journey_id: null },
       ],
       books: [
-        { isbn: '9780000000002', title: 'Photo', authors: [], cover_url: `cover:${HASH}`, source: 'manual', collection_id: 'box-9780000000026', volume: 1 },
-        { isbn: '9780000000019', title: 'Online', authors: ['X'], cover_url: 'https://example.org/c.jpg', source: 'google', collection_id: null, volume: null },
-        { isbn: 'noisbn-1', title: 'None', authors: [], cover_url: null, source: 'manual', collection_id: 'box-9780000000026', volume: 2 },
+        { isbn: '9780000000002', title: 'Photo', authors: [], cover_url: `cover:${HASH}`, source: 'manual', collection_id: 'box-9780000000026', volume: 1, pages_found: null, pages_set: null },
+        { isbn: '9780000000019', title: 'Online', authors: ['X'], cover_url: 'https://example.org/c.jpg', source: 'google', collection_id: null, volume: null, pages_found: null, pages_set: null },
+        { isbn: 'noisbn-1', title: 'None', authors: [], cover_url: null, source: 'manual', collection_id: 'box-9780000000026', volume: 2, pages_found: null, pages_set: null },
       ],
       collections: [{ id: 'box-9780000000026', household_id: 'main', title: 'The Box', cover_url: `cover:${HASH}`, isbn: '9780000000026', expected_count: 6 }],
       parent_notes: [
@@ -272,6 +272,23 @@ describe('custom journeys in backups (1.25.0)', () => {
     expect(problem((d) => (d.tables.custom_journeys[0].steps = '12'))).toBe('bad_row custom_journeys[0].steps');
     // A reader's journey naming a custom journey that isn't in the file is allowed.
     expect(problem((d) => (d.tables.reader_journeys[0].journey_id = 'custom:gone'))).toBe('ok');
+  });
+});
+
+describe('page counts in backups', () => {
+  it('are checked; an older file without them restores with none', () => {
+    const books = (edit: Parameters<typeof broken>[0]) => {
+      const r = validateBackup(broken(edit));
+      return r.ok ? r.backup.tables.books[0] : `${r.problem} ${r.detail ?? ''}`.trim();
+    };
+    expect(books((d) => {
+      delete d.tables.books[0].pages_found;
+      delete d.tables.books[0].pages_set;
+    })).toMatchObject({ pages_found: null, pages_set: null });
+    expect(books((d) => Object.assign(d.tables.books[0], { pages_found: 32, pages_set: 9999 }))).toMatchObject({ pages_found: 32, pages_set: 9999 });
+    expect(books((d) => (d.tables.books[0].pages_found = 0))).toBe('bad_row books[0].pages_found');
+    expect(books((d) => (d.tables.books[0].pages_set = 10_000))).toBe('bad_row books[0].pages_set');
+    expect(books((d) => (d.tables.books[0].pages_set = '32'))).toBe('bad_row books[0].pages_set');
   });
 });
 

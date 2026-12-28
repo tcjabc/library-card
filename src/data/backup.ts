@@ -7,6 +7,7 @@ import {
   MIN_CUSTOM_JOURNEY_STEPS,
   MAX_NOTE_STICKER,
   MAX_NOTE_TEXT,
+  MAX_PAGES,
   MAX_VOLUME,
   NOTE_EVERYONE,
   NOTE_TRIGGERS,
@@ -154,7 +155,7 @@ const FIELDS: Record<BackupTable, Record<string, FieldKind>> = {
     cover_url: 'string?',
     source: 'string',
     collection_id: 'string?',
-    volume: 'number?',
+    volume: 'number?', pages_found: 'number?', pages_set: 'number?',
   },
   collections: {
     id: 'string',
@@ -369,8 +370,8 @@ function validate(data: unknown, maxSchema: number): Backup {
     if (!check.ok || check.value !== row.value) throw new Problem('bad_row', `library_cards[${i}].value`);
   });
 
-  // Collections: a title, a 13-digit box ISBN or none, a count of 1–500 or none. A book's volume is
-  // 1–9999 or none; a collection_id whose collection isn't in the file is allowed (the book shows
+  // Collections: a title, a 13-digit box ISBN or none, a count of 1–500 or none. A book's volume and
+  // page counts are 1–9999 or none (missing in older files); a collection_id whose collection isn't in the file is allowed (the book shows
   // in no collection, as it would after a sync).
   const wholeIn = (v: unknown, max: number) => v === null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max);
   tables.collections.forEach((row, i) => {
@@ -380,6 +381,7 @@ function validate(data: unknown, maxSchema: number): Backup {
   });
   tables.books.forEach((row, i) => {
     if (!wholeIn(row.volume, MAX_VOLUME)) throw new Problem('bad_row', `books[${i}].volume`);
+    for (const f of ['pages_found', 'pages_set'] as const) if (!wholeIn(row[f], MAX_PAGES)) throw new Problem('bad_row', `books[${i}].${f}`);
   });
   // Notes: a known trigger, 1–500 characters, a sticker of at most 32; for everyone or a reader in
   // the file. A note's grown-up may be gone (it then reads "From your grown-ups").
