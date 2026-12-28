@@ -262,7 +262,8 @@ describe('loading the pictures', () => {
   it('keeps every journey’s in one cache with room for them all, outside the precache', () => {
     const config = readSource('vite.config.ts');
     expect(config).toContain(`cacheName: '${PICTURE_CACHE}'`);
-    expect(config.match(/globPatterns: .*/)?.[0]).not.toContain('webp');
+    // Only the interface's own paper pieces are precached.
+    expect(config.match(/globPatterns: .*/)?.[0].match(/[^']*webp[^']*/g)).toEqual(['assets/standin-*.webp']);
     const cap = Number(config.match(/journey-pictures'[\s\S]*?maxEntries: (\d+)/)?.[1]);
     const files = new Set([...ARTS.flatMap(({ name, art }) => pictureNames(art, true).map((pic) => `${name}/${pic}`)), ...STAR_PICTURES]);
     expect(cap).toBeGreaterThanOrEqual(files.size);

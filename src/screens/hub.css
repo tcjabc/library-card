@@ -1,103 +1,271 @@
 /*
- * A child's home (Hub.tsx, docs/journeys.md, "Home"): paper places in the scene of their journey. Upright:
- * the greeting, the traveller on its My Journey tag, three places in a row. On its side, or wide: the
- * journey on the left and the places beside it. Words are always on paper, never on the scene.
+ * A child's home (Hub.tsx, docs/journeys.md, "Home"): one picture of their journey's sky over a meadow, and
+ * the places they can go standing in it, always in the same spots. It's laid out as the mock-ups are, in
+ * their own numbers: 390 x 844 upright, 1280 x 620 wide, and 844 x 390 for a phone on its side. `--g` is one of
+ * the drawing's px on this screen, so the whole picture grows and shrinks as one. The ground stands on the
+ * foot of the screen and the sky takes what's left. With the browser's text made much larger, it's a page
+ * that scrolls instead (the end of this file).
  */
 .page.hub {
+  --screen-h: 100vh;
+  /* The drawing's size, and where its hills begin. */
+  --drawn-w: 390;
+  --drawn-h: 844;
+  /* Upright: as wide as the screen, unless it's short: then a little smaller, with less sky. */
+  --g: min(100vw / 390, max(var(--screen-h) / 844, min(1px, var(--screen-h) / 700)));
+  /* What's behind, which has no words, can be drawn at another size. */
+  --k: var(--g);
+  --left: calc((100vw - var(--drawn-w) * var(--g)) / 2);
+  --hero: min(var(--g), (var(--screen-h) - 440 * var(--g)) / 404);
+  --hero-left: calc((390 * (var(--g) - var(--hero))));
+  --hero-foot: calc(440 * var(--g));
+  position: relative;
   isolation: isolate;
-  box-sizing: border-box;
-  max-width: var(--content-max-wide);
-  min-height: 100vh;
-  min-height: 100svh;
-  gap: var(--space-4);
+  overflow: hidden;
+  max-width: none;
+  height: 100vh;
+  height: 100svh;
+  min-height: 0;
+  padding: 0;
+  background: linear-gradient(var(--home-ground), var(--home-ground)) bottom / 100% calc(200 * var(--g)) no-repeat, var(--home-sky);
 }
 
-/* Under everything, edge to edge; plain paper until its pictures are here, or for good without them. */
-.hub__scene,
-.hub::before {
-  position: fixed;
+@supports (height: 100svh) {
+  .page.hub {
+    --screen-h: 100svh;
+  }
+}
+
+.hub[data-journey='redwood_tree'] {
+  --home-sky: var(--home-sky-redwood);
+}
+
+.hub[data-journey='ocean_deep'] {
+  --home-sky: var(--home-sky-ocean);
+}
+
+.hub[data-journey='rocket_through_space'] {
+  --home-sky: var(--home-sky-rocket);
+}
+
+.hub[data-journey='ladder_to_the_moon'] {
+  --home-sky: var(--home-sky-ladder);
+  --home-ground: var(--home-night-ground);
+}
+
+.hub[data-journey='ocean_cliff'] {
+  --home-sky: var(--home-sky-cliff);
+}
+
+.hub[data-journey='rapunzel_tower'] {
+  --home-sky: var(--home-sky-tower);
+}
+
+.hub[data-journey='skyscraper'] {
+  --home-sky: var(--home-sky-skyscraper);
+}
+
+/* Behind: PaperHome.tsx ------------------------------------------------------ */
+
+.hub__scene {
+  position: absolute;
   z-index: -1;
   inset: 0;
   overflow: hidden;
+  pointer-events: none;
 }
 
-.hub::before {
+/* A night journey's meadow is in the dark too. */
+.hub[data-journey='rocket_through_space'] .hub__scene::after,
+.hub[data-journey='ladder_to_the_moon'] .hub__scene::after,
+.hub[data-journey='skyscraper'] .hub__scene::after {
   content: '';
-  z-index: -2;
-  background: var(--paper-wall);
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(364 * var(--g));
+  background: var(--home-night-shade);
 }
 
-.hub__scene {
-  background: var(--paper-sky);
+.hub-art {
+  --x: var(--xt);
+  --y: var(--yt);
+  --w: var(--wt);
+  --h: var(--ht);
+  position: absolute;
+  left: calc(var(--x) * var(--hero));
+  top: calc(var(--y) * var(--hero));
+  width: calc(var(--w) * var(--hero));
+  height: calc(var(--h) * var(--hero));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.hub-art--sky,
+.hub-art--ground {
+  left: calc(var(--left) + var(--x) * var(--k));
+  top: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+}
+
+.hub-art--across,
+.hub-art--ground {
+  left: 0;
+  width: 100%;
+  background-position: calc(var(--left) + var(--x) * var(--k)) 0;
+  background-repeat: repeat-x;
+  background-size: calc(var(--w) * var(--k)) 100%;
+}
+
+.hub-art--ground {
+  top: auto;
+  bottom: calc((var(--drawn-h) - var(--y) - var(--h)) * var(--k));
+}
+
+.hub-art--fill {
+  bottom: 0;
+  height: calc((var(--drawn-h) - var(--y)) * var(--k));
+}
+
+.hub-art--down {
+  background-repeat: repeat-y;
+  background-size: 100% auto;
+}
+
+.hub-art--floating {
+  animation: paper-bob 2.6s ease-in-out infinite alternate;
+}
+
+/* The squirrel reads by its own light. */
+.hub__scene .hub__column {
+  z-index: 1;
+}
+
+/* The hero's own frame: the drawing's top 390 x 404, standing on the hills. */
+.hub__hero {
+  position: absolute;
+  left: calc(var(--left) + var(--hero-left));
+  bottom: var(--hero-foot);
+  width: calc(390 * var(--hero));
+  height: calc(404 * var(--hero));
+}
+
+.hub__step,
+.hub__hero-face {
+  display: grid;
+  place-items: center;
+  color: var(--paper-number-read);
+  font-weight: var(--weight-black);
+  line-height: 1;
+}
+
+.hub__step {
+  padding: 0 calc(2 * var(--hero)) calc(2 * var(--hero)) 0;
+  font-size: calc(var(--w) * 0.34 * var(--hero));
+}
+
+.hub__step:nth-child(4) {
+  display: none;
+}
+
+.hub__hero-face {
+  font-size: calc(var(--w) * var(--hero));
+}
+
+.hub__ladder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(480 * var(--hero));
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.hub__ladder-shade {
+  stroke: var(--home-ladder-shade);
+  stroke-width: 7;
+}
+
+.hub__ladder-rail {
+  stroke: var(--home-ladder);
+  stroke-width: 5;
+}
+
+.hub__rung {
+  stroke: var(--home-rung);
+  stroke-width: 6;
+}
+
+.hub__rung--read {
+  stroke: var(--home-rung-read);
+}
+
+/* The places --------------------------------------------------------------- */
+
+.hub__column {
+  position: absolute;
+  inset: 0 var(--left);
+}
+
+/* Each part stands where its own numbers say, up from the drawing's foot. */
+.hub__tag,
+.hub__picture,
+.hub__squirrel,
+.hub__badge,
+.hub__not-me,
+.hub__grown-ups {
+  position: absolute;
+  box-sizing: border-box;
+  left: calc(var(--x) * var(--g));
+  bottom: calc((var(--drawn-h) - var(--y) - var(--h)) * var(--g));
+  width: calc(var(--w) * var(--g));
+  height: calc(var(--h) * var(--g));
 }
 
 .hub__header {
-  align-self: flex-start;
+  position: absolute;
+  top: max(var(--greeting-y) * var(--g), env(safe-area-inset-top));
+  left: calc(var(--greeting-x) * var(--g));
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  max-width: 100%;
-  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3);
-  border-radius: var(--radius-full);
+  gap: calc(11 * var(--g));
+  min-width: calc(var(--greeting-w) * var(--g));
+  max-width: calc(366 * var(--g));
+  height: calc(var(--greeting-h) * var(--g));
+  padding: 0 calc(20 * var(--g)) calc(5 * var(--g)) calc(17 * var(--g));
 }
 
 .hub__face {
-  font-size: var(--text-3xl);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(42 * var(--g));
+  height: calc(42 * var(--g));
+  border-radius: var(--radius-full);
+  background: var(--paper-face);
+  font-size: calc(27 * var(--g));
   line-height: 1;
 }
 
 .hub__greeting {
   min-width: 0;
+  margin: 0;
   overflow: hidden;
+  color: inherit;
+  font-size: calc(27 * var(--g));
+  font-weight: var(--weight-black);
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hub__places {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  align-content: center;
-}
-
-.hub__journey {
-  grid-column: 1 / -1;
-  justify-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 100%;
+.hub__journey,
+.hub__place {
   color: inherit;
   text-decoration: none;
-}
-
-/* The traveller's feet are on the tag. */
-.hub__traveller {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: var(--hub-stage);
-}
-
-.hub__traveller--none {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.hub__traveller--none .paper-icon {
-  width: calc(var(--hub-stage) * 0.6);
-  height: calc(var(--hub-stage) * 0.6);
-}
-
-.hub__traveller-place {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 0;
-  height: 0;
-  transform-origin: 0 0;
 }
 
 .hub__tag {
@@ -105,171 +273,577 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: var(--tap-target-lg);
-  padding: var(--space-2) var(--space-6);
-  border-radius: var(--radius-xl);
+  padding-bottom: calc(5 * var(--g));
+  font-size: calc(var(--size) * var(--g));
+  line-height: 1.15;
+  text-align: center;
   white-space: nowrap;
 }
 
-.hub__place {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-width: 0;
-  min-height: var(--hub-place-height);
-  padding: var(--space-3) var(--space-1);
-  border-radius: var(--radius-xl);
-  text-align: center;
-  text-decoration: none;
+.hub__journey .hub__tag {
+  flex-direction: row;
+  justify-content: space-between;
+  padding-inline: calc(20 * var(--g)) calc(12 * var(--g));
+  text-align: start;
 }
 
-.hub__place .paper-icon {
-  width: var(--hub-icon);
-  height: var(--hub-icon);
-}
-
-.hub__label {
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  line-height: var(--line-height-tight);
-}
-
-.hub__tag .hub__label {
-  font-size: var(--text-xl);
+.hub__words {
+  display: grid;
 }
 
 .hub__detail {
   color: var(--paper-ink-soft);
-  font-size: var(--text-sm);
+  font-size: 0.79em;
+  font-weight: var(--weight-bold);
 }
 
-.hub__journey,
-.hub__place {
+.hub .paper-icon {
+  width: 1.7em;
+  height: 1.7em;
+}
+
+.hub .hub__go {
+  stroke: var(--paper-go);
+}
+
+.hub__go .paper-icon__edge {
+  stroke: var(--paper-cream);
+}
+
+.hub .paper-icon__shadow {
+  stroke: var(--paper-cut-shadow);
+}
+
+/* The hero is part of the way in to the journey. */
+.hub__hero-tap {
+  position: absolute;
+  left: calc(var(--hero-left) + 130 * var(--hero));
+  bottom: var(--hero-foot);
+  width: calc(230 * var(--hero));
+  height: calc(276 * var(--hero));
+}
+
+.hub__picture,
+.hub__squirrel {
+  background: center / 100% 100% no-repeat;
+}
+
+.hub__shelf .hub__picture {
+  background-image: var(--standin-shelf);
+}
+
+.hub__library .hub__picture {
+  background-image: var(--standin-library);
+}
+
+.hub__stack .hub__picture {
+  background-image: var(--standin-stack);
+}
+
+.hub__badge {
+  display: grid;
+  place-items: center;
+  padding: 0 calc(2 * var(--g)) calc(3 * var(--g)) 0;
+  font-size: calc(var(--size) * var(--g));
+  line-height: 1;
+}
+
+.hub__not-me,
+.hub__grown-ups {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--g));
+  margin: 0;
+  padding: 0 calc(12 * var(--g)) calc(5 * var(--g)) calc(12 * var(--g));
+  font-family: inherit;
+  font-size: calc(var(--size) * var(--g));
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hub__tag,
+.hub__picture,
+.hub__badge,
+.hub__not-me,
+.hub__grown-ups {
   transition: transform var(--duration-fast) ease-out;
 }
 
-.hub__journey:active,
-.hub__place:active {
+.hub__journey:active .hub__tag,
+.hub__place:active > *,
+.hub__not-me:active,
+.hub__grown-ups:active {
   transform: scale(0.97);
 }
 
 .hub__journey:focus-visible,
 .hub__place:focus-visible {
-  outline: var(--border-thick) solid var(--color-focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-xl);
+  outline: none;
+}
+
+.hub__journey:focus-visible .hub__tag,
+.hub__place:focus-visible .hub__tag,
+.hub__not-me:focus-visible,
+.hub__grown-ups:focus-visible {
+  outline: var(--border-thick) solid var(--paper-cream);
+  outline-offset: 0;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 0.375rem var(--paper-icon-ink);
+}
+
+/* By night the picture dims, as the journeys do; the places and their words stay lit. */
+.hub__dim {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--paper-dim);
+  pointer-events: none;
+}
+
+/* Where everything stands: the mock-ups' numbers ------------------------------ */
+
+.hub {
+  --greeting-x: 12;
+  --greeting-y: 48;
+  --greeting-w: 230;
+  --greeting-h: 80;
+}
+
+.hub__journey .hub__tag {
+  --x: 192;
+  --y: 366;
+  --w: 190;
+  --h: 66.8;
+  --size: 18;
+}
+
+.hub__shelf .hub__picture {
+  --x: 16;
+  --y: 452;
+  --w: 158;
+  --h: 167.9;
+}
+
+.hub__shelf .hub__tag {
+  --x: 12;
+  --y: 610;
+  --w: 166;
+  --h: 56;
+  --size: 18;
+}
+
+.hub__library .hub__picture {
+  --x: 206;
+  --y: 460;
+  --w: 166;
+  --h: 166;
+}
+
+.hub__library .hub__tag {
+  --x: 206;
+  --y: 614.4;
+  --w: 166;
+  --h: 56;
+  --size: 18;
 }
 
 .hub__badge {
-  position: absolute;
-  top: calc(-1 * var(--space-2));
-  right: var(--space-1);
-  display: grid;
-  place-items: center;
-  min-width: 2rem;
-  height: 2rem;
-  border: var(--border-thick) solid var(--paper-cream);
-  border-radius: var(--radius-full);
-  background: var(--paper-badge);
-  color: var(--paper-cream);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
+  --x: 340;
+  --y: 458;
+  --w: 40;
+  --h: 40;
+  --size: 17;
 }
 
-.hub__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+.hub__stack .hub__picture {
+  --x: 24;
+  --y: 660;
+  --w: 112;
+  --h: 112;
 }
 
-/* Paper, day and night, like the rest of the scene's words. */
-.hub .hub__not-me,
-.hub .hub__grown-ups {
-  border-color: transparent;
-  background: var(--paper-cream);
-  color: var(--paper-ink);
-  box-shadow: var(--paper-card-shadow);
-  font-size: var(--text-sm);
+.hub__stack .hub__tag {
+  --x: 128;
+  --y: 682;
+  --w: 160;
+  --h: 56.2;
+  --size: 18;
 }
 
-/* A tablet: bigger pieces. */
-@media (min-width: 48rem) {
-  .hub .hub__not-me,
-  .hub .hub__grown-ups {
-    font-size: var(--text-md);
-  }
-
-  .hub__place .hub__label {
-    font-size: var(--text-lg);
-  }
+.hub__squirrel {
+  --x: 282;
+  --y: 664;
+  --w: 98;
+  --h: 98;
 }
 
-/* A tablet with height to spare (not in the landscape band). */
-@media (min-width: 48rem) and (min-height: 50.0625rem) {
+.hub__not-me {
+  --x: 14;
+  --y: 782;
+  --w: 166;
+  --h: 56;
+  --size: 16;
+}
+
+.hub__grown-ups {
+  --x: 210;
+  --y: 782;
+  --w: 166;
+  --h: 56;
+  --size: 16;
+}
+
+/* Upright but short (a small phone, or one with the browser's bars): the hero is beside the greeting. */
+@media (max-height: 47rem) and (max-aspect-ratio: 101/100) {
   .hub {
-    --hub-stage: 14rem;
-    --hub-icon: 7rem;
-    --hub-place-height: 14rem;
+    --greeting-y: 6;
+  }
+
+  .page.hub {
+    --hero-foot: calc(462 * var(--g));
   }
 }
 
-@media (min-width: 64rem) {
+@media (min-aspect-ratio: 101/100) {
   .page.hub {
-    max-width: var(--hub-width);
+    --drawn-w: 1280;
+    --drawn-h: 620;
+    --g: min(100vw / 1280, var(--screen-h) / 620);
+    /* On a taller tablet the hero grows into the extra sky. */
+    --hero: min(1.68 * var(--g), 1.242 * (var(--screen-h) - 223 * var(--g)) / 397);
+    --hero-left: calc(19.6 * var(--g));
+    --hero-foot: calc(223 * var(--g));
   }
 
-  .hub__places {
-    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
-    align-items: end;
-  }
-
-  .hub__journey {
-    grid-column: auto;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 50rem) {
-  .page.hub {
-    max-width: var(--hub-width);
-    gap: var(--space-2);
-  }
-
-  .hub__places {
-    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
-    align-items: end;
-  }
-
-  .hub__journey {
-    grid-column: auto;
-  }
-}
-
-/* A phone on its side: everything in one screen. */
-@media (orientation: landscape) and (max-height: 30rem) {
-  .page.hub {
-    padding-top: max(var(--space-2), env(safe-area-inset-top));
-    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
-  }
-
-  .hub__face {
-    font-size: var(--text-2xl);
-  }
-
-  .hub__greeting {
-    font-size: var(--text-lg);
+  .hub {
+    --greeting-x: 18;
+    --greeting-y: 14;
+    --greeting-w: 246;
+    --greeting-h: 85.6;
   }
 
   .hub__header {
-    padding-block: var(--space-1);
+    padding-left: calc(20 * var(--g));
   }
 
-  .hub__tag .hub__label,
-  .hub__place .hub__label {
-    font-size: var(--text-md);
+  .hub__greeting {
+    font-size: calc(29 * var(--g));
+  }
+
+  .hub-art {
+    --x: var(--xw);
+    --y: var(--yw);
+    --w: var(--ww);
+    --h: var(--hw);
+  }
+
+  .hub__step:nth-child(4) {
+    display: grid;
+  }
+
+  .hub[data-journey] .hub__scene::after {
+    height: calc(260 * var(--k));
+  }
+
+  .hub__journey .hub__tag {
+    --x: 196;
+    --y: 400;
+    --w: 230;
+    --h: 80.8;
+    --size: 22;
+  }
+
+  .hub__shelf .hub__picture {
+    --x: 470;
+    --y: 218;
+    --w: 232;
+    --h: 246.5;
+  }
+
+  .hub__shelf .hub__tag {
+    --x: 486;
+    --y: 448;
+    --w: 200;
+    --h: 67.5;
+    --size: 21;
+  }
+
+  .hub__library .hub__picture {
+    --x: 742;
+    --y: 222;
+    --w: 240;
+    --h: 240;
+  }
+
+  .hub__library .hub__tag {
+    --x: 762;
+    --y: 448;
+    --w: 200;
+    --h: 67.5;
+    --size: 21;
+  }
+
+  .hub__badge {
+    --x: 946;
+    --y: 220;
+    --w: 50;
+    --h: 50;
+    --size: 21;
+  }
+
+  .hub__stack .hub__picture {
+    --x: 1032;
+    --y: 252;
+    --w: 206;
+    --h: 206;
+  }
+
+  .hub__stack .hub__tag {
+    --x: 1032;
+    --y: 446;
+    --w: 208;
+    --h: 73.1;
+    --size: 21;
+  }
+
+  .hub__squirrel {
+    --x: 60;
+    --y: 452;
+    --w: 122;
+    --h: 122;
+  }
+
+  .hub__not-me {
+    --x: 836;
+    --y: 548;
+    --w: 180;
+    --h: 60.7;
+    --size: 18;
+  }
+
+  .hub__grown-ups {
+    --x: 1040;
+    --y: 548;
+    --w: 200;
+    --h: 67.5;
+    --size: 18;
+  }
+
+  .hub__stack .hub__detail {
+    font-size: 0.72em;
+  }
+}
+
+/* A phone on its side: the same places in a row, with tags as big as upright. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .page.hub {
+    --drawn-w: 844;
+    --drawn-h: 390;
+    --g: min((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / 844, var(--screen-h) / 390);
+    --k: calc(0.629 * var(--g));
+    --hero: calc(0.75 * var(--g));
+    --hero-left: calc(86 * var(--g));
+    --hero-foot: calc(158 * var(--g));
+  }
+
+  .hub {
+    --greeting-x: 8;
+    --greeting-y: 4;
+    --greeting-w: 176;
+    --greeting-h: 64;
+  }
+
+  /* The ground is drawn from the tablet's numbers, smaller. */
+  .hub-art--ground {
+    bottom: calc((620 - var(--y) - var(--h)) * var(--k));
+  }
+
+  .hub-art--fill {
+    bottom: 0;
+    height: calc((620 - var(--y)) * var(--k));
+  }
+
+  .hub__header {
+    gap: calc(8 * var(--g));
+    max-width: calc(330 * var(--g));
+    padding-left: calc(14 * var(--g));
+  }
+
+  .hub__face {
+    width: calc(34 * var(--g));
+    height: calc(34 * var(--g));
+    font-size: calc(22 * var(--g));
+  }
+
+  .hub__greeting {
+    font-size: calc(22 * var(--g));
+  }
+
+  .hub__journey .hub__tag {
+    --x: 118;
+    --y: 226;
+    --w: 196;
+    --h: 68;
+    --size: 18;
+  }
+
+  .hub__shelf .hub__picture {
+    --x: 344;
+    --y: 88;
+    --w: 156;
+    --h: 165.8;
+  }
+
+  .hub__shelf .hub__tag {
+    --x: 339;
+    --y: 242;
+    --w: 166;
+    --h: 56;
+    --size: 18;
+  }
+
+  .hub__library .hub__picture {
+    --x: 510;
+    --y: 92;
+    --w: 160;
+    --h: 160;
+  }
+
+  .hub__library .hub__tag {
+    --x: 508;
+    --y: 242;
+    --w: 166;
+    --h: 56;
+    --size: 18;
+  }
+
+  .hub__badge {
+    --x: 646;
+    --y: 88;
+    --w: 40;
+    --h: 40;
+    --size: 17;
+  }
+
+  .hub__stack .hub__picture {
+    --x: 688;
+    --y: 112;
+    --w: 138;
+    --h: 138;
+  }
+
+  .hub__stack .hub__tag {
+    --x: 676;
+    --y: 241;
+    --w: 164;
+    --h: 58;
+    --size: 18;
+  }
+
+  .hub__squirrel {
+    --x: 24;
+    --y: 280;
+    --w: 84;
+    --h: 84;
+  }
+
+  .hub__not-me {
+    --x: 500;
+    --y: 326;
+    --w: 160;
+    --h: 56;
+    --size: 16;
+  }
+
+  .hub__grown-ups {
+    --x: 676;
+    --y: 326;
+    --w: 160;
+    --h: 56;
+    --size: 16;
+  }
+}
+
+/*
+ * The browser's text made much larger, or a very small screen: the words can't stay in the drawing, so
+ * the same places follow one another down a page that scrolls, in the reader's own text size.
+ */
+@media (max-width: 21.5rem), (max-width: 45rem) and (max-height: 19.5rem) {
+  .page.hub {
+    overflow: visible;
+    height: auto;
+    min-height: 100vh;
+    padding: var(--space-4);
+    padding-top: max(var(--space-4), env(safe-area-inset-top));
+  }
+
+  .hub__scene,
+  .hub__dim {
+    position: fixed;
+  }
+
+  .page.hub > .hub__column,
+  .hub__places {
+    position: static;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .hub__header,
+  .hub__column .hub__tag,
+  .hub__column .hub__not-me,
+  .hub__column .hub__grown-ups {
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    min-height: var(--tap-target);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    font-size: var(--text-lg);
+    white-space: normal;
+  }
+
+  .hub__greeting {
+    font-size: var(--text-xl);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .hub__face {
+    width: 1.5em;
+    height: 1.5em;
+    font-size: var(--text-xl);
+  }
+
+  .hub__hero-tap,
+  .hub__scene .hub__squirrel,
+  .hub__hero {
+    display: none;
+  }
+
+  .hub__journey,
+  .hub__place {
+    position: relative;
+    display: grid;
+    justify-items: stretch;
+  }
+
+  .hub__column .hub__picture {
+    position: static;
+    justify-self: center;
+    width: 9rem;
+    height: 9rem;
+  }
+
+  .hub__column .hub__badge {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: var(--text-lg);
   }
 }

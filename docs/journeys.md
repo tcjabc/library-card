@@ -443,13 +443,24 @@ What follows is said of Redwood; the others work the same way.
 - **Failures**: a picture that can't load is a CSS background that doesn't show. Without the trunk or the crown, or
   without the chunk, the screen is the plain track (`onFail`, `ArtFailed.tsx`), tried again when it next opens.
 
-### Home (1.71.0)
+### Home (1.72.0)
 
-A child's home is in the scene of the journey they're on (`PaperHome.tsx`, `useHomeScene.ts`): what's behind
-the track at their step, still, and the traveller with their face on the My Journey tag. It loads only those
-pictures (`homePictures.ts`), all of them the journey screen's own, in chunks of their own. With no journey it's
-Redwood Tree's scene at the start. If they can't load, home is on plain paper with everything still there. The
-rocket has no flame there: it would cover the words.
+A child's home is one paper picture (`Hub.tsx`, `hub.css`): their journey's sky and its hero over a meadow, with
+the bookshelf, the library, the book pile and their tags standing in it. **The places never move, from child to
+child or journey to journey; only the sky and the hero change.**
+
+- `homeScenes.ts` says what each journey shows, in the mock-ups' own numbers: `sky`, `hero` (one frame that moves and
+  scales as one; `face` is the reader's), `horizon` (only Ladder to the Moon's rooftops) and `ground`. No journey, or
+  one not in paper, has the balloon's sky without the balloon. The sky's colours are `--home-sky-*` in `theme.css`.
+- `homeArt.ts` has every journey's pictures by "folder/name"; a home fetches only the 11 to 16 it shows, and they're kept
+  as the journeys' own are. `PaperHome.tsx` draws them once they're all here. Until then, or for good without them,
+  home is on a plain sky and grass.
+- `hub.css` has where each place stands, at three sizes (docs/layout.md, "A child's home").
+- The numbered steps are the last three they've read (four on a wide screen). The hero floats if its traveller does,
+  except with reduced motion or Motion off.
+- By night the scene dims (`--paper-dim`); the places and tags stay lit.
+- The bookshelf, library, pile and tags are **stand-ins** for final art, all in `src/ui/standins` (its README says how
+  to swap one).
 
 ## Children only (1.66.0)
 

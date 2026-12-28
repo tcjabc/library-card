@@ -69,8 +69,9 @@ export default defineConfig(({ mode }) => {
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         // The lettering (src/fonts.css) is precached too.
+        // So are the children's paper pieces (src/ui/standins, about 100 KB): words stand on them.
         // The ZXing WASM (~1 MB) is precached so scanning works offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest,woff2}', 'assets/standin-*.webp'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {

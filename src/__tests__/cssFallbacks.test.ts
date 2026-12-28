@@ -127,11 +127,12 @@ describe('the production CSS keeps its viewport-unit fallbacks (Chrome 103, Safa
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:50rem) > :root', property: '--content-max-books', value: 'var(--content-max-landscape)' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-bar', property: 'position', value: 'sticky' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-width:40rem) > .books-tools', property: 'display', value: 'flex' }));
-    // A child's home (1.71.0): the journey beside three places in the band, and the traveller's room by band.
+    // A child's home (1.72.0): one unit scales the whole drawing, from vh first, and svh where it's known.
     const band = '@media (orientation:landscape) and (max-height:50rem)';
-    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .hub__places`, property: 'grid-template-columns', value: 'minmax(0,1.6fr) repeat(3,minmax(0,1fr))' }));
-    expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > :root`, property: '--hub-stage', value: '12rem' }));
-    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > :root', property: '--hub-stage', value: '6.5rem' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '.page.hub', property: '--screen-h', value: '100vh' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@supports (height:100svh) > .page.hub', property: '--screen-h', value: '100svh' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (min-aspect-ratio:101/100) > .page.hub', property: '--drawn-w', value: '1280' }));
+    expect(rules).toContainEqual(expect.objectContaining({ where: '@media (orientation:landscape) and (max-height:30rem) > .page.hub', property: '--drawn-w', value: '844' }));
     // The journey screen (1.38.0): Back fixed in the corner everywhere; the side column in the band.
     expect(rules).toContainEqual(expect.objectContaining({ where: '.back-fab', property: 'position', value: 'fixed' }));
     expect(rules).toContainEqual(expect.objectContaining({ where: `${band} > .page.journey-page`, property: 'display', value: 'grid' }));

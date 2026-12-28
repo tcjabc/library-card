@@ -15,11 +15,13 @@ export interface PictureInfo {
   height: number;
   files: Record<Scale, { file: string; bytes: number; pixels: number }>;
 }
-export interface PaperArt {
-  scene: PaperScene;
+/** Pictures, and their files' addresses by "./name@2x.webp". */
+export interface PictureSet {
   list: Readonly<Record<string, PictureInfo>>;
-  /** Its files' addresses, by "./name@2x.webp". */
   urls: Readonly<Record<string, string>>;
+}
+export interface PaperArt extends PictureSet {
+  scene: PaperScene;
 }
 
 const SHARED: Readonly<Record<string, PictureInfo>> = shared;
@@ -29,12 +31,12 @@ const sharedUrls = import.meta.glob<string>('./shared/*.webp', { eager: true, qu
 export const pictureScale = (pixelRatio: number): Scale => (pixelRatio > 1.6 ? '2' : '1.5');
 
 /** A picture's size and files: its journey's own, or the shared one. */
-export function pictureOf(art: PaperArt, name: string): PictureInfo {
+export function pictureOf(art: PictureSet, name: string): PictureInfo {
   const info = art.list[name] ?? SHARED[name];
   if (!info) throw new Error(`No picture called ${name}`);
   return info;
 }
-export function urlOf(art: PaperArt, name: string, scale: Scale): string | undefined {
+export function urlOf(art: PictureSet, name: string, scale: Scale): string | undefined {
   const { file } = pictureOf(art, name).files[scale];
   return name in art.list ? art.urls[`./${file}`] : sharedUrls[`./shared/${file}`];
 }
@@ -50,7 +52,7 @@ export interface PictureTotals {
   decoded: number;
 }
 
-export function pictureTotals(art: PaperArt, wanted: readonly string[], scale: Scale): PictureTotals {
+export function pictureTotals(art: PictureSet, wanted: readonly string[], scale: Scale): PictureTotals {
   const files = wanted.map((name) => pictureOf(art, name).files[scale]);
   return { bytes: files.reduce((n, f) => n + f.bytes, 0), decoded: files.reduce((n, f) => n + f.pixels * 4, 0) };
 }
@@ -118,7 +120,7 @@ export const noFinish = (art: PaperArt, pictures: Pick<Pictures, 'arrived' | 'lo
   pictures.arrived && [...art.scene.needed, ...art.scene.wide.slice(0, 1).map((w) => w.pic), 'well-done'].some((name) => !pictures.loaded.has(name));
 
 /** These pictures, loading while the scene is on screen (ones added later load then). */
-export function usePictures(art: PaperArt, wanted: readonly string[]): Pictures {
+export function usePictures(art: PictureSet & { scene?: PaperScene }, wanted: readonly string[]): Pictures {
   const [scale] = useState(() => pictureScale(typeof window === 'undefined' ? 1 : window.devicePixelRatio));
   const [results, setResults] = useState<ReadonlyMap<string, HTMLImageElement | null>>(new Map());
   const key = wanted.join(' ');
@@ -137,7 +139,7 @@ export function usePictures(art: PaperArt, wanted: readonly string[]): Pictures 
   const loaded = new Set([...results].filter(([, image]) => image).map(([name]) => name));
   return {
     scale,
-    settled: wanted.length > 0 && wanted.every((name) => art.scene.later.includes(name) || results.has(name)),
+    settled: wanted.length > 0 && wanted.every((name) => art.scene?.later.includes(name) || results.has(name)),
     arrived: wanted.length > 0 && wanted.every((name) => results.has(name)),
     loaded,
     missing: results.size - loaded.size,

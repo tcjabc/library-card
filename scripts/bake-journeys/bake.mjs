@@ -20,13 +20,16 @@ import { PICTURES as REDWOOD } from './redwood.mjs';
 import { PICTURES as ROCKET } from './rocket.mjs';
 import { PICTURES as TOWER } from './tower.mjs';
 import { PICTURES as SKYSCRAPER } from './skyscraper.mjs';
+import { PICTURES as STANDINS } from './standins.mjs';
 import { PICTURES as SHARED } from './stars.mjs';
 
 /** The two sizes shipped: 1.5 pixels per CSS px, and 2 (screens over 1.6: iPhone, iPad, and the G Pad, which reported 2x). */
 const SCALES = [1.5, 2];
 const PAPER = new URL('../../src/screens/journeys/paper/', import.meta.url);
 /** Each folder of pictures: a journey's own, and what they all use. */
-const SETS = { redwood: REDWOOD, balloon: BALLOON, ocean: OCEAN, rocket: ROCKET, ladder: LADDER, cliff: CLIFF, tower: TOWER, skyscraper: SKYSCRAPER, shared: SHARED };
+const SETS = { redwood: REDWOOD, balloon: BALLOON, ocean: OCEAN, rocket: ROCKET, ladder: LADDER, cliff: CLIFF, tower: TOWER, skyscraper: SKYSCRAPER, shared: SHARED, standins: STANDINS };
+/** The children's stand-in pictures aren't a journey's: they're with the interface's own things. */
+const FOLDERS = { standins: new URL('../../src/ui/standins/', import.meta.url) };
 const SVG_OUT = new URL('../../dev-dist/paper/', import.meta.url);
 const WEBP = { quality: 66, alphaQuality: 80, effort: 6, smartSubsample: true };
 /** The backdrops, behind everything: smaller files, and softer is right there. */
@@ -86,7 +89,7 @@ async function bakeOne(folder, out, name, picture, scale, svgToo) {
   const svg = svgDocument(picture.width, picture.height, picture.draw(), margin);
   if (svgToo) writeFileSync(new URL(`${folder}-${name}.svg`, SVG_OUT), svg);
   // Backdrops and out-of-focus pictures need fewer pixels; the page shows them at the same size.
-  const pixels = picture.soft ? 0.5 : picture.backdrop ? 1 : scale;
+  const pixels = picture.pixels ?? (picture.soft ? 0.5 : picture.backdrop ? 1 : scale);
   let image = render(svg, picture.width + margin * 2, picture.height + margin * 2, pixels);
   if (picture.tile) image = await joinTile(image, picture, pixels);
   if (picture.blur) image = image.blur(picture.blur * pixels);
@@ -110,7 +113,7 @@ async function bakeSet(folder, pictures) {
   const whole = !only.length || only.includes(folder);
   const waiting = Object.entries(pictures).filter(([name]) => whole || only.includes(`${folder}/${name}`));
   if (!waiting.length) return;
-  const out = new URL(`${folder}/`, PAPER);
+  const out = FOLDERS[folder] ?? new URL(`${folder}/`, PAPER);
   mkdirSync(out, { recursive: true });
   const listFile = new URL('pictures.json', out);
   const before = !whole && existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : {};

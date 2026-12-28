@@ -1,0 +1,66 @@
+/*
+ * The children's paper pieces (README.md: stand-ins for the final art). The only place that names the files.
+ * A picture has a clear margin for its shadow, so a tag's box is its picture's; under it is a plain sheet,
+ * so words are on paper even without the picture.
+ */
+:root {
+  --standin-shelf: url('./standin-shelf@3x.webp');
+  --standin-library: url('./standin-library@3x.webp');
+  --standin-stack: url('./standin-stack@3x.webp');
+  --standin-tag: url('./standin-tag@3x.webp');
+  --standin-tag-large: url('./standin-tag-large@3x.webp');
+  --standin-tag-greeting: url('./standin-tag-greeting@3x.webp');
+  --standin-tag-wide: url('./standin-tag-wide@3x.webp');
+  --standin-tag-filter: url('./standin-tag-filter@3x.webp');
+  --standin-tag-chosen: url('./standin-tag-chosen@3x.webp');
+  --standin-plank: url('./standin-plank@3x.webp');
+  --standin-disc: url('./standin-disc@3x.webp');
+  --standin-disc-due: url('./standin-disc-due@3x.webp');
+}
+
+.paper-tag {
+  --tag-sheet: var(--paper-tag);
+  border: 0;
+  background:
+    var(--tag-picture, var(--standin-tag)) center / 100% 100% no-repeat,
+    linear-gradient(var(--tag-sheet), var(--tag-sheet)) center 38% / 88% 62% no-repeat;
+  box-shadow: none;
+  color: var(--paper-ink);
+  font-weight: var(--weight-black);
+  text-decoration: none;
+}
+
+.paper-tag--large {
+  --tag-picture: var(--standin-tag-large);
+}
+
+.paper-tag--greeting {
+  --tag-picture: var(--standin-tag-greeting);
+}
+
+.paper-tag--wide {
+  --tag-picture: var(--standin-tag-wide);
+}
+
+.paper-tag--filter {
+  --tag-picture: var(--standin-tag-filter);
+}
+
+.paper-tag--chosen {
+  --tag-picture: var(--standin-tag-chosen);
+  --tag-sheet: var(--paper-icon-ink);
+  color: var(--paper-cream);
+}
+
+.paper-disc {
+  border: 0;
+  background: var(--standin-disc) center / 100% 100% no-repeat;
+  box-shadow: none;
+  color: var(--paper-ink);
+}
+
+.paper-disc--due {
+  background-image: var(--standin-disc-due);
+  color: var(--paper-cream);
+  font-weight: var(--weight-black);
+}

@@ -36,12 +36,11 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 |---|---|---|
 | `--content-max` | 40rem | Kid pages' column. |
 | `--content-max-wide` | 64rem | Wide pages (the journey gallery) and the Bookstack in portrait; the Bookstack drops it in `LANDSCAPE_BAND`. |
-| `--content-max-landscape` | 80rem | The width a screen laid out for `LANDSCAPE_BAND` may use there: the hub, and the books screens through `--content-max-books`. `--content-max` stays 40rem: single-column pages, forms and sheets don't stretch. |
+| `--content-max-landscape` | 80rem | The width a screen laid out for `LANDSCAPE_BAND` may use there: the books screens, through `--content-max-books`. `--content-max` stays 40rem: single-column pages, forms and sheets don't stretch. |
 | `--content-max-books` | 64rem (`--content-max-wide`), `--content-max-landscape` in `LANDSCAPE_BAND` | My Bookshelf and Library Books (`.page--books`): a tablet on its side uses its width, so the cover shelf gets more covers per row (8 at 1280×620 since 1.40.0; 7 in 1.39.0, 6 before). |
 | `--stack-rail-width` | 20rem | The Bookstack's rail in `LANDSCAPE_BAND` on a tablet: the header, the count, the filters (All time \| Year \| Month on one row), the stack switcher and the book sheet. |
 | `--stack-rail-width-compact` | 16.5rem | The same rail in `PHONE_LANDSCAPE_BAND`: still Back, the mode button and the sound button on one row, the filters one under another. |
 | `--stack-switch-width` | 16rem | The Bookstack's stack switcher's least width over the pile (portrait), so its arrows stay put. |
-| `--hub-stage` / `--hub-icon` / `--hub-place-height` | 12rem / 4rem / 9rem; 12 / 5.5 / 11.5rem in `LANDSCAPE_BAND`; 6.5 / 3.5 / 8rem in `PHONE_LANDSCAPE_BAND`; 14 / 7 / 14rem on a tablet with height to spare (`hub.css`) | A child's home: the room its traveller stands in, the places' icons, and the places' least height. Never `vh`. |
 | `--back-fab-size` / `--back-fab-inset` | 3.5rem (`--tap-target`) / 1rem (`--space-4`) | The round Back button (`BackFab`, `.back-fab`): fixed in the top-left corner, as far in as the page's padding (more on a notched screen). The journey screen since 1.38.0. |
 | `--segmented-height` / `--segmented-height-compact` | 3rem / 2.75rem | Segmented rows; compact in the phone rail. |
 | `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | The reader card scanner on the splash. Every other camera is in the scan sheet, sized by the room it has. |
@@ -136,15 +135,19 @@ with it (the tokens are rem). On the tablet emulator: one line from 667×375 up 
   and 600×960, 358×716 at 390×760; all on screen. A cover is up to 360×540 at 1280×620. Library Books' cards,
   covers only now, are about 300 px tall: 5 fully on the first screen at 1280×620 and 960×560 (was 0).
 
-## A child's home (1.71.0)
+## A child's home (1.72.0)
 
-`Hub.tsx` and `hub.css`: paper pieces in the scene of the child's journey (docs/journeys.md, "Home").
+`Hub.tsx` and `hub.css`: one picture, laid out in the mock-ups' own numbers (docs/journeys.md, "Home"). `--g` is one of the
+drawing's px on this screen, so everything in it, words too, grows and shrinks together, and nothing scrolls. Each
+part has `--x --y --w --h`, and `--size` for its words.
 
-- **Upright**: the greeting; the traveller standing on the My Journey tag; My Bookshelf, Library Books and
-  Bookstack in a row; Not you? and Grown-ups at the bottom.
-- **In `LANDSCAPE_BAND`, and from 64rem wide**: the journey on the left and the three places beside it, up to
-  `--hub-width`. On a phone on its side it all fits one screen.
-- Words are always on cream paper (`.paper-card`), day and night, never on the scene.
+- Upright: the 390 x 844 drawing. Shorter than 47rem, the hero is smaller and beside the greeting.
+- Wide (`min-aspect-ratio: 101/100`): 1280 x 620; on a squarer tablet the hero grows into the extra sky.
+- `PHONE_LANDSCAPE_BAND`: 844 x 390, one row, with tags as big as upright.
+- With the browser's text made much larger (a screen under 21.5rem wide, or under 45 x 19.5rem), the same places follow
+  one another down a page that scrolls.
+
+The ground stands on the foot of the screen and the sky takes what's left. `--screen-h` is `vh`, then `svh` where it's known.
 
 ## The children's paper look (1.71.0)
 
@@ -444,7 +447,7 @@ Library Books don't use it yet. All of it is in `src/books/shelf/` (`SpineShelfP
 
 - `LANDSCAPE_BAND`: the cover shelf's `--shelf-cover-height`, the Bookstack (`familyStack.css`, `FamilyStack.tsx`: rail + full-height pile, the sheet in
   the rail; docs/staircase.md, "Filters" and "The book sheet"), the hub, the journey screen's side column, `--content-max-books` (My Bookshelf,
-  Library Books), `--hub-stage` and its fellows, and the scanner's viewfinder token.
+  Library Books), and the scanner's viewfinder token.
 - `PHONE_LANDSCAPE_BAND`: the spine shelf prototype's phone layout and its `--spine-*` tokens, the cover shelf's lower `--shelf-cover-height`, the Bookstack's compact rail, a child's home's smaller pieces, the
   journey screen's narrower side column, the journey screen and finale, the launch shelf, the
   cover crop sheet and the shared base styles.

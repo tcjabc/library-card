@@ -189,6 +189,29 @@
   --paper-ink: #4a2a18;
   --paper-ink-soft: #7b5a3f;
   --paper-wall: #cfe3da;
+  /* Their tags, a reader's face on one, and the "go" arrow (1.72.0). */
+  --paper-tag: #fff6df;
+  --paper-face: #f6dfae;
+  --paper-go: #c65342;
+  /* A child's home (screens/hub.css): each journey's sky down to the hills, and the night ones' rooftops, hills and ladder. */
+  --home-sky: linear-gradient(#6fb0d6, #a9d8e6 45%, #e6f1e2 62%);
+  --home-sky-redwood: linear-gradient(#6fb7c4, #a8d8d2 45%, #e6f1e2 62%);
+  --home-sky-ocean: linear-gradient(#1b5f8c, #2a86a6 32%, #8fd0d0 62%);
+  --home-sky-rocket: linear-gradient(#1a1747, #30266a 42%, #4a4a9a 62%);
+  --home-sky-ladder: linear-gradient(#141539, #2b2f78 42%, #4a3f8a 62%);
+  --home-sky-cliff: linear-gradient(#58a7d2, #a9dae5 40%, #f8ecd0 62%);
+  --home-sky-tower: linear-gradient(#8a86c8, #d9a9c4 26%, #fbd9b0 46%, #e6f1e2 62%);
+  --home-sky-skyscraper: linear-gradient(#1c2360, #5b6cb4 34%, #a688c0 50%, #f4b79a 66%);
+  --home-ground: var(--paper-balloon-ground);
+  --home-night-1: #3a3d8c;
+  --home-night-2: #4a3f8a;
+  --home-night-3: #8a5a9e;
+  --home-night-ground: #508654;
+  --home-night-shade: linear-gradient(rgba(20, 21, 57, 0.05), rgba(20, 21, 57, 0.55));
+  --home-ladder: #d8a870;
+  --home-ladder-shade: #8a5a32;
+  --home-rung: #c9cfe6;
+  --home-rung-read: #f2b84b;
   --paper-icon-size: 2.75rem;
   --paper-icon-ink: #2f6f8f;
   --paper-badge: #b23a2c;
@@ -306,6 +329,7 @@
   --weight-regular: 400;
   --weight-bold: 700;
   --weight-title: 700;
+  --weight-black: 900;
   /* Line icons (ui/Icon.tsx): as tall as this beside words. */
   --icon-size: 1.375rem;
   --icon-stroke: 1.8;
@@ -383,11 +407,6 @@
   /* My Bookshelf and Library Books (.page--books): the wide column, and --content-max-landscape in
      the landscape band (below), so a tablet on its side uses its width for more columns of books. */
   --content-max-books: var(--content-max-wide);
-  /* A child's home (screens/hub.css): the room its journey's traveller stands in, and the places' icons. */
-  --hub-width: 64rem;
-  --hub-stage: 12rem;
-  --hub-icon: 4rem;
-  --hub-place-height: 9rem;
   /* The round Back button in the top-left corner (BackFab, docs/layout.md): a kid tap target, as far
      in from the edges as the page's own padding (more where the screen has a notch). */
   --back-fab-size: var(--tap-target);
@@ -698,9 +717,6 @@
   :root {
     --scanner-max-height: 55vh;
     --content-max-books: var(--content-max-landscape);
-    --hub-stage: 12rem;
-    --hub-icon: 5.5rem;
-    --hub-place-height: 11.5rem;
     --spine-height: 10rem;
     --sheet-inset: var(--space-4);
   }
@@ -716,9 +732,6 @@
 @media (orientation: landscape) and (max-height: 30rem) {
   :root {
     --scanner-max-height: 50vh;
-    --hub-stage: 6.5rem;
-    --hub-icon: 3.5rem;
-    --hub-place-height: 8rem;
     --focus-info-width: 16rem;
     --shelf-cover-height: 9rem;
     /* The spine shelf: the panel in a narrower column, spines that fit about 330 px of Safari's height. */

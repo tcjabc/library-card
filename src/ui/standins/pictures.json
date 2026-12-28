@@ -1,0 +1,194 @@
+{
+  "standin-shelf": {
+    "width": 160,
+    "height": 170,
+    "files": {
+      "2": {
+        "file": "standin-shelf@3x.webp",
+        "bytes": 10430,
+        "pixels": 244800
+      },
+      "1.5": {
+        "file": "standin-shelf@3x.webp",
+        "bytes": 10430,
+        "pixels": 244800
+      }
+    }
+  },
+  "standin-library": {
+    "width": 170,
+    "height": 170,
+    "files": {
+      "2": {
+        "file": "standin-library@3x.webp",
+        "bytes": 14184,
+        "pixels": 260100
+      },
+      "1.5": {
+        "file": "standin-library@3x.webp",
+        "bytes": 14184,
+        "pixels": 260100
+      }
+    }
+  },
+  "standin-stack": {
+    "width": 150,
+    "height": 150,
+    "files": {
+      "2": {
+        "file": "standin-stack@3x.webp",
+        "bytes": 9940,
+        "pixels": 202500
+      },
+      "1.5": {
+        "file": "standin-stack@3x.webp",
+        "bytes": 9940,
+        "pixels": 202500
+      }
+    }
+  },
+  "standin-tag": {
+    "width": 166,
+    "height": 56,
+    "files": {
+      "2": {
+        "file": "standin-tag@3x.webp",
+        "bytes": 7276,
+        "pixels": 83664
+      },
+      "1.5": {
+        "file": "standin-tag@3x.webp",
+        "bytes": 7276,
+        "pixels": 83664
+      }
+    }
+  },
+  "standin-tag-large": {
+    "width": 222,
+    "height": 78,
+    "files": {
+      "2": {
+        "file": "standin-tag-large@3x.webp",
+        "bytes": 10980,
+        "pixels": 155844
+      },
+      "1.5": {
+        "file": "standin-tag-large@3x.webp",
+        "bytes": 10980,
+        "pixels": 155844
+      }
+    }
+  },
+  "standin-tag-greeting": {
+    "width": 230,
+    "height": 80,
+    "files": {
+      "2": {
+        "file": "standin-tag-greeting@3x.webp",
+        "bytes": 11122,
+        "pixels": 165600
+      },
+      "1.5": {
+        "file": "standin-tag-greeting@3x.webp",
+        "bytes": 11122,
+        "pixels": 165600
+      }
+    }
+  },
+  "standin-tag-wide": {
+    "width": 346,
+    "height": 58,
+    "files": {
+      "2": {
+        "file": "standin-tag-wide@3x.webp",
+        "bytes": 11438,
+        "pixels": 180612
+      },
+      "1.5": {
+        "file": "standin-tag-wide@3x.webp",
+        "bytes": 11438,
+        "pixels": 180612
+      }
+    }
+  },
+  "standin-tag-filter": {
+    "width": 100,
+    "height": 58,
+    "files": {
+      "2": {
+        "file": "standin-tag-filter@3x.webp",
+        "bytes": 5734,
+        "pixels": 52200
+      },
+      "1.5": {
+        "file": "standin-tag-filter@3x.webp",
+        "bytes": 5734,
+        "pixels": 52200
+      }
+    }
+  },
+  "standin-tag-chosen": {
+    "width": 100,
+    "height": 58,
+    "files": {
+      "2": {
+        "file": "standin-tag-chosen@3x.webp",
+        "bytes": 4616,
+        "pixels": 52200
+      },
+      "1.5": {
+        "file": "standin-tag-chosen@3x.webp",
+        "bytes": 4616,
+        "pixels": 52200
+      }
+    }
+  },
+  "standin-plank": {
+    "width": 382,
+    "height": 34,
+    "files": {
+      "2": {
+        "file": "standin-plank@3x.webp",
+        "bytes": 3252,
+        "pixels": 116892
+      },
+      "1.5": {
+        "file": "standin-plank@3x.webp",
+        "bytes": 3252,
+        "pixels": 116892
+      }
+    }
+  },
+  "standin-disc": {
+    "width": 64,
+    "height": 64,
+    "files": {
+      "2": {
+        "file": "standin-disc@3x.webp",
+        "bytes": 5916,
+        "pixels": 36864
+      },
+      "1.5": {
+        "file": "standin-disc@3x.webp",
+        "bytes": 5916,
+        "pixels": 36864
+      }
+    }
+  },
+  "standin-disc-due": {
+    "width": 40,
+    "height": 40,
+    "files": {
+      "2": {
+        "file": "standin-disc-due@3x.webp",
+        "bytes": 3220,
+        "pixels": 14400
+      },
+      "1.5": {
+        "file": "standin-disc-due@3x.webp",
+        "bytes": 3220,
+        "pixels": 14400
+      }
+    }
+  }
+}

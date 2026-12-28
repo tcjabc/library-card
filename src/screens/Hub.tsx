@@ -10,11 +10,8 @@ import { fmt, strings } from '../strings';
 import { PaperIcon } from '../ui/Icon';
 import { GrownUpsLink } from './GrownUpsLink';
 import { useCompletionCheck, useJourneyStatus } from './journeys/useJourneyStatus';
-import { HOME_THEME, useHomeScene } from './useHomeScene';
+import { useHomeScene } from './useHomeScene';
 import './hub.css';
-
-/** A journey's length, for its scene before one is picked. */
-const HOME_STEPS = 15;
 
 /** #/hub — a child's home screen. A grown-up's is Home in their own space (grownups/tabs/HomeTab.tsx; App sends them there). */
 export function Hub({ reader }: { reader: Reader }) {
@@ -37,76 +34,80 @@ export function Hub({ reader }: { reader: Reader }) {
     navigate('/');
   };
 
-  // Home is in the scene of the journey they're on (or the first one's, before they pick).
-  const scene = useHomeScene(journeyLoading ? null : (status?.journey.theme ?? HOME_THEME));
-  const steps = status?.journey.steps ?? HOME_STEPS;
-  const step = status?.progress ?? 0;
+  const scene = useHomeScene();
+  const theme = status?.journey.theme ?? null;
 
   return (
-    <main className="page page--kid hub">
-      {scene && <scene.parts.HomeBackdrop art={scene.art} steps={steps} step={step} />}
-      <header className="hub__header paper-card">
-        <span className="hub__face" aria-hidden="true">
-          {reader.avatar}
-        </span>
-        <h1 className="kid-title hub__greeting">{fmt(t.greeting, { name: reader.display_name })}</h1>
-      </header>
-      <nav className="hub__places" aria-label={t.navLabel}>
-        <a
-          className="hub__journey"
-          href={href(status ? '/journey' : '/journeys')}
-          onClick={(event) => {
-            if (!finish) return;
-            event.preventDefault();
-            startFinish(finish.id);
-          }}
-          aria-label={
-            status && !finish
-              ? fmt(t.journeyLabel, { journey: status.journey.title, progress: status.progress, steps: status.journey.steps })
-              : undefined
-          }
-        >
-          {scene && status ? (
-            <scene.parts.HomeTraveller art={scene.art} steps={steps} step={step} avatar={reader.avatar} />
-          ) : (
-            <span className="hub__traveller hub__traveller--none">{!journeyLoading && !status && <PaperIcon name="journey" />}</span>
-          )}
-          <span className="hub__tag paper-card">
-            <span className="hub__label">{t.journey}</span>
-            {(finish || !journeyLoading) && <span className="hub__detail">{finish ? t.journeyFinish : progress}</span>}
+    <main className="page page--kid hub" data-journey={theme ?? undefined}>
+      {scene && !journeyLoading && <scene.HomeScene theme={theme} steps={status?.journey.steps ?? 0} step={status?.progress ?? 0} avatar={reader.avatar} />}
+      <div className="hub__dim" aria-hidden="true" />
+      <div className="hub__column">
+        <header className="hub__header paper-tag paper-tag--greeting">
+          <span className="hub__face" aria-hidden="true">
+            {reader.avatar}
           </span>
-        </a>
-        <a className="hub__place paper-card" href={href('/shelf')}>
-          <PaperIcon name="books" />
-          <span className="hub__label">{t.shelf}</span>
-        </a>
-        <a
-          className="hub__place paper-card"
-          href={href('/library')}
-          aria-label={dueCount > 0 ? fmt(dueCount === 1 ? t.libraryDueOne : t.libraryDue, { count: dueCount }) : undefined}
-        >
-          <PaperIcon name="library" />
-          <span className="hub__label">{t.library}</span>
-          {dueCount > 0 && (
-            <span className="hub__badge" aria-hidden="true">
-              {dueCount}
+          <h1 className="hub__greeting">{fmt(t.greeting, { name: reader.display_name })}</h1>
+        </header>
+        <nav className="hub__places" aria-label={t.navLabel}>
+          <a
+            className="hub__journey"
+            href={href(status ? '/journey' : '/journeys')}
+            onClick={(event) => {
+              if (!finish) return;
+              event.preventDefault();
+              startFinish(finish.id);
+            }}
+            aria-label={
+              status && !finish
+                ? fmt(t.journeyLabel, { journey: status.journey.title, progress: status.progress, steps: status.journey.steps })
+                : undefined
+            }
+          >
+            {theme && <span className="hub__hero-tap" aria-hidden="true" />}
+            <span className="hub__tag paper-tag paper-tag--large">
+              <span className="hub__words">
+                <span className="hub__label">{t.journey}</span>
+                {(finish || !journeyLoading) && <span className="hub__detail">{finish ? t.journeyFinish : progress}</span>}
+              </span>
+              <PaperIcon name="next" className="hub__go" />
             </span>
-          )}
-        </a>
-        <a className="hub__place paper-card" href={href('/staircase')}>
-          <PaperIcon name="stack" />
-          <span className="hub__label">{t.staircase}</span>
-          {familyReads !== undefined && (
-            <span className="hub__detail">{fmt(familyReads === 1 ? t.familyReadsOne : t.familyReads, { count: familyReads.toLocaleString() })}</span>
-          )}
-        </a>
-      </nav>
-
-      <div className="hub__footer">
-        <button type="button" className="btn hub__not-me" onClick={notMe}>
+          </a>
+          <a className="hub__place hub__shelf" href={href('/shelf')}>
+            <span className="hub__picture" />
+            <span className="hub__tag paper-tag">
+              <span className="hub__label">{t.shelf}</span>
+            </span>
+          </a>
+          <a
+            className="hub__place hub__library"
+            href={href('/library')}
+            aria-label={dueCount > 0 ? fmt(dueCount === 1 ? t.libraryDueOne : t.libraryDue, { count: dueCount }) : undefined}
+          >
+            <span className="hub__picture" />
+            <span className="hub__tag paper-tag">
+              <span className="hub__label">{t.library}</span>
+            </span>
+            {dueCount > 0 && (
+              <span className="hub__badge paper-disc paper-disc--due" aria-hidden="true">
+                {dueCount}
+              </span>
+            )}
+          </a>
+          <a className="hub__place hub__stack" href={href('/staircase')}>
+            <span className="hub__picture" />
+            <span className="hub__tag paper-tag paper-tag--large">
+              <span className="hub__label">{t.staircase}</span>
+              {familyReads !== undefined && (
+                <span className="hub__detail">{fmt(familyReads === 1 ? t.familyReadsOne : t.familyReads, { count: familyReads.toLocaleString() })}</span>
+              )}
+            </span>
+          </a>
+        </nav>
+        <button type="button" className="hub__not-me paper-tag" onClick={notMe} aria-label={t.notMeLabel}>
+          <PaperIcon name="card" />
           {t.notMe}
         </button>
-        <GrownUpsLink className="btn hub__grown-ups" />
+        <GrownUpsLink className="hub__grown-ups paper-tag" icon />
       </div>
     </main>
   );

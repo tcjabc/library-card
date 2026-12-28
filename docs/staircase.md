@@ -34,7 +34,7 @@ unit-tested) and `src/staircase/StackOverview.tsx`; the swipe between stacks is 
   lands on **top** of the pile (and falls, below), not in the middle where its read date would put it.
 - **Order and step numbers** (`stackReadOrder`): by `countedAt`, then `read_at`, then the event id, so every device
   with the same reads builds the same pile. Step 1 is the bottom of the pile; step N is the household's Nth
-  confirmed read. The total in the title is the number of books on the pile, and the hub's "N books read together"
+  confirmed read. The total in the title is the number of books on the pile, and the hub's "N read together"
   is the same number (`countHouseholdReads`: every confirmed read in the household).
 - **Read number** (`readNumber`): 1 for a reader's first confirmed read of a book, 2 for their second, and so on (by
   `read_at`, then id); the sheet says "Read again" for 2 and up.

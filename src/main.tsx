@@ -9,6 +9,7 @@ import { trackLastInput } from './ui/quietFocus';
 import './fonts.css';
 import './theme.css';
 import './ui/base.css';
+import './ui/standins/standins.css';
 
 registerSW({ immediate: true });
 // Keep books and cover photos even when the device runs low on space. Silent either way.
