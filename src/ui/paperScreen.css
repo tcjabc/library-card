@@ -60,7 +60,8 @@
   gap: 0;
 }
 
-.page--books > *,
+/* Not dialogs: a sheet opened here is laid out by its own rules. (:where: no stronger than before.) */
+.page--books > :where(:not(dialog)),
 .books-tools > * {
   grid-column: 1 / -1;
   min-width: 0;
@@ -190,7 +191,8 @@
   min-height: var(--search-height-paper);
 }
 
-.books-tools ~ * {
+/* Not dialogs: this margin would put a sheet at the top of a phone instead of the bottom. */
+.books-tools ~ :where(:not(dialog)) {
   margin-top: var(--space-3);
 }
 

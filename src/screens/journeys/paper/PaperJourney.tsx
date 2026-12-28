@@ -172,12 +172,12 @@ export function PaperTrack({ art, journey, progress, readerId, recordId, avatar,
   // Not a household's own label: only the theme's names what's drawn there.
   const ownFirst = strings.journeys[scene.theme].stages[0];
   const finishRow = (
-    <li className={end ? 'paper-tag paper-tag--end' : 'visually-hidden'} style={end ? { top: end.y, marginLeft: end.x } : undefined}>
+    <li className={end ? 'paper-journey__label paper-journey__label--end' : 'visually-hidden'} style={end ? { top: end.y, marginLeft: end.x } : undefined}>
       <span aria-hidden="true">{up ? '🏁' : '🐚'}</span> {up ? t.finishUp : t.finishDown}
     </li>
   );
   const startRow = (
-    <li ref={progress === 0 ? here : undefined} className="paper-tag paper-tag--end" style={{ top: start.y, marginLeft: start.x }}>
+    <li ref={progress === 0 ? here : undefined} className="paper-journey__label paper-journey__label--end" style={{ top: start.y, marginLeft: start.x }}>
       {progress === 0 && <span className="visually-hidden">{t.youAreHere}</span>} {t.start}
     </li>
   );
@@ -212,7 +212,7 @@ export function PaperTrack({ art, journey, progress, readerId, recordId, avatar,
                 >
                   <StepNumber scene={scene} step={i} read={filled} pictures={pictures} />
                   {stage && (
-                    <span className="paper-tag" style={beside(near(scene.tag(i, layout, stage === ownFirst), stage))}>
+                    <span className="paper-journey__label" style={beside(near(scene.tag(i, layout, stage === ownFirst), stage))}>
                       {stage}
                     </span>
                   )}

@@ -554,7 +554,7 @@
     font-size: var(--text-xs);
   }
 
-  .books-filter__icon {
+  .family-stack .books-filter__icon {
     display: none;
   }
 }

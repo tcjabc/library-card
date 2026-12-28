@@ -143,8 +143,8 @@
   box-shadow: var(--shadow-raised);
 }
 
-/* A small paper label: a stage beside its step, the finish and the start. */
-.paper-tag {
+/* A small label: a stage beside its step, the finish and the start. (Not .paper-tag: that is every screen's cut-paper label, standins.css.) */
+.paper-journey__label {
   position: absolute;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
@@ -157,7 +157,7 @@
   white-space: nowrap;
 }
 
-.paper-tag--end {
+.paper-journey__label--end {
   left: 50%;
   transform: translateX(-50%);
   padding: var(--space-1) var(--space-3);
