@@ -194,6 +194,10 @@
   --paper-face: #f6dfae;
   --paper-go: #c65342;
   /* A child's home (screens/hub.css): each journey's sky down to the hills, and the night ones' rooftops, hills and ladder. */
+  /* The sky behind the children's other screens (paperScreen.css), and the dark laid over it at night. */
+  --shelf-sky: linear-gradient(#a9d8e6, #dff0ea);
+  --shelf-sky-shade: none;
+  --paper-tick: #2b8a3e;
   --home-sky: linear-gradient(#6fb0d6, #a9d8e6 45%, #e6f1e2 62%);
   --home-sky-redwood: linear-gradient(#6fb7c4, #a8d8d2 45%, #e6f1e2 62%);
   --home-sky-ocean: linear-gradient(#1b5f8c, #2a86a6 32%, #8fd0d0 62%);
@@ -566,6 +570,14 @@
   --spine-vary-lean-most: 3;
   /* The kids' "Find a book" field. */
   --search-height: 3.5rem;
+  /* The children's paper screens (paperScreen.css): a tag's clear margin past the page's padding, the space
+     between tags, the round buttons, a row of big tags, and the words' two sizes on them. */
+  --paper-tag-margin: 0.125rem;
+  --paper-tag-gap: 0.375rem;
+  --paper-button-size: 4rem;
+  --search-height-paper: 3.8125rem;
+  --text-paper-title: 1.5rem;
+  --text-paper-label: 1.09375rem;
   /* List rows (My Bookshelf, Library Books): at least this tall, with a cover this high. */
   --list-row-min: 4.5rem;
   --list-cover-height: 4rem;
@@ -1025,5 +1037,6 @@
 @media (prefers-color-scheme: dark) {
   :root[data-look='kids'] {
     --paper-wall: #1a2a33;
+    --shelf-sky-shade: linear-gradient(rgba(20, 21, 57, 0.92), rgba(20, 21, 57, 0.78));
   }
 }

@@ -94,6 +94,7 @@ export const PICTURES = {
   'standin-tag-filter': tag(100, 58),
   'standin-tag-chosen': tag(100, 58, '#2f6f8f'),
   'standin-plank': picture(382, 34, rect(8, 6, 366, 14, 3, '#c98a52') + rect(8, 18, 366, 6, 2, '#a5653a')),
+  'standin-plank-wide': picture(1000, 34, rect(8, 6, 984, 14, 3, '#c98a52') + rect(8, 18, 984, 6, 2, '#a5653a')),
   'standin-disc': disc(64, 31, 30, 26, CREAM),
   'standin-disc-due': disc(40, 19, 18, 15, '#d8433b'),
 };

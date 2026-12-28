@@ -90,36 +90,36 @@ export function LibraryBooks({ reader }: { reader: Reader }) {
   const focusedBorrower = focused ? borrowerOf(focused) : null;
 
   return (
-    <main className="page page--kid page--wide page--books page--wall">
+    <main className="page page--kid page--wide page--books page--sky">
       <div className="books-bar">
         <BackToHub />
-        <h1 className="kid-title books-bar__title">
+        <h1 className="paper-tag paper-tag--large books-bar__title">
           <PaperIcon name="library" /> {t.title}
         </h1>
         {anyLoans && <SearchBar value={search} onChange={setSearch} />}
+        {anyLoans && <BookViewToggle view={bookView} onChange={setBookView} />}
       </div>
 
-      {/* Mine / My house, Borrow and Return, then Grid / List: one row where the width allows. */}
+      {/* Mine / My house, then Borrow and Return: one row where the width allows. */}
       <div className="books-tools">
-        <div className="chip-row view-toggle" role="group" aria-label={t.viewLabel}>
-          <button type="button" className="chip" aria-pressed={!house} onClick={() => choose('mine')}>
+        <div className="books-filters" role="group" aria-label={t.viewLabel}>
+          <button type="button" className={`paper-tag paper-tag--${house ? 'filter' : 'chosen'} books-filter`} aria-pressed={!house} onClick={() => choose('mine')}>
             {t.viewMine}
           </button>
-          <button type="button" className="chip" aria-pressed={house} onClick={() => choose('house')}>
+          <button type="button" className={`paper-tag paper-tag--${house ? 'chosen' : 'filter'} books-filter`} aria-pressed={house} onClick={() => choose('house')}>
             {t.viewHouse}
           </button>
         </div>
 
-        <div className="action-row">
-          <button type="button" className="btn btn--primary btn--big" disabled={!store} onClick={() => setSheet('borrow')}>
+        <div className="books-filters">
+          <button type="button" className="paper-tag paper-tag--chosen books-filter books-filter--action" disabled={!store} onClick={() => setSheet('borrow')}>
             <Icon name="scan" /> {t.scanBook}
           </button>
-          <button type="button" className="btn btn--big" disabled={!store} onClick={() => setSheet('return')}>
+          <button type="button" className="paper-tag books-filter books-filter--action" disabled={!store} onClick={() => setSheet('return')}>
             <Icon name="returned" /> {t.scanToReturn}
           </button>
         </div>
 
-        {anyLoans && <BookViewToggle view={bookView} onChange={setBookView} />}
       </div>
 
       {loading ? (

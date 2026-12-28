@@ -1,0 +1,345 @@
+/*
+ * The children's paper screens (1.73.0, docs/layout.md): My Bookshelf and Library Books stand under a
+ * paper sky, with their title, search and filters on cut tags. The pictures are named in standins.css;
+ * the numbers are the mock-up's, whose phone is 390 px wide. A tag's picture has a clear margin for its
+ * shadow, so tags overlap a little and stand past the page's padding: what you see lines up.
+ */
+
+/* The sky, fixed behind the page: sun and gradient, then the clouds, thinner, with the night over all. */
+.page--sky {
+  --color-bg: transparent;
+  isolation: isolate;
+}
+
+.page--sky::before,
+.page--sky::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.page--sky::before {
+  background:
+    var(--sky-sun) right -3.125rem top -1.875rem / 7.5rem auto no-repeat,
+    var(--shelf-sky);
+}
+
+.page--sky::after {
+  background:
+    var(--shelf-sky-shade),
+    var(--sky-clouds) left -5.625rem top 6.875rem / max(40rem, 70vw) auto no-repeat,
+    var(--sky-clouds) right -4.375rem top 60vh / max(47.5rem, 80vw) auto no-repeat;
+  opacity: 0.85;
+}
+
+/* An icon on a paper disc: Back, Covers / List. */
+.paper-button {
+  --paper-icon-size: 2rem;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--paper-button-size);
+  height: var(--paper-button-size);
+  padding: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/*
+ * The header. A phone: Back, the title and Covers / List in one row, then "Find a book", then the
+ * filters; the search sticks to the top as the books scroll under it. From 40rem wide, two rows, and
+ * the first (all but the filters) sticks. Nothing is behind the tags: the books pass under them.
+ */
+.page--books {
+  max-width: var(--content-max-books);
+  display: grid;
+  grid-template-columns: calc(var(--paper-button-size) - var(--paper-tag-margin)) minmax(0, 1fr) calc(var(--paper-button-size) - var(--paper-tag-margin));
+  gap: 0;
+}
+
+.page--books > *,
+.books-tools > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.books-bar {
+  display: contents;
+}
+
+.books-bar > .paper-button {
+  grid-row: 1;
+  align-self: center;
+  margin-left: calc(-1 * var(--paper-tag-margin));
+}
+
+.books-bar > .books-bar__view {
+  grid-column: 3;
+  margin: 0 calc(-1 * var(--paper-tag-margin)) 0 0;
+}
+
+.books-bar__title {
+  --paper-icon-size: 2.1875rem;
+  grid-row: 1;
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 5.4375rem;
+  /* Under the round buttons' clear edges. */
+  margin: 0 -0.375rem;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  font-size: var(--text-paper-title);
+  line-height: 1.1;
+}
+
+.search-bar {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  min-height: var(--search-height-paper);
+  margin: -0.6875rem calc(-1 * var(--paper-tag-margin)) 0;
+}
+
+.search-bar__icon {
+  --paper-icon-size: 1.8125rem;
+  position: absolute;
+  /* The tag's clear margin grows with its picture. */
+  left: calc(2.5% + 0.375rem);
+  pointer-events: none;
+}
+
+.search-bar .search-bar__input {
+  flex: 1;
+  width: 100%;
+  min-height: var(--search-height);
+  padding: 0 var(--space-7) var(--space-1) calc(2.5% + 2.6875rem);
+  border: 0;
+  background: none;
+  color: var(--paper-ink);
+  font-size: max(var(--text-paper-label), 16px);
+  font-weight: var(--weight-bold);
+}
+
+.search-bar__input::placeholder {
+  color: var(--paper-ink-soft);
+  opacity: 1;
+}
+
+.search-bar__input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.search-bar__clear {
+  --paper-icon-size: 1.8125rem;
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--search-height);
+  height: var(--search-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.books-tools {
+  display: contents;
+}
+
+/* All / Read / Not read, Mine / My house, and Library Books' two scan buttons. */
+.books-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--paper-tag-gap);
+  margin: -0.1875rem calc(-1 * var(--paper-tag-margin)) 0;
+}
+
+.books-filter {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4) var(--space-1);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-black);
+  cursor: pointer;
+}
+
+.books-filter--action {
+  min-height: var(--search-height-paper);
+}
+
+.books-tools ~ * {
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .books-bar {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--paper-tag-gap);
+    /* The books show, and can be pressed, between the pieces. */
+    pointer-events: none;
+  }
+
+  .books-bar > * {
+    pointer-events: auto;
+  }
+
+  .books-bar__title {
+    flex: none;
+    margin: 0;
+    padding-inline: var(--space-5);
+    white-space: nowrap;
+  }
+
+  .books-bar > .search-bar {
+    position: relative;
+    top: 0;
+    z-index: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .books-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    margin-top: calc(-1 * var(--paper-tag-gap));
+  }
+
+  .books-filter {
+    flex: none;
+    padding-inline: var(--space-5);
+  }
+}
+
+/* Very narrow, or large text on a phone: the title in a row of its own under the round buttons. */
+@media (max-width: 21.5rem) {
+  .books-bar__title {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: -0.375rem calc(-1 * var(--paper-tag-margin)) 0;
+  }
+
+  .books-bar__title .paper-icon {
+    display: none;
+  }
+
+  .search-bar {
+    grid-row: 3;
+  }
+}
+
+/* The covers: a cream edge, standing on a paper plank, with the read tick on a disc at the corner. */
+.page--sky .cover-shelf {
+  --shelf-gap: 1.25rem;
+  --shelf-row-gap: 0.125rem;
+  --shelf-board-overhang: 0.375rem;
+}
+
+.page--sky .cover-shelf__probe-cell {
+  aspect-ratio: 102 / 161;
+}
+
+.page--sky .cover-shelf__row {
+  padding-bottom: 2.1875rem;
+}
+
+.page--sky .cover-shelf__row::before {
+  left: -1.25rem;
+  right: -1.25rem;
+  height: 2.25rem;
+  border-radius: 0;
+  background: var(--standin-plank) center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+
+@media (min-width: 40rem) {
+  .page--sky .cover-shelf__row::before {
+    background-image: var(--standin-plank-wide);
+  }
+}
+
+.page--sky .cover-card__state {
+  top: auto;
+  right: -0.75rem;
+  bottom: -0.5625rem;
+}
+
+.page--sky .cover-card__state .read-state {
+  flex-direction: column;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: var(--standin-disc) center / 100% 100% no-repeat;
+  box-shadow: none;
+  color: var(--paper-ink);
+  font-size: var(--text-xs);
+}
+
+.page--sky .cover-card__state .read-state + .read-state {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.page--sky .cover-card__state .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--paper-tick);
+  stroke-width: 4;
+}
+
+.page--sky .cover-card__state .read-state--many .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.page--sky .cover-card__state .read-state--waiting {
+  font-size: var(--text-lg);
+}
+
+/* A card without a picture mustn't cut its disc. */
+.page--sky .shelf-cover--empty {
+  overflow: visible;
+}
+
+.page--sky .shelf-cover--empty .cover__title {
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* A due chip says all of its date, on two lines if need be. */
+.page--sky .cover-card__below .due-chip {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+
+/* A loan's due chip has the cover's foot, so its tick is at the top. */
+.page--sky .loan-card .cover-card__state {
+  top: -0.5625rem;
+  bottom: auto;
+}

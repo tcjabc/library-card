@@ -291,9 +291,9 @@ export const en = {
   shelf: {
     title: 'My Bookshelf',
     filterLabel: 'Show books',
-    filterAll: 'All ({count})',
-    filterRead: 'Read ({count})',
-    filterUnread: 'Not read ({count})',
+    filterAll: 'All {count}',
+    filterRead: 'Read {count}',
+    filterUnread: 'Not read {count}',
     readFirst: 'I read this!',
     readAgain: 'Read again!',
     readCount: 'Read {count} times',
@@ -314,6 +314,8 @@ export const en = {
 
   /** My Bookshelf and Library Books: big covers (Covers), or a list of rows; the grown-up screens: Grid / List. */
   bookView: {
+    showCovers: 'Show as covers',
+    showList: 'Show as a list',
     label: 'Show books as',
     covers: 'Covers',
     grid: 'Grid',

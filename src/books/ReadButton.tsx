@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { fmt, strings } from '../strings';
+import { Icon } from '../ui/Icon';
 import { readButtonState } from './readFlow';
 
 /**
@@ -54,9 +55,9 @@ export function ReadState({ count, waiting }: { count: number; waiting: boolean 
   return (
     <>
       {count > 0 && (
-        <span className="read-state" role="img" aria-label={count > 1 ? fmt(t.readCount, { count }) : t.readStateLabel}>
-          {t.readTick}
-          {count > 1 && ` ${fmt(t.readTimes, { count })}`}
+        <span className={count > 1 ? 'read-state read-state--many' : 'read-state'} role="img" aria-label={count > 1 ? fmt(t.readCount, { count }) : t.readStateLabel}>
+          <Icon name="tick" />
+          {count > 1 && <span>{fmt(t.readTimes, { count })}</span>}
         </span>
       )}
       {waiting && (

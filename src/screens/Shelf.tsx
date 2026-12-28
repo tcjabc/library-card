@@ -77,13 +77,14 @@ export function Shelf({ reader }: { reader: Reader }) {
   });
 
   return (
-    <main className="page page--kid page--wide page--books page--wall">
+    <main className="page page--kid page--wide page--books page--sky">
       <div className="books-bar">
         <BackToHub />
-        <h1 className="kid-title books-bar__title">
+        <h1 className="paper-tag paper-tag--large books-bar__title">
           <PaperIcon name="books" /> {t.title}
         </h1>
         {!loading && all.length > 0 && <SearchBar value={search} onChange={setSearch} />}
+        {!loading && all.length > 0 && <BookViewToggle view={view} onChange={setView} />}
       </div>
 
       {loading ? (
@@ -96,12 +97,12 @@ export function Shelf({ reader }: { reader: Reader }) {
       ) : (
         <>
           <div className="books-tools">
-            <div className="chip-row" role="group" aria-label={t.filterLabel}>
+            <div className="books-filters" role="group" aria-label={t.filterLabel}>
               {chips.map((chip) => (
                 <button
                   key={chip.id}
                   type="button"
-                  className="chip"
+                  className={`paper-tag paper-tag--${filter === chip.id ? 'chosen' : 'filter'} books-filter`}
                   aria-pressed={filter === chip.id}
                   onClick={() => setFilter(chip.id)}
                 >
@@ -109,7 +110,6 @@ export function Shelf({ reader }: { reader: Reader }) {
                 </button>
               ))}
             </div>
-            <BookViewToggle view={view} onChange={setView} />
           </div>
 
           {visible.length === 0 ? (

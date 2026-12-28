@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { fmt, strings } from '../strings';
-import { Icon, PaperIcon } from './Icon';
+import { PaperIcon } from './Icon';
 
 interface SearchBarProps {
   value: string;
@@ -38,11 +38,11 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
   };
 
   return (
-    <div ref={bar} className="search-bar" role="search">
+    <div ref={bar} className="search-bar paper-tag paper-tag--wide" role="search">
       <label htmlFor={id} className="visually-hidden">
         {t.label}
       </label>
-      <Icon name="search" className="search-bar__icon" />
+      <PaperIcon name="search" className="search-bar__icon" />
       <input
         ref={input}
         id={id}
@@ -64,14 +64,14 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
       {value !== '' && (
         <button
           type="button"
-          className="btn btn--round btn--quiet search-bar__clear"
+          className="search-bar__clear"
           aria-label={t.clear}
           onClick={() => {
             onChange('');
             input.current?.focus();
           }}
         >
-          ✕
+          <PaperIcon name="close" />
         </button>
       )}
     </div>

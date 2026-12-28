@@ -57,25 +57,17 @@ A layout value a screen needs and doesn't find here goes into `src/theme.css` fi
 
 ## The books header (My Bookshelf, Library Books)
 
-`.page--books`, `.books-bar` and `.books-tools` in `src/ui/base.css`:
+Paper since 1.73.0 (`src/ui/paperScreen.css`): a sky with sun and clouds fixed behind the page
+(`.page--sky`, dark laid over it at night), the title, search and filters on cut tags, Back and Covers / List on
+paper discs. The tags' pictures are the stand-ins (`src/ui/standins`); their clear margins overlap.
 
-- **From 40rem wide, two slim rows** (about 140 px; the first books start at y = 152). Row 1, `.books-bar`:
-  Back, the icon and title, and "Find a book" filling the rest; the whole row sticks to the top while the books
-  scroll (the search bar's own sticking is off inside it), so a search in progress and its ✕ stay in view.
-  Row 2, `.books-tools`: the filters on the left (All / Read / Not read; Library Books' Mine / My house, then its
-  Scan a book and Scan to return buttons), Covers / List (Grid / List before 1.39.0) at the right end. It wraps where the width runs out:
-  Library Books is one row at 1280 wide and two at 960 (the buttons beside Mine / My house, Covers / List under
-  them, on the right).
-- **Narrower than 40rem** both rows are `display: contents`, so everything stacks in the page's column as
-  before and the search bar sticks on its own; the page's gap is `--space-4` there (was `--space-5`). The
-  stacked order follows the DOM: the filters now come before Covers / List.
-- Every control stays visible and at least 56 px tall (Library Books' scan buttons stay 72 px,
-  `--tap-target-lg`).
-- Measured on the tablet emulator with 155 home books (first book row y / books fully on the first screen,
-  Grid): My Bookshelf 419 / 0 → 152 / 7 at 1280×620, 419 / 0 → 152 / 5 at 960×600 and 960×560, 419 / 4 →
-  152 / 8 at 800×1100. Library Books' cards (three stacked 56 px buttons, 535–543 px tall) are taller than a
-  landscape tablet's room under the header, so its Grid still showed none fully; its List shows 3–4 (was 0–1).
-  Since 1.39.0 the cards are covers only (see the next section).
+- **A phone**: Back, the title and Covers / List in one row, "Find a book" under it, then the filters (Library
+  Books: Mine / My house, then Scan a book and Scan to return). The search sticks to the top on its own. Up to
+  21.5rem wide (a very small phone, or large text) the title has a row of its own.
+- **From 40rem wide, two slim rows** (about 150 px). Row 1, `.books-bar`: Back, the title, "Find a book" filling
+  the rest, Covers / List; the row sticks as the books scroll. Row 2, `.books-tools`: the filters and scan buttons.
+- Nothing is behind what sticks: the books pass under the tags, and can be pressed between them.
+- Every control is at least 56 px each way. Covers / List is one button that shows the other view.
 
 ## Covers / List and the book focus view (1.39.0)
 
@@ -237,6 +229,10 @@ LANDSCAPE_BAND                          elsewhere
 The Covers view of My Bookshelf and Library Books is a **cover shelf** (`src/books/shelf/CoverShelf.tsx`, pure
 parts in `shelfLayout.ts`; List is unchanged).
 
+- **Since 1.73.0** the children's shelf is paper: the plank is a picture (`--standin-plank`, a longer one from
+  40rem), covers are 102 x 161 on a 390 px phone with rows 198 apart, and the read tick stands on a disc at a
+  cover's bottom right (top right on a loan, whose due chip has the foot, on two lines if need be). The gradient
+  plank below is still the spine shelf prototype's.
 - **The look**: each row of covers stands on a plank, CSS only (a gradient between `--shelf-board-top` and
   `--shelf-board-bottom`, a faint top highlight, a soft shadow under it; light cream in light mode, dark wood in
   dark mode). The plank reaches `--shelf-board-overhang` past the row on each side. Covers keep their shape, are

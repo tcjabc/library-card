@@ -14,8 +14,12 @@
   --standin-tag-filter: url('./standin-tag-filter@3x.webp');
   --standin-tag-chosen: url('./standin-tag-chosen@3x.webp');
   --standin-plank: url('./standin-plank@3x.webp');
+  --standin-plank-wide: url('./standin-plank-wide@3x.webp');
   --standin-disc: url('./standin-disc@3x.webp');
   --standin-disc-due: url('./standin-disc-due@3x.webp');
+  /* Finished art, from the journeys: the sun and clouds of the children's sky (paperScreen.css). */
+  --sky-sun: url('../../screens/journeys/paper/redwood/sun@1x.webp');
+  --sky-clouds: url('../../screens/journeys/paper/balloon/clouds-low@1x.webp');
 }
 
 .paper-tag {
@@ -23,7 +27,7 @@
   border: 0;
   background:
     var(--tag-picture, var(--standin-tag)) center / 100% 100% no-repeat,
-    linear-gradient(var(--tag-sheet), var(--tag-sheet)) center 38% / 88% 62% no-repeat;
+    linear-gradient(var(--tag-sheet), var(--tag-sheet)) center 38% / 82% 60% no-repeat;
   box-shadow: none;
   color: var(--paper-ink);
   font-weight: var(--weight-black);

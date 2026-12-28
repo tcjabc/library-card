@@ -1,12 +1,18 @@
 import { strings } from '../strings';
-import { ViewToggle, type ViewOption } from '../ui/ViewToggle';
-import { BOOK_VIEWS, type BookView } from './bookView';
+import { PaperIcon } from '../ui/Icon';
+import type { BookView } from './bookView';
 
-const ICONS: Record<(typeof BOOK_VIEWS)[number], string> = { covers: '▦', list: '☰' };
-
-const OPTIONS: readonly ViewOption<BookView>[] = BOOK_VIEWS.map((view) => ({ view, icon: ICONS[view], label: strings.bookView[view] }));
-
-/** Covers / List on My Bookshelf and Library Books (src/books/bookView.ts). */
+/** Covers / List on My Bookshelf and Library Books (src/books/bookView.ts): one paper disc that shows, and turns to, the other view. */
 export function BookViewToggle({ view, onChange }: { view: BookView; onChange: (view: BookView) => void }) {
-  return <ViewToggle view={view} onChange={onChange} options={OPTIONS} />;
+  const next: BookView = view === 'list' ? 'covers' : 'list';
+  return (
+    <button
+      type="button"
+      className="paper-disc paper-button books-bar__view"
+      aria-label={next === 'list' ? strings.bookView.showList : strings.bookView.showCovers}
+      onClick={() => onChange(next)}
+    >
+      <PaperIcon name={next} />
+    </button>
+  );
 }

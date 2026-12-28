@@ -159,6 +159,22 @@
       }
     }
   },
+  "standin-plank-wide": {
+    "width": 1000,
+    "height": 34,
+    "files": {
+      "2": {
+        "file": "standin-plank-wide@3x.webp",
+        "bytes": 6050,
+        "pixels": 306000
+      },
+      "1.5": {
+        "file": "standin-plank-wide@3x.webp",
+        "bytes": 6050,
+        "pixels": 306000
+      }
+    }
+  },
   "standin-disc": {
     "width": 64,
     "height": 64,
