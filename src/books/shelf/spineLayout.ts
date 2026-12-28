@@ -67,8 +67,8 @@ export const SLIPCASE_BOOKS: readonly [number, number] = [2, 4];
 export const SPINE_ROOM_QUERY = '(min-width: 30rem) and (min-height: 18rem)';
 
 /** A book's spine width as a share of --spine-width: its thickness in the pile over the reference book's. */
-export function spineWidthScale(isbn: string): number {
-  return bookThickness(isbn) / THICKNESS;
+export function spineWidthScale(isbn: string, pages: number | null = null): number {
+  return bookThickness(isbn, pages) / THICKNESS;
 }
 
 /** A set's slipcase: as thick as its books (2 to 4 of them), each the reference thickness. */

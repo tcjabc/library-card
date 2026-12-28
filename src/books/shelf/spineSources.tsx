@@ -3,7 +3,7 @@ import { SetSheet, ShelfSet } from '../../collections/KidsSet';
 import { progressOf } from '../../collections/load';
 import { progressText, setCover, shortProgressText } from '../../collections/setDisplay';
 import { groupShelf, type ShelfItem } from '../../collections/shelfItems';
-import { useDataQuery, type DataStore, type Loan, type Reader } from '../../data';
+import { bookPages, useDataQuery, type DataStore, type Loan, type Reader } from '../../data';
 import { useToday } from '../../lib/clock';
 import { getLibraryView } from '../../library/libraryView';
 import { loansInView } from '../../library/loans';
@@ -11,6 +11,7 @@ import { LoanActions, LoanCard, LoanFocusChips } from '../../screens/library/Loa
 import { LIBRARY_TABLES, loadLibrary } from '../../screens/library/libraryData';
 import { useLoanActions } from '../../screens/library/useLoanActions';
 import { loadShelf, SHELF_TABLES, type ShelfEntry } from '../../screens/shelfData';
+import { pagesAtOpening } from '../../staircase/bookShapes';
 import { fmt, strings } from '../../strings';
 import { CoverCard } from '../CoverCard';
 import { ReadButton, ReadState } from '../ReadButton';
@@ -42,6 +43,7 @@ export function useHomeSpines(reader: Reader): SpineSource {
   const query = useCallback((s: DataStore) => loadShelf(s, reader.household_id, reader.id), [reader.household_id, reader.id]);
   const { data, store, loading } = useDataQuery(query, SHELF_TABLES);
   const { read, pending, sheet, waiting } = useReadAction(store, reader);
+  const [drawnPages] = useState(pagesAtOpening);
   const [openSet, setOpenSet] = useState<string | null>(null);
 
   const titleOf = (entry: ShelfEntry) => entry.book?.title ?? strings.shelf.thisBook;
@@ -84,6 +86,7 @@ export function useHomeSpines(reader: Reader): SpineSource {
         return {
           key: it.key,
           seed: isbn,
+          pages: drawnPages(isbn, bookPages(entry.book)),
           title,
           authors: entry.book?.authors ?? [],
           coverUrl: entry.book?.cover_url ?? null,
@@ -93,7 +96,7 @@ export function useHomeSpines(reader: Reader): SpineSource {
           label: [title, readStateText(count, waiting.has(isbn))].filter(Boolean).join(', '),
         };
       }),
-    [items, progress, waiting, data],
+    [items, progress, waiting, data, drawnPages],
   );
 
   const onRead = (isbn: string, title: string, click: MouseEvent<HTMLElement>) => read(isbn, title, countOf(isbn) > 0, click);
@@ -172,6 +175,7 @@ export function useLibrarySpines(reader: Reader): SpineSource {
   const { read, pending, withPending, sheet, waiting } = useReadAction(store, reader);
   const titleOf = useCallback((loan: Loan) => data?.books.get(loan.isbn)?.title ?? strings.shelf.thisBook, [data]);
   const { loanButtons } = useLoanActions(store, reader, withPending, titleOf);
+  const [drawnPages] = useState(pagesAtOpening);
   const view = getLibraryView(reader.id);
   const loans = useMemo(() => loansInView(data?.loans ?? [], view, reader.id).active, [data, view, reader.id]);
   const byKey = useMemo(() => new Map(loans.map((loan) => [loan.id, loan])), [loans]);
@@ -187,6 +191,7 @@ export function useLibrarySpines(reader: Reader): SpineSource {
         return {
           key: loan.id,
           seed: loan.isbn,
+          pages: drawnPages(loan.isbn, bookPages(book)),
           title,
           authors: book?.authors ?? [],
           coverUrl: book?.cover_url ?? null,
@@ -196,7 +201,7 @@ export function useLibrarySpines(reader: Reader): SpineSource {
           label: [title, readStateText(count, waiting.has(loan.isbn))].filter(Boolean).join(', '),
         };
       }),
-    [loans, data, waiting],
+    [loans, data, waiting, drawnPages],
   );
 
   const focusParts = (book: SpineShelfBook) => {

@@ -10,7 +10,7 @@ import { thud, vibrationMs } from '../../staircase/dropMotion';
 import { playThud, vibrateLanding } from '../../staircase/dropSound';
 import { useStackCovers } from '../../staircase/coverSetting';
 import { useStackGap } from '../../staircase/gapSetting';
-import { BIGGEST_SHAPED_BOOK } from '../../staircase/bookShapes';
+import { BIGGEST_SHAPED_BOOK, pagesAtOpening } from '../../staircase/bookShapes';
 import { useStackShapes } from '../../staircase/shapeSetting';
 import { useStackSky } from '../../staircase/skySetting';
 import { useStackGround } from '../../staircase/groundSetting';
@@ -182,6 +182,7 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
   const showList = useCallback(() => setNoCanvas(true), []);
   const sounds = useStackSounds();
 
+  const [drawnPages] = useState(pagesAtOpening);
   // The household's whole pile (oldest first), then the view the filters pick from it.
   const all = useMemo(
     () =>
@@ -193,9 +194,9 @@ export default function FamilyStack({ reader }: { reader: Reader }) {
             { title: t.stackUntitled, avatar: t.stackNoAvatar },
             (isbn) => data.books.get(isbn)?.cover_url,
             (isbn) => bookPages(data.books.get(isbn)),
-          )
+          ).map((item) => ({ ...item, drawnPages: drawnPages(item.isbn, item.pages ?? null) }))
         : [],
-    [data],
+    [data, drawnPages],
   );
   // Mine needs someone signed in; the route always has a reader, but never show "Mine" without one.
   const canMine = Boolean(reader.id);

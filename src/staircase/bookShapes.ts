@@ -2,8 +2,8 @@
  * Books shaped like their covers (pure, unit-tested; every constant in one place). A book's
  * footprint, its spine length (W) and its depth (D), comes from its cover's shape, width ÷ height
  * = D / W, at a fixed area, so tall picture books, square books and wide landscape books look it.
- * Its thickness varies a little from a hash of the book (its ISBN, or no-ISBN key), never from the
- * cover: a cover arriving late changes only that book's footprint, never the pile's height.
+ * Its thickness comes from its page count, or varies a little from a hash of the book (its ISBN, or
+ * no-ISBN key) when it has none, always between the same limits; never from the cover: a cover arriving late changes only that book's footprint, never the pile's height.
  * The approved mock-up's defaults. Units are the stack's world units (px in the pile).
  */
 import { bookShape, mixedHash, type BookShape } from './stackModel';
@@ -71,22 +71,46 @@ export function thicknessHash(bookKey: string): number {
   return mixedHash(`thickness|${bookKey}`) / 2 ** 32;
 }
 
-/** A book's thickness: THICKNESS × (1 + VARIETY × (hv − 0.5) × 0.9), hv its hash. */
-export function bookThickness(bookKey: string, variety = VARIETY): number {
+/** A book this short (pages) is as thin as books get, and one this long as thick; between, by proportion (each doubling adds the same). */
+export const PAGES_RANGE: readonly [number, number] = [24, 600];
+
+/**
+ * A book's thickness: from its page count, between THINNEST and THICKEST; without one,
+ * THICKNESS × (1 + VARIETY × (hv − 0.5) × 0.9), hv its hash.
+ */
+export function bookThickness(bookKey: string, pages: number | null = null, variety = VARIETY): number {
+  if (pages) {
+    const [short, long] = PAGES_RANGE;
+    const share = Math.log(Math.min(long, Math.max(short, pages)) / short) / Math.log(long / short);
+    return THINNEST + (THICKEST - THINNEST) * share;
+  }
   return THICKNESS * (1 + variety * (thicknessHash(bookKey) - 0.5) * VARIETY_SPAN);
 }
 
+/**
+ * The page counts a screen's books are drawn from: each book's as it was when the screen first had
+ * it, so a count that arrives (a lookup, another device) never moves an open pile or row. Make one
+ * per opening (useState).
+ */
+export function pagesAtOpening(): (bookKey: string, pages: number | null) => number | null {
+  const first = new Map<string, number | null>();
+  return (bookKey, pages) => {
+    if (!first.has(bookKey)) first.set(bookKey, pages);
+    return first.get(bookKey) ?? null;
+  };
+}
+
 /** A book shaped by its cover: the standard footprint until the cover's shape is known. */
-export function shapedBook(bookKey: string): BookShape {
-  return { width: STANDARD_WIDTH, depth: STANDARD_DEPTH, thickness: bookThickness(bookKey), yaw: 0, x: 0, z: 0 };
+export function shapedBook(bookKey: string, pages: number | null = null): BookShape {
+  return { width: STANDARD_WIDTH, depth: STANDARD_DEPTH, thickness: bookThickness(bookKey, pages), yaw: 0, x: 0, z: 0 };
 }
 
 /**
  * A pile book's shape: with cover shapes, shaped by its book (thickness) and later its cover
  * (footprint); without, the seeded size it had before (stackModel.bookShape, by household and key).
  */
-export function pileShape(coverShapes: boolean, seed: string, item: { key: string; isbn: string }): BookShape {
-  return coverShapes ? shapedBook(item.isbn) : bookShape(seed, item.key);
+export function pileShape(coverShapes: boolean, seed: string, item: { key: string; isbn: string; drawnPages?: number | null }): BookShape {
+  return coverShapes ? shapedBook(item.isbn, item.drawnPages) : bookShape(seed, item.key);
 }
 
 /**

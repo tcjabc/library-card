@@ -475,6 +475,9 @@ at the latest frame.
   failure or 429 stops both for a day; "no count" is remembered on the device for 30 days
   (`library-card:page-lookups`). Found counts are saved ten at a time. "About this book" saves its count too, and a
   grown-up can type one in "Fix this book" (Books has a "No page count" filter).
+- **Thickness** (`bookShapes.bookThickness`): 24 pages or fewer is the thinnest book, 600 or more the thickest, each
+  doubling adding the same, within the limits below. A count that arrives while a pile or shelf is open changes the
+  spine at the next opening (`pagesAtOpening`).
 
 ## Page edges
 

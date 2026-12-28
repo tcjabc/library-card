@@ -30,6 +30,8 @@ export interface SpineBook {
   key: string;
   /** Picks the placeholder colour when this device doesn't know the cover's own (the ISBN; a set's id). */
   seed: string;
+  /** Its page count when the row opened: its thickness (missing or null: from its ISBN). */
+  pages?: number | null;
   title: string;
   coverUrl: string | null;
   /** The reader's confirmed reads, and whether a read waits for a grown-up's check. */
@@ -981,7 +983,7 @@ function RoomWood() {
 
 const Spine = memo(function Spine({ book, index, id, selected, palette, vary }: { book: SpineBook; index: number; id: string; selected: boolean; palette: ShelfPalette; vary: Vary }) {
   const style = {
-    '--spine-w': book.set ? slipcaseWidthScale(book.set.books) : spineWidthScale(book.seed),
+    '--spine-w': book.set ? slipcaseWidthScale(book.set.books) : spineWidthScale(book.seed, book.pages),
     '--spine-h': book.set ? 1 : spineHeightScale(book.key),
     // A wider gap: the book drawn thinner in its box, to the other side (the box never changes).
     ...(vary.slack > 0 && { '--spine-slack': vary.slack.toFixed(3), '--spine-slack-start': vary.side < 0 ? 1 : 0 }),

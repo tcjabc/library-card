@@ -63,8 +63,8 @@ export function readDay(iso: string, zone: string): string {
  * How a book lies in the pile: its spine's height (px, from its thickness in every Bookstack), length
  * and how far in it lies (shares of the pile's width), the same each time.
  */
-export function lying(item: Pick<StackItem, 'key' | 'isbn'>): { height: number; length: number; inset: number } {
+export function lying(item: Pick<StackItem, 'key' | 'isbn' | 'drawnPages'>): { height: number; length: number; inset: number } {
   const share = (text: string) => mixedHash(text) / 2 ** 32;
   const length = 0.76 + 0.18 * share(`length|${item.isbn}`);
-  return { height: Math.round(bookThickness(item.isbn) * 1.42), length, inset: (0.94 - length) * share(`inset|${item.key}`) };
+  return { height: Math.round(bookThickness(item.isbn, item.drawnPages) * 1.42), length, inset: (0.94 - length) * share(`inset|${item.key}`) };
 }

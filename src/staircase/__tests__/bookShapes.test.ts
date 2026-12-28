@@ -133,7 +133,7 @@ describe('thickness', () => {
   });
 
   it('variety 0: every book 28', () => {
-    expect(bookThickness('anything', 0)).toBe(28);
+    expect(bookThickness('anything', null, 0)).toBe(28);
   });
 });
 

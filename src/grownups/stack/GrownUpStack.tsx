@@ -8,6 +8,7 @@ import { useToday } from '../../lib/clock';
 import { currentTimeZone } from '../../lib/timezone';
 import { href } from '../../router';
 import { FAMILY, STACK_WHENS, filterStack, stackPeriod, type StackWhen } from '../../staircase/stackFilter';
+import { pagesAtOpening } from '../../staircase/bookShapes';
 import { PagesTotal } from '../../staircase/PagesTotal';
 import { pagesText, pagesTotal } from '../../staircase/stackPages';
 import type { StackItem } from '../../staircase/stackItems';
@@ -41,8 +42,10 @@ export default function GrownUpStack({ store, reader }: { store: DataStore; read
   const [details, setDetails] = useState<StackItem | null>(null);
   const query = useCallback((s: DataStore) => loadMyStack(s, reader.id), [reader.id]);
   const { data } = useDataQuery(query, ['read_events', 'books', 'covers']);
+  const [drawnPages] = useState(pagesAtOpening);
+  const mine = useMemo(() => (data?.items ?? []).map((item) => ({ ...item, drawnPages: drawnPages(item.isbn, item.pages ?? null) })), [data, drawnPages]);
   const period = useMemo(() => stackPeriod(when, today), [when, today]);
-  const months = useMemo(() => byMonth(filterStack(data?.items ?? [], FAMILY, period, zone), zone, today, strings.app.locale), [data, period, zone, today]);
+  const months = useMemo(() => byMonth(filterStack(mine, FAMILY, period, zone), zone, today, strings.app.locale), [mine, period, zone, today]);
   const pages = useMemo(() => pagesTotal(months.flatMap((m) => m.items)), [months]);
   const count = months.reduce((n, m) => n + m.items.length, 0);
   const [year, month] = today.split('-').map(Number);
@@ -108,6 +111,7 @@ function shelfBook(item: StackItem, data: Data, zone: string): SpineShelfBook {
   return {
     key: item.key,
     seed: item.isbn,
+    pages: item.drawnPages,
     title: item.title,
     authors: data.books.get(item.isbn)?.authors ?? [],
     coverUrl: item.cover ?? null,

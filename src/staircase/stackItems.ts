@@ -43,6 +43,8 @@ export interface StackItem {
   cover?: string | null;
   /** The book's page count (typed or found), if it has one. */
   pages?: number | null;
+  /** The page count its spine's thickness is drawn from (bookShapes.pagesAtOpening). */
+  drawnPages?: number | null;
 }
 
 export interface StackReaderInfo {
