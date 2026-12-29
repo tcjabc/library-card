@@ -18,6 +18,7 @@ import {
   type TravellerArt,
   type TravellerPlace,
 } from '../../../journeys/paperScene';
+import { HOP_MS } from '../../../journeys/travelDriver';
 import type { Pictures } from './pictures';
 import { rowPlace, skyTransform, stepOrder, wholeSky } from './paperStyle';
 import type { Scroller } from './usePaperFrames';
@@ -30,8 +31,7 @@ import type { Scroller } from './usePaperFrames';
  * faster). Only transforms and opacity change; the pictures' blur and shadows are baked in.
  */
 
-/** How long a move to the next step takes, and the zoom (ms). */
-export const HOP_MS = 700;
+/** How long the zoom takes (ms). */
 const ZOOM_MS = 800;
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
@@ -294,22 +294,31 @@ interface TravellerProps {
   badge?: ReactNode;
   /** Where it is on its way, for the art it wears: the start or the way, by its step, unless the finish says so. */
   place?: TravellerPlace;
+  /** The journey screen moves it itself, from the start (useTraveller.ts): the parts it moves. */
+  driven?: TravellerParts;
+  onTap?: () => void;
+}
+
+export interface TravellerParts {
+  body: RefObject<HTMLDivElement | null>;
+  turn: RefObject<HTMLDivElement | null>;
+  face: RefObject<HTMLSpanElement | null>;
 }
 
 /** The traveller: at rest at its step, moving to the next when the step changes. */
-export function Traveller({ scene, steps, step, tier, pictures, badge, place = step <= 0 ? 'start' : 'way' }: TravellerProps) {
-  const body = useRef<HTMLDivElement>(null);
-  const turn = useRef<HTMLDivElement>(null);
-  const face = useRef<HTMLSpanElement>(null);
+export function Traveller({ scene, steps, step, tier, pictures, badge, place = step <= 0 ? 'start' : 'way', driven, onTap }: TravellerProps) {
+  const own: TravellerParts = { body: useRef<HTMLDivElement>(null), turn: useRef<HTMLDivElement>(null), face: useRef<HTMLSpanElement>(null) };
+  const { body, turn, face } = driven ?? own;
   const last = useRef({ steps, step });
   const { traveller } = scene;
   const { rest } = layoutOf(scene, steps);
-  const at = rest(step);
+  const at = rest(driven ? 0 : step);
+  const still = tier === 'still' || driven !== undefined;
 
   useLayoutEffect(() => {
     const before = last.current;
     last.current = { steps, step };
-    if (before.steps !== steps || before.step === step || tier === 'still' || !body.current || !turn.current) return;
+    if (before.steps !== steps || before.step === step || still || !body.current || !turn.current) return;
     const from = rest(before.step);
     const to = rest(step);
     const hop = body.current.animate({ transform: traveller.path(from, to).map((p) => move(p.x, p.y)) }, { duration: HOP_MS, easing: 'cubic-bezier(0.35, 0, 0.45, 1)' });
@@ -321,7 +330,7 @@ export function Traveller({ scene, steps, step, tier, pictures, badge, place = s
       hop.cancel();
       facing.forEach((animation) => animation?.cancel());
     };
-  }, [traveller, rest, step, steps, tier]);
+  }, [traveller, rest, step, steps, still, body, turn, face]);
 
   const ambient = tier === 'full' || tier === 'no-close';
   const { box } = traveller;
@@ -344,14 +353,14 @@ export function Traveller({ scene, steps, step, tier, pictures, badge, place = s
             // About its feet.
             transformOrigin: `50% ${-y}px`,
             backgroundImage: pictures.background(pic),
-            opacity: when && !when.includes(place) ? 0 : undefined,
+            opacity: !driven && when && !when.includes(place) ? 0 : undefined,
           }}
         />
       );
     });
   return (
-    <div ref={body} className="paper-traveller" style={{ top: at.y, marginLeft: at.x }} aria-hidden="true">
-      <div ref={turn} className="paper-traveller__turn" style={{ left: box.x, top: box.y, width: box.w, height: box.h, transform: `scaleX(${side})` }}>
+    <div ref={body} className={`paper-traveller${driven ? ' paper-traveller--driven' : ''}`} style={{ top: at.y, marginLeft: at.x }} aria-hidden="true">
+      <div ref={turn} className={`paper-traveller__turn${onTap ? ' paper-traveller__turn--tap' : ''}`} onClick={onTap} style={{ left: box.x, top: box.y, width: box.w, height: box.h, transform: `scaleX(${side})` }}>
         <div className={`paper-traveller__body${ambient && traveller.idle === 'bob' ? ' paper-traveller__body--bobbing' : ''}`}>
           {!some && <span className="paper-traveller__plain">{traveller.emoji}</span>}
           {art(traveller.art.filter((a) => !a.front))}

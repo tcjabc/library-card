@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { useDataQuery, type Book, type DataStore, type Reader } from '../../data';
 import { journeyOnScreen } from '../../journeys/finishRecord';
 import { stageAt } from '../../journeys/journeys';
+import { deviceStorage, readSeenStep } from '../../journeys/journeySeen';
+import { hoppedStep } from '../../journeys/savedHops';
 import { isPaper, sceneForJourney } from '../../journeys/scene';
 import { booksToGo } from '../../journeys/progress';
 import { href, navigate } from '../../router';
@@ -95,8 +97,9 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
   const paper = isPaper(journey) && !paperFailed;
 
   /** What a step's row says and shows, on either track. */
-  const row = (step: number) => {
-    const fill = fillByStep.get(step);
+  const row = (step: number, hopped: number) => {
+    // A book whose hop is still waiting (journeys/savedHops.ts): its step isn't done yet.
+    const fill = step <= hopped ? fillByStep.get(step) : undefined;
     const book = fill ? bookByIsbn.get(fill.isbn) : undefined;
     const title = book?.title ?? strings.shelf.thisBook;
     return {
@@ -104,7 +107,7 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
       stage: stageAt(journey, step),
       cover: fill ? <BookCover title={title} coverUrl={book?.cover_url ?? null} /> : null,
       filled: fill !== undefined,
-      current: step === progress,
+      current: step === hopped,
     };
   };
   const trackLabel = fmt(t.trackLabel, { journey: journey.title, progress, steps: journey.steps });
@@ -117,22 +120,23 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
       <span>{down ? t.finishDown : t.finishUp}</span>
     </li>
   );
-  const startRow = (
-    <li ref={progress === 0 ? here : undefined} className="journey-track__end">
-      {progress === 0 && <Avatar reader={reader} />}
+  const startRow = (at: number) => (
+    <li ref={at === 0 ? here : undefined} className="journey-track__end">
+      {at === 0 && <Avatar reader={reader} />}
       <span>{t.start}</span>
     </li>
   );
 
-  const plainTrack = (
+  /** Without the paper art there are no hops: it's the reader's progress. While that's loading, the last hopped step. */
+  const plainTrack = (at: number) => (
     <ol
       ref={track}
       className={`journey-track${down ? ' journey-track--down' : ''}`}
       aria-label={trackLabel}
     >
-      {down ? startRow : finish}
+      {down ? startRow(at) : finish}
       {ordered.map((step) => {
-        const { label, stage, cover, filled, current } = row(step);
+        const { label, stage, cover, filled, current } = row(step, at);
         return (
           <li
             key={step}
@@ -151,7 +155,7 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
           </li>
         );
       })}
-      {down ? finish : startRow}
+      {down ? finish : startRow(at)}
     </ol>
   );
 
@@ -180,7 +184,7 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
 
         {paper ? (
           <ArtFailed where="journey" onFail={onPaperFailed}>
-            <Suspense fallback={<IfSlow>{plainTrack}</IfSlow>}>
+            <Suspense fallback={<IfSlow>{plainTrack(hoppedStep(readSeenStep(deviceStorage(), reader.id, status.record.id), progress))}</IfSlow>}>
               <PaperJourney
                 key={status.record.id}
                 journey={journey}
@@ -195,7 +199,7 @@ export function JourneyScreen({ reader }: { reader: Reader }) {
             </Suspense>
           </ArtFailed>
         ) : (
-          plainTrack
+          plainTrack(progress)
         )}
       </main>
     </>

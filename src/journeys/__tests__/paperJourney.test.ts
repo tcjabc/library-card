@@ -1,8 +1,9 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PaperTrack } from '../../screens/journeys/paper/PaperJourney';
 import { strings } from '../../strings';
+import { journeySeenKey } from '../journeySeen';
 import { JOURNEYS } from '../journeys';
 import { standardJourneyDefinition } from '../resolve';
 import { ARTS } from './paperArts';
@@ -23,7 +24,7 @@ describe.each(ARTS)('$name: the paper track', ({ art }) => {
         recordId: 'j',
         avatar: '🦊',
         label: 'The track',
-        row: (step: number) => ({ label: `Step ${step}.`, stage: step === stage.step ? stage.label : null, cover: step <= progress ? 'cover' : null, filled: step <= progress, current: step === progress }),
+        row: (step: number, hopped: number) => ({ label: `Step ${step}.`, stage: step === stage.step ? stage.label : null, cover: step <= hopped ? 'a cover' : null, filled: step <= hopped, current: step === hopped }),
         onFail: () => {},
       }),
     );
@@ -45,6 +46,18 @@ describe.each(ARTS)('$name: the paper track', ({ art }) => {
       expect(html).toContain(strings.journey.start);
       expect(html).toContain(art.scene.direction === 'up' ? strings.journey.finishUp : strings.journey.finishDown);
     }
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens at the last hopped step: a book whose hop is waiting looks not done', () => {
+    vi.stubGlobal('window', { localStorage: { getItem: (key: string) => (key === journeySeenKey('r', 'j') ? '3' : null), setItem: () => {} } });
+    const html = markup(8, 6);
+    expect(html.match(/paper-step--read/g)).toHaveLength(3);
+    expect(html.match(/a cover/g)).toHaveLength(3);
+    expect(html).toMatch(/aria-label="Step 3\."[^>]*aria-current="step"|aria-current="step"[^>]*aria-label="Step 3\."/);
+    // The seen step can be past an undone read.
+    expect(markup(8, 2).match(/paper-step--read/g)).toHaveLength(2);
   });
 
   it('says where the reader is before the first book', () => {

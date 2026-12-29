@@ -42,6 +42,7 @@ The oldest browsers are Chrome / Edge 103 and Safari 15.4 (see CLAUDE.md, "Build
 | `--stack-rail-width-compact` | 16.5rem | The same rail in `PHONE_LANDSCAPE_BAND`: still Back, the mode button and the sound button on one row, the filters one under another. |
 | `--stack-switch-width` | 16rem | The Bookstack's stack switcher's least width over the pile (portrait), so its arrows stay put. |
 | `--back-fab-size` / `--back-fab-inset` | 3.5rem (`--tap-target`) / 1rem (`--space-4`) | The round Back button (`BackFab`, `.back-fab`): fixed in the top-left corner, as far in as the page's padding (more on a notched screen). The journey screen since 1.38.0. |
+| `--paper-hop-height` | 4.5rem | "Hop!" on a paper journey (`.paper-hop`): fixed in the bottom right corner, clear of the safe areas (docs/journeys.md, "Saved hops"). |
 | `--segmented-height` / `--segmented-height-compact` | 3rem / 2.75rem | Segmented rows; compact in the phone rail. |
 | `--scanner-max-height` | 70vh, 55svh in `LANDSCAPE_BAND`, 50svh in `PHONE_LANDSCAPE_BAND` | The reader card scanner on the splash. Every other camera is in the scan sheet, sized by the room it has. |
 | `--tap-target` / `--tap-target-lg` | 3.5rem / 4.5rem | Kid tap targets (56 px at least). |

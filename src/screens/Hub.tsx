@@ -9,7 +9,7 @@ import { signOutGrownUpReader } from '../session/grownUpReader';
 import { fmt, strings } from '../strings';
 import { PaperIcon } from '../ui/Icon';
 import { GrownUpsLink } from './GrownUpsLink';
-import { useCompletionCheck, useJourneyStatus } from './journeys/useJourneyStatus';
+import { useCompletionCheck, useJourneyStatus, useWaitingHops } from './journeys/useJourneyStatus';
 import { useHomeScene } from './useHomeScene';
 import './hub.css';
 
@@ -25,7 +25,9 @@ export function Hub({ reader }: { reader: Reader }) {
   const { status, loading: journeyLoading, store } = useJourneyStatus(reader.id);
   // A finished journey put off with "Later": the tile opens its finish, whatever journey is going now.
   const finish = useDueFinishes(reader.id)[0];
-  const progress = status ? fmt(t.journeyProgress, { progress: status.progress, steps: status.journey.steps }) : t.journeyPick;
+  const hops = useWaitingHops(reader.id, status);
+  const waiting = hops > 0 ? fmt(hops === 1 ? t.journeyHopsOne : t.journeyHops, { count: hops }) : null;
+  const progress = status ? (waiting ?? fmt(t.journeyProgress, { progress: status.progress, steps: status.journey.steps })) : t.journeyPick;
   useCompletionCheck(store, reader.id);
 
   const notMe = () => {
@@ -59,7 +61,7 @@ export function Hub({ reader }: { reader: Reader }) {
             }}
             aria-label={
               status && !finish
-                ? fmt(t.journeyLabel, { journey: status.journey.title, progress: status.progress, steps: status.journey.steps })
+                ? fmt(waiting ? t.journeyLabelHops : t.journeyLabel, { journey: status.journey.title, progress: status.progress, steps: status.journey.steps, hops: waiting ?? '' })
                 : undefined
             }
           >

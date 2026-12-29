@@ -2,6 +2,9 @@ import { useCallback, useEffect } from 'react';
 import { useDataQuery, type DataStore, type ReaderJourney } from '../../data';
 import { watchJourneyCompletion } from '../../journeys/completion';
 import { loadJourney, type ResolvedJourney } from '../../journeys/resolve';
+import { isPaper } from '../../journeys/paperThemes';
+import { hoppedStep, hopsWaiting } from '../../journeys/savedHops';
+import { deviceStorage, readSeenStep, writeSeenStep } from '../../journeys/journeySeen';
 import { filledSteps, journeyProgress, type FilledStep } from '../../journeys/progress';
 
 export interface JourneyStatus {
@@ -45,4 +48,19 @@ export function useJourneyStatus(readerId: string) {
  */
 export function useCompletionCheck(store: DataStore | null, readerId: string): void {
   useEffect(() => (store ? watchJourneyCompletion(store, readerId) : undefined), [store, readerId]);
+}
+
+/**
+ * The hops waiting on this device for a reader's journey (savedHops.ts), read when the screen shows. An
+ * undone read lowers the step hopped to, so the next book is a hop again.
+ */
+export function useWaitingHops(readerId: string, status: JourneyStatus | null): number {
+  const seen = status && isPaper(status.journey) ? readSeenStep(deviceStorage(), readerId, status.record.id) : null;
+  const recordId = status?.record.id;
+  const progress = status?.progress ?? 0;
+  const undone = recordId !== undefined && seen !== null && seen > progress;
+  useEffect(() => {
+    if (undone) writeSeenStep(deviceStorage(), readerId, recordId, hoppedStep(seen, progress));
+  }, [undone, readerId, recordId, seen, progress]);
+  return hopsWaiting(seen, progress);
 }

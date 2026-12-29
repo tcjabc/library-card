@@ -143,6 +143,96 @@
   box-shadow: var(--shadow-raised);
 }
 
+/* The book's cover pops on as its hop lands. */
+.paper-row__cover--landing {
+  animation: paper-pop var(--duration-paper-pop) cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+}
+
+@keyframes paper-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* A hop lands before its step takes its colour. */
+.paper-journey .paper-piece--arriving {
+  animation-delay: 0s;
+}
+
+.paper-page--still .paper-row__cover--landing {
+  animation: none;
+}
+
+/* Only heard as they're reached. */
+.paper-row:focus:not(:focus-visible),
+.paper-journey__label:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* The traveller, moved by the page and by hops (useTraveller.ts). It turns round at a step. */
+.paper-traveller--driven .paper-traveller__turn,
+.paper-traveller--driven .paper-badge__face {
+  transition: transform var(--duration-fast) linear;
+}
+
+.paper-traveller--driven[data-place='start'] [data-when]:not([data-when~='start']),
+.paper-traveller--driven[data-place='way'] [data-when]:not([data-when~='way']) {
+  opacity: 0;
+}
+
+.paper-traveller__turn--tap {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hop!: the one big button, in the corner a thumb reaches, across from Back. */
+.paper-hop {
+  position: fixed;
+  z-index: 7;
+  right: max(var(--space-3), env(safe-area-inset-right));
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--paper-hop-height);
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-3) var(--space-5);
+  font-family: inherit;
+  font-size: var(--text-paper-title);
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  /* Quick taps are hops, not a zoom. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform var(--duration-fast) ease-out;
+}
+
+.paper-hop:active {
+  transform: scale(0.95);
+}
+
+.paper-hop__count {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.125rem 0.25rem 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-black);
+  line-height: 1;
+}
+
+.paper-hop:focus-visible {
+  outline: var(--border-thick) solid var(--paper-cream);
+  outline-offset: 0;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 0.375rem var(--paper-icon-ink);
+}
+
 /* A small label: a stage beside its step, the finish and the start. (Not .paper-tag: that is every screen's cut-paper label, standins.css.) */
 .paper-journey__label {
   position: absolute;

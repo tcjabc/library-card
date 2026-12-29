@@ -226,6 +226,7 @@
   --paper-number-read: #4a2a18;
   --paper-number-unread: #55624f;
   --duration-paper-zoom: 800ms;
+  --duration-paper-pop: 350ms;
   /* The finish's dusk, behind "Well Done" in stars. */
   --paper-dusk: rgba(21, 24, 69, 0.68);
   --duration-paper-twinkle: 1100ms;
@@ -437,6 +438,8 @@
   --splash-top: 0rem;
   --splash-gap: var(--space-4);
   --splash-scan-height: 6rem;
+  /* A journey's Hop! button. */
+  --paper-hop-height: 4.5rem;
   --reader-tile-width: 10rem;
   --reader-tile-width-many: 7.25rem;
   /* Tiles in the grown-ups' own-journey form: at least this wide, wrapping to fit. */

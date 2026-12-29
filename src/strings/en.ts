@@ -114,6 +114,10 @@ export const en = {
     journeyFinish: 'See your finish!',
     journeyProgress: '{progress} of {steps} books',
     journeyLabel: 'My Journey: {journey}, {progress} of {steps} books',
+    /** Books read whose hop this child hasn't made on this device yet (1.80.0). */
+    journeyHops: '{count} hops waiting!',
+    journeyHopsOne: '1 hop waiting!',
+    journeyLabelHops: 'My Journey: {journey}, {progress} of {steps} books. {hops}',
     notMe: 'Not you?',
     notMeLabel: 'Not you? Scan your card',
     libraryDue: 'Library Books: {count} books due soon or overdue',
@@ -155,6 +159,12 @@ export const en = {
     customDefaultName: '{theme} · {count} books',
     start: 'Start',
     youAreHere: 'You are here',
+    // Saved hops (1.80.0): one for each book read since the last hop on this device.
+    hop: 'Hop!',
+    hopsLeft: '{count} hops waiting',
+    hopsLeftOne: '1 hop waiting',
+    hopLanded: '{step}. {hops}',
+    hopsDone: 'All hops done',
     // A finished journey waiting to be seen (1.55.0): the question, and the still pictures' button.
     finishedTitle: 'You finished {journey}!',
     finishedTitleUnknown: 'You finished your journey!',

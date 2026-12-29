@@ -1,8 +1,8 @@
 /**
  * The journey step a reader last saw on this device (pure, unit-tested; the
- * Family Staircase's stackSeen.ts pattern): so the journey screen's scene can
- * settle once from the old step to the new one, and never replays on every
- * visit. Device-local, per reader and per journey (its record id, so a new
+ * Family Staircase's stackSeen.ts pattern). On a paper journey it's the last step
+ * hopped to, written only as each hop lands (savedHops.ts). A drawn scene settles
+ * once from it to the new step, and never replays on every visit. Device-local, per reader and per journey (its record id, so a new
  * journey starts fresh): localStorage `library-card:journey-seen:<readerId>:<recordId>`,
  * not synced, not in backups, cleared by "Reset this device" with the app's
  * other `library-card:` keys.
@@ -35,6 +35,15 @@ export interface JourneySeenStorage {
   setItem(key: string, value: string): void;
 }
 
+/** This device's own storage, or null when the browser won't let the app use it. */
+export const deviceStorage = (): Storage | null => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
 /** Reads and writes one reader's seen step for one journey; storage errors mean "nothing seen" and "not saved". */
 export function readSeenStep(storage: JourneySeenStorage | null, readerId: string, recordId: string): number | null {
   try {
@@ -48,7 +57,7 @@ export function writeSeenStep(storage: JourneySeenStorage | null, readerId: stri
   try {
     storage?.setItem(journeySeenKey(readerId, recordId), String(Math.max(0, Math.floor(step))));
   } catch {
-    // No storage: the settle may play again next time.
+    // No storage: it may play again next time.
   }
 }
 

@@ -313,7 +313,7 @@ longer than `MAX_TRAVEL` / 28 steps take the whole 640 px
   the layer's inner box with `will-change` only while it runs. First visit: no settle. It never replays: the seen
   step is recorded on every visit, whatever the motion setting. While the screen is open, a step change (a read
   arriving) settles too.
-- **The seen step** (`journeySeen.ts`): localStorage `library-card:journey-seen:<readerId>:<journeyRecordId>`, the
+- **The seen step** (`journeySeen.ts`; a paper journey uses it differently, "Saved hops"): localStorage `library-card:journey-seen:<readerId>:<journeyRecordId>`, the
   step the reader last saw for that journey (a new journey starts fresh). Device-local: not synced, not in backups,
   cleared by "Reset this device" with the app's other `library-card:` keys. Decided while rendering by reading only,
   written in an effect (the Bookstack's `stackSeen.ts` pattern).
@@ -410,9 +410,7 @@ What follows is said of Redwood; the others work the same way.
   Each step is a row of one labelled list, with the plain track's own labels (`row` in `JourneyScreen.tsx`): the number
   on the trunk, the cover opposite the branch, the stage under it. A tree shorter than the screen stands on its bottom
   edge. In the landscape band the title block keeps its side column and the tree is in the middle of the rest.
-- **The squirrel** wears the reader's avatar on a badge. It hops to a new step once per step change since the reader
-  last saw the screen (the settle's rule, `journeySeen.ts`), when the pictures are up; while the screen is open, a read
-  arriving hops too.
+- **The squirrel** wears the reader's avatar on a badge. It moves with the page and by hops: "Saved hops", below.
 - **Back to front**: sky and forest (fixed; the forest slides one repeat and starts again), the tree, butterflies, the
   track, blurred close leaves, dark mode's one see-through sheet (`--paper-dim`: the art has one version), the title
   block. Butterflies pass behind the numbers and covers. What passes in front is hidden while off screen.
@@ -442,6 +440,32 @@ What follows is said of Redwood; the others work the same way.
   changed one is fetched again after an update.
 - **Failures**: a picture that can't load is a CSS background that doesn't show. Without the trunk or the crown, or
   without the chunk, the screen is the plain track (`onFail`, `ArtFailed.tsx`), tried again when it next opens.
+
+### Saved hops (since 1.80.0)
+
+On every paper journey a child makes the hops themself: one for each confirmed read this device hasn't hopped yet, which is
+progress minus the seen step (`journeySeen.ts`). Progress, "books to go", completion and the finish never wait for them.
+
+- **Where**: `src/journeys/savedHops.ts` (the count, and where the traveller is at each scroll position) and
+  `src/journeys/travelDriver.ts` (following, hopping, queueing; the browser is passed in), both pure and unit-tested;
+  `paper/useTraveller.ts` joins them to the page, `paper/HopButton.tsx` is the button.
+- **The seen step** is the last one hopped to. It's written only as a hop lands, so leaving in the middle of one keeps it. With
+  nothing stored the screen starts at the current progress with no hops; a journey started on this device is given 0
+  (`JourneyGallery.tsx`). An undone read lowers it, with no hop, on the journey screen or at home.
+- **Opening**: the last hopped step is in the middle, or as near as the page can go.
+- **"Hop!"** (`.paper-hop`) stays in the bottom right corner with the number waiting, and goes with the last one. Tapping the
+  traveller hops too. One tap is one step: the page glides with it, then the step takes its colour and its cover pops on. Quick
+  taps queue. If the page is elsewhere it first glides back to the last hopped step. Moving the page during a hop lets go of it.
+- **A step whose hop is waiting looks not done**: no colour, no cover, and screen readers hear only its number. They hear
+  how many hops are waiting as the screen opens, and each landing.
+- **Home**: the journey tag says "3 hops waiting!" in place of "8 of 15 books"; its label for screen readers says both. The
+  scene itself shows the reader's progress.
+- **Scrolling**: the traveller goes along its own path, level with the middle of the view, from Start to the last hopped step.
+  Near an end the page can't centre it goes twice as fast, so it's at the very end when the page is. When the page stops
+  (`SCROLL_IDLE_MS`) it settles on the nearest whole step; the page itself isn't moved. A page with under 12 px of scroll a step isn't followed.
+- **Cost**: one transform a frame, straight to the traveller, and React hears only of a landing. The loop stops when it has settled.
+- **Still** (reduced motion, Motion and decoration None, or slow frames): it stays at the last hopped step, and a hop lands at once.
+- **Without the paper art** the plain track shows the reader's whole progress, with no hops; they're kept for next time.
 
 ### Home (1.72.0)
 

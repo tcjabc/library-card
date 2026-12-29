@@ -1,7 +1,8 @@
 import { PaperIcon } from '../../ui/Icon';
 import { useCallback, useState } from 'react';
-import { useDataQuery, type DataStore, type Reader } from '../../data';
+import { useDataQuery, type DataStore, type Reader, type ReaderJourney } from '../../data';
 import { JOURNEYS, type Journey } from '../../journeys/journeys';
+import { deviceStorage, writeSeenStep } from '../../journeys/journeySeen';
 import { builtInThemeOf, completedByTheme, listedCustomJourneys, standardJourneyDefinition, startBuiltIn, type ResolvedJourney } from '../../journeys/resolve';
 import { useCustomJourneys } from '../../journeys/useCustomJourneys';
 import { startSteps } from '../../journeys/startFlow';
@@ -38,11 +39,13 @@ export function JourneyGallery({ reader }: { reader: Reader }) {
   const [starting, setStarting] = useState<ResolvedJourney | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const run = async (begin: (s: DataStore) => Promise<unknown>) => {
+  const run = async (begin: (s: DataStore) => Promise<ReaderJourney>) => {
     if (!store || busy) return;
     setBusy(true);
     try {
-      await begin(store);
+      const record = await begin(store);
+      // Started here, so every book from now on is a hop to make here.
+      writeSeenStep(deviceStorage(), reader.id, record.id, 0);
       navigate('/journey');
     } catch (error) {
       console.error('[journey] start failed', error);
