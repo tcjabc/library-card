@@ -6,7 +6,7 @@ import { Scanner, type ScanResult } from '../scan/Scanner';
 import { signInGrownUpReader } from '../session/grownUpReader';
 import { looksLikePairingCode } from '../sync/pairingCode';
 import { fmt, strings } from '../strings';
-import { Icon } from '../ui/Icon';
+import { Icon, PaperIcon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { GrownUpSignIn } from './GrownUpSignIn';
 import { GrownUpsLink } from './GrownUpsLink';
@@ -15,6 +15,8 @@ import { LaunchShelf } from './LaunchShelf';
 import { splashTiles, type SplashTile } from './splashTiles';
 
 const NOTICE_MS = 3500;
+/** More readers than this get smaller tiles, three to a row on a phone. */
+const MANY_READERS = 4;
 
 /**
  * #/ — the big "Scan your library card!" button and a tile for each reader.
@@ -45,26 +47,26 @@ function ReaderPicker() {
   };
 
   return (
-    <main className={`page page--kid page--wall splash${launch.zoomed ? ' splash--launch-zoom' : ''}`}>
+    <main className={`page page--kid page--sky splash splash--home${launch.zoomed ? ' splash--launch-zoom' : ''}`}>
       <header className="splash__header">
         <LaunchShelf shown={launch.shown} zoom={launch.zoomAllowed} onZoom={launch.onZoom} onEnd={launch.onEnd} />
         <h1 className="visually-hidden">{strings.app.name}</h1>
       </header>
       <div className="splash__content">
-        <a className="btn btn--primary btn--big splash__scan" href={href('/scan')}>
+        <a className="splash__scan paper-tag paper-tag--scan" href={href('/scan')}>
           <Icon name="scan" /> {t.title}
         </a>
         {tiles.length > 0 && (
-          <section className="stack" aria-labelledby="splash-readers">
-            <h2 className="splash__who" id="splash-readers">
+          <section className="splash__readers" aria-labelledby="splash-readers">
+            <h2 className="splash__who paper-tag" id="splash-readers">
               {t.whoIsReading}
             </h2>
-            <ul className="reader-tiles">
+            <ul className={tiles.length > MANY_READERS ? 'reader-tiles reader-tiles--many' : 'reader-tiles'}>
               {tiles.map((tile) => (
                 <li key={tile.reader.id}>
                   <button
                     type="button"
-                    className="reader-tile"
+                    className="reader-tile paper-tag paper-tag--tile"
                     aria-label={
                       tile.signIn === 'card'
                         ? fmt(t.tileCard, { name: tile.reader.display_name })
@@ -74,14 +76,15 @@ function ReaderPicker() {
                   >
                     <span className="reader-tile__avatar" aria-hidden="true">
                       {tile.reader.avatar}
-                      {tile.signIn === 'card' && <span className="reader-tile__badge">💳</span>}
+                      {tile.signIn === 'card' && <PaperIcon name="card" className="reader-tile__badge" />}
                     </span>
                     <span className="reader-tile__name" aria-hidden="true">
                       {tile.reader.display_name}
                     </span>
                     {tile.signIn === 'tap' && toCheck > 0 && (
                       <span className="reader-tile__to-check" aria-hidden="true">
-                        📝 {fmt(t.tileCount, { count: toCheck })}
+                        <Icon name="check" />
+                        {fmt(t.tileCount, { count: toCheck })}
                       </span>
                     )}
                   </button>
@@ -136,7 +139,7 @@ function CardScanner() {
   );
 
   return (
-    <main className="page page--kid page--wall splash">
+    <main className="page page--kid page--sky splash">
       <header className="splash__header">
         <p className="splash__emoji" aria-hidden="true">
           {forReader?.avatar ?? '📚'}

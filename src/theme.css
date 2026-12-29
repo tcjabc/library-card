@@ -233,10 +233,10 @@
   --paper-dim: transparent;
 
   /* The launch shelf: wood, the shelf's back, and eight book colours (each 4:1 or more on the back). */
-  --launch-wood: #b07a45;
-  --launch-wood-shade: #8a5c31;
+  --launch-wood: #c98a52;
+  --launch-wood-shade: #a5653a;
   --launch-back: #5a3a22;
-  --launch-shadow: rgba(0, 0, 0, 0.18);
+  --launch-shadow: rgba(27, 20, 12, 0.42);
   --launch-book-1: #f08a5d;
   --launch-book-2: #f6c744;
   --launch-book-3: #5cc6a3;
@@ -245,16 +245,21 @@
   --launch-book-6: #b9a2e6;
   --launch-book-7: #a5d56c;
   --launch-book-8: #ffd98a;
-  --launch-book-band: rgba(255, 255, 255, 0.55);
+  --launch-book-band: rgba(255, 246, 223, 0.75);
+  /* Cut paper: a light and a dark edge, and the soft shadow under a piece. */
+  --launch-cut: inset 0.0625rem 0.0625rem 0 rgba(255, 255, 255, 0.45), inset -0.0625rem -0.0625rem 0 rgba(0, 0, 0, 0.16);
+  --launch-lift: 0.0625rem 0.125rem 0.1875rem var(--launch-shadow);
+  --launch-back-shade: inset 0 0.25rem 0.5rem var(--launch-shadow);
   --launch-shelf-width: 15rem;
   --launch-shelf-height: 6rem;
   --launch-shelf-width-compact: 9rem;
   --launch-shelf-height-compact: 3.5rem;
-  --launch-frame: 0.375rem;
+  --launch-frame: 0.5rem;
+  --launch-overhang: 0.25rem;
+  --launch-corner: 0.125rem;
   --launch-book-gap: 0.125rem;
   --launch-book-radius: 0.125rem;
   --launch-band-height: 0.1875rem;
-  --launch-shadow-drop: 0.125rem;
 
   /* Family Staircase: a colour per reader (picked from the reader id). */
   /* Eight clearly different hues, so siblings never look alike. */
@@ -428,7 +433,13 @@
   --avatar-size: 2.75rem;
   --avatar-size-lg: 5.5rem;
   --avatar-size-sm: 2rem;
-  /* Reader tiles on the splash: at least this wide, wrapping to fit. */
+  /* The opening screen: from the top to the bookcase, between its parts, and the readers' tiles. */
+  --splash-top: 0rem;
+  --splash-gap: var(--space-4);
+  --splash-scan-height: 6rem;
+  --reader-tile-width: 10rem;
+  --reader-tile-width-many: 7.25rem;
+  /* Tiles in the grown-ups' own-journey form: at least this wide, wrapping to fit. */
   --reader-tile-min: 7rem;
   --reader-tile-avatar: 4rem;
   /* "By myself" / "With help": side by side while each gets at least this. */
@@ -912,7 +923,8 @@
     --launch-book-6: #9a85c6;
     --launch-book-7: #86b153;
     --launch-book-8: #d9b56a;
-    --launch-book-band: rgba(255, 255, 255, 0.35);
+    --launch-book-band: rgba(255, 246, 223, 0.55);
+    --launch-cut: inset 0.0625rem 0.0625rem 0 rgba(255, 255, 255, 0.28), inset -0.0625rem -0.0625rem 0 rgba(0, 0, 0, 0.24);
     /* Clouds at dusk: tinted by the last of the light, shaded towards the evening. */
     --stack-cloud: #8c7c9f;
     --stack-cloud-shade: #5d5578;

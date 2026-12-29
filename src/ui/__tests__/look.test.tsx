@@ -20,6 +20,7 @@ describe('the look', () => {
     expect(lookFor('/shelf', { kind: 'grown_up' })).toBe('plain');
     expect(lookFor('/shelf', { kind: 'child' })).toBe('kids');
     expect(lookFor('/', { kind: 'grown_up' })).toBe('kids');
+    expect(lookFor('/scan', { kind: 'grown_up' })).toBe('kids');
   });
 
   it('gives every colour it changes a dark version', () => {

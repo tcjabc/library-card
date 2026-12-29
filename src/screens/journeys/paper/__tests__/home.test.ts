@@ -39,9 +39,9 @@ describe('a child’s home in their journey’s scene', () => {
 
   it('the stand-in pictures are named in one stylesheet, and precached', () => {
     const css = readFileSync('src/ui/standins/standins.css', 'utf8');
-    const list = Object.keys(JSON.parse(readFileSync('src/ui/standins/pictures.json', 'utf8')) as object);
+    const list = Object.values(JSON.parse(readFileSync('src/ui/standins/pictures.json', 'utf8')) as Record<string, { files: Record<string, { file: string }> }>);
     expect(list.length).toBeGreaterThan(0);
-    for (const name of list) expect(css).toContain(`url('./${name}@3x.webp')`);
+    for (const { files } of list) for (const { file } of Object.values(files)) expect(css).toContain(`url('./${file}')`);
     expect(readFileSync('vite.config.ts', 'utf8')).toContain("'assets/standin-*.webp'");
   });
 });

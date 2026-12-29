@@ -143,6 +143,102 @@
       }
     }
   },
+  "standin-tag-scan": {
+    "width": 374,
+    "height": 104,
+    "files": {
+      "2": {
+        "file": "standin-tag-scan@3x.webp",
+        "bytes": 10480,
+        "pixels": 350064
+      },
+      "1.5": {
+        "file": "standin-tag-scan@3x.webp",
+        "bytes": 10480,
+        "pixels": 350064
+      }
+    }
+  },
+  "standin-tile": {
+    "width": 166,
+    "height": 166,
+    "files": {
+      "2": {
+        "file": "standin-tile@3x.webp",
+        "bytes": 15948,
+        "pixels": 248004
+      },
+      "1.5": {
+        "file": "standin-tile@3x.webp",
+        "bytes": 15948,
+        "pixels": 248004
+      }
+    }
+  },
+  "standin-sun": {
+    "width": 350,
+    "height": 350,
+    "files": {
+      "2": {
+        "file": "standin-sun@1x.webp",
+        "bytes": 6622,
+        "pixels": 122500
+      },
+      "1.5": {
+        "file": "standin-sun@1x.webp",
+        "bytes": 6622,
+        "pixels": 122500
+      }
+    }
+  },
+  "standin-clouds": {
+    "width": 960,
+    "height": 210,
+    "files": {
+      "2": {
+        "file": "standin-clouds@1x.webp",
+        "bytes": 5466,
+        "pixels": 201600
+      },
+      "1.5": {
+        "file": "standin-clouds@1x.webp",
+        "bytes": 5466,
+        "pixels": 201600
+      }
+    }
+  },
+  "standin-paper": {
+    "width": 64,
+    "height": 64,
+    "files": {
+      "2": {
+        "file": "standin-paper@2x.webp",
+        "bytes": 19446,
+        "pixels": 16384
+      },
+      "1.5": {
+        "file": "standin-paper@2x.webp",
+        "bytes": 19446,
+        "pixels": 16384
+      }
+    }
+  },
+  "standin-wood": {
+    "width": 240,
+    "height": 24,
+    "files": {
+      "2": {
+        "file": "standin-wood@2x.webp",
+        "bytes": 11312,
+        "pixels": 23040
+      },
+      "1.5": {
+        "file": "standin-wood@2x.webp",
+        "bytes": 11312,
+        "pixels": 23040
+      }
+    }
+  },
   "standin-plank": {
     "width": 382,
     "height": 34,

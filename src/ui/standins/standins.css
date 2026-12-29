@@ -13,13 +13,17 @@
   --standin-tag-wide: url('./standin-tag-wide@3x.webp');
   --standin-tag-filter: url('./standin-tag-filter@3x.webp');
   --standin-tag-chosen: url('./standin-tag-chosen@3x.webp');
+  --standin-tag-scan: url('./standin-tag-scan@3x.webp');
+  --standin-tile: url('./standin-tile@3x.webp');
+  --standin-paper: url('./standin-paper@2x.webp');
+  --standin-wood: url('./standin-wood@2x.webp');
   --standin-plank: url('./standin-plank@3x.webp');
   --standin-plank-wide: url('./standin-plank-wide@3x.webp');
   --standin-disc: url('./standin-disc@3x.webp');
   --standin-disc-due: url('./standin-disc-due@3x.webp');
-  /* Finished art, from the journeys: the sun and clouds of the children's sky (paperScreen.css). */
-  --sky-sun: url('../../screens/journeys/paper/redwood/sun@1x.webp');
-  --sky-clouds: url('../../screens/journeys/paper/balloon/clouds-low@1x.webp');
+  /* Finished art, copied from the journeys: the sun and clouds of the children's sky (paperScreen.css). */
+  --sky-sun: url('./standin-sun@1x.webp');
+  --sky-clouds: url('./standin-clouds@1x.webp');
 }
 
 .paper-tag {
@@ -27,7 +31,7 @@
   border: 0;
   background:
     var(--tag-picture, var(--standin-tag)) center / 100% 100% no-repeat,
-    linear-gradient(var(--tag-sheet), var(--tag-sheet)) center 38% / 82% 60% no-repeat;
+    linear-gradient(var(--tag-sheet), var(--tag-sheet)) center 38% / var(--tag-sheet-size, 82% 60%) no-repeat;
   box-shadow: none;
   color: var(--paper-ink);
   font-weight: var(--weight-black);
@@ -54,6 +58,20 @@
   --tag-picture: var(--standin-tag-chosen);
   --tag-sheet: var(--paper-icon-ink);
   color: var(--paper-cream);
+}
+
+/* The opening screen's one big button, in the children's blue. */
+.paper-tag--scan {
+  --tag-picture: var(--standin-tag-scan);
+  --tag-sheet: var(--paper-icon-ink);
+  --tag-sheet-size: 94% 80%;
+  color: var(--paper-cream);
+}
+
+/* A square card: a reader's tile. */
+.paper-tag--tile {
+  --tag-picture: var(--standin-tile);
+  --tag-sheet-size: 88% 87%;
 }
 
 .paper-disc {

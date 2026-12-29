@@ -1,6 +1,25 @@
-# The launch shelf (since 1.22.0)
+# The opening screen and its launch shelf (since 1.22.0)
 
-The splash's header is a bookcase. On a cold start of the app it assembles and fills with books,
+## The screen (paper since 1.79.0)
+
+`#/` wears the children's paper look for everyone; a grown-up's plain look starts after their PIN (`lookFor`,
+`src/ui/look.ts`). `Splash.tsx`, styles in `src/ui/base.css` (`.splash--home`), pieces from `src/ui/standins`.
+
+- **Sky**: `.page--sky`, as My Bookshelf; `#/scan` has it too, with its own layout unchanged. Its sun and clouds are
+  copies of the journeys', precached with the stand-ins, so they show offline.
+- **Pieces**: the scan button is one large blue tag (`paper-tag--scan`), "Who's reading?" a small tag, each reader a
+  card (`paper-tag--tile`) with their emoji face. A child's card has the `card` PaperIcon; a grown-up's reads to check
+  use the `check` icon. Each piece has its plain colour under its picture, so words are on paper from the first frame.
+- **Laid out from the top, never centred up and down**: the readers load after the first frame and must not move the
+  bookcase (its zoom is measured once) or the button. From 46rem tall the parts spread out by `vh` and the Grown-ups
+  link stands at the foot; the pieces don't stretch.
+- **Tiles**: two to a row on a phone, three with more than four readers (`MANY_READERS`). A phone on its side has
+  lower tiles, the name beside the face, so four readers and the link fit without scrolling. Tall and wide
+  (40 x 50rem) has bigger pieces.
+
+## The shelf
+
+The screen's header is a bookcase. On a cold start of the app it assembles and fills with books,
 large in the middle of the screen, then zooms out into its place while the rest of the splash fades
 in (since 1.28.0); after that (and whenever it doesn't play) it is simply the finished shelf. It is
 decorative and never holds anything up: the intro ends at 1.8 s, any tap or key ends it at once, and
@@ -65,15 +84,19 @@ shelf); every tap after that works as usual. The plan and the measurements behin
   1,800 ms (`--launch-zoom-start`, `--duration-launch-zoom`, ease-in-out); the content fades in from
   1,350 to 1,800 ms. Reduced: the books fade in, 20 ms apart, 260 ms each (600 ms). Never more than
   2 s (`LAUNCH_CAP_MS`, tested).
+- **Paper (1.79.0)**: every part is a plain colour with its edges and shadow in CSS (`--launch-cut`, `--launch-lift`:
+  static, never animated), and over it a small see-through grain picture (`--standin-paper` on the sides and books,
+  `--standin-wood` on the boards and back). One grain suits every colour, light and dark. Nothing waits for them: until
+  they load the shelf is the same without grain. No filters or blend modes.
 - **Art**: plain HTML boxes, no SVG: a back, two sides, three boards and two rows of nine books of
   varied widths and heights (every third with a pale band). Only `transform` and `opacity` animate,
   each part one animation with `fill-mode: backwards`, so the natural layout is the finished shelf and
   finishing early just removes the class. `will-change` only while it plays. 25 animated parts with
   the case's zoom (at most 25), about 30 elements. `aria-hidden`, `pointer-events: none`, no text.
 - **Sizes**: `--launch-shelf-width` 15 rem by `--launch-shelf-height` 6 rem; on a phone on its side
-  (the splash header is one row, `max-height: 30rem`) 9 by 3.5 rem. No viewport units.
+  (the splash header is one row, `max-height: 30rem`) 9 by 3.5 rem; tall and wide (40 x 50rem) 20 by 8 rem. No viewport units.
 - **Colours**: tokens only, light and dark: `--launch-wood`, `--launch-wood-shade`,
-  `--launch-back`, `--launch-shadow`, `--launch-book-band` and `--launch-book-1` … `-8` (each book
+  `--launch-back`, `--launch-shadow`, `--launch-cut`, `--launch-book-band` and `--launch-book-1` … `-8` (each book
   colour 4:1 or more against the back in both themes; a test keeps it at 3:1 or more). The books take
   the palette in steps of three, so neighbours differ and all eight appear.
 

@@ -75,7 +75,15 @@ describe('the launch shelf’s markup', () => {
   it('takes every colour from a --launch-* token: no colour in the markup itself', () => {
     expect(playing).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(playing).not.toMatch(/\b(rgb|hsl)a?\(/i);
-    expect(playing).toMatch(/background:var\(--launch-book-\d\)/);
+    expect(playing).toMatch(/--book:var\(--launch-book-\d\)/);
+  });
+
+  // 1.79.0: the paper grain is a picture over a plain colour, so the shelf is right before any picture loads.
+  it('has a plain colour under every picture, and no filter or blend mode', () => {
+    const pictured = [...css.matchAll(/([^{}]+)\{([^{}]*var\(--standin-[^{}]*)\}/g)];
+    expect(pictured.map((m) => m[1].trim().split('\n').pop())).toEqual(['.launch-shelf__back', '.launch-shelf__side', '.launch-shelf__board', '.launch-shelf__book']);
+    for (const [, selector, body] of pictured) expect(body, selector.trim()).toMatch(/background: var\(--(launch-(back|wood)|book)\) var\(--standin-/);
+    expect(css).not.toMatch(/filter:|blend-mode:|mask/);
   });
 
   it('every colour token it uses (markup and stylesheet) has a light and a dark value', () => {

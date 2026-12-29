@@ -1,5 +1,7 @@
 /*
- * The launch shelf (LaunchShelf.tsx, docs/launch.md): the splash's header, a bookcase of plain boxes.
+ * The launch shelf (LaunchShelf.tsx, docs/launch.md): the splash's header, a bookcase cut from paper.
+ * Every part is a plain colour with its edges and shadow, right on its own; the grain laid over it is a small
+ * see-through picture (standins.css) that nothing waits for. No filters or blend modes.
  * Its natural layout is the finished shelf; while it plays (.launch-shelf--full or --reduced) each
  * part runs one animation with fill-mode backwards, from where it starts to that layout, so
  * finishing early just removes the class. Only transform and opacity animate (the compositor runs
@@ -29,8 +31,9 @@
   right: 0;
   bottom: 0;
   left: 0;
-  border-radius: var(--radius-sm);
-  background: var(--launch-back);
+  border-radius: var(--launch-corner);
+  background: var(--launch-back) var(--standin-wood) center / 100% 50%;
+  box-shadow: var(--launch-back-shade);
 }
 
 .launch-shelf__side {
@@ -38,8 +41,9 @@
   top: 0;
   bottom: 0;
   width: var(--launch-frame);
-  border-radius: var(--launch-frame);
-  background: var(--launch-wood);
+  border-radius: var(--launch-corner);
+  background: var(--launch-wood) var(--standin-paper);
+  box-shadow: var(--launch-cut), var(--launch-lift);
 }
 
 .launch-shelf__side--left {
@@ -55,9 +59,16 @@
   left: 0;
   right: 0;
   height: var(--launch-frame);
-  border-radius: var(--launch-frame);
-  background: var(--launch-wood);
-  box-shadow: 0 var(--launch-shadow-drop) 0 var(--launch-shadow);
+  border-radius: var(--launch-corner);
+  background: var(--launch-wood) var(--standin-wood) center / 100% 100%;
+  box-shadow: var(--launch-cut), var(--launch-lift);
+}
+
+/* The top and the foot reach a little past the sides, as on the children's own bookshelf. */
+.launch-shelf__board--top,
+.launch-shelf__board--bottom {
+  left: calc(var(--launch-overhang) * -1);
+  right: calc(var(--launch-overhang) * -1);
 }
 
 .launch-shelf__board--top {
@@ -70,7 +81,7 @@
 
 .launch-shelf__board--bottom {
   bottom: 0;
-  background: var(--launch-wood-shade);
+  background-color: var(--launch-wood-shade);
 }
 
 /* The books stand on the boards, side by side; a dropping book shows only inside its shelf. */
@@ -98,6 +109,8 @@
   position: relative;
   flex: none;
   border-radius: var(--launch-book-radius) var(--launch-book-radius) 0 0;
+  background: var(--book) var(--standin-paper);
+  box-shadow: var(--launch-cut), var(--launch-lift);
 }
 
 .launch-shelf__book--band::after {

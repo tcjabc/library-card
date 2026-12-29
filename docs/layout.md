@@ -145,7 +145,8 @@ The ground stands on the foot of the screen and the sky takes what's left. `--sc
 
 `:root[data-look='kids']` at the end of `theme.css`: cream pieces with a small hard shadow, brown ink, one
 blue, Nunito first. By night the pieces are the dark colours at the top of the file. `.page--wall` is the
-paper wall behind the sign-in screen, the bookshelf, Library Books, the gallery and the Bookstack's header.
+paper wall behind the gallery and the Bookstack's header; the opening screen, its card scanner, the bookshelf and
+Library Books have the sky (`.page--sky`).
 `PaperIcon` (`ui/Icon.tsx`) draws an icon of the one set (`ui/icons.ts`) cut from paper; reader faces stay emoji.
 The covers' cream edges and the planks are tokens (`--shelf-cover-shadow`, `--shelf-board-*`).
 

@@ -95,7 +95,7 @@ export function LaunchShelf({
         <span
           key={i}
           className={`launch-shelf__book${hasBand(i) ? ' launch-shelf__book--band' : ''}`}
-          style={{ width: `${width}%`, height: `${height}%`, background: bookColours[i], '--i': i } as CSSProperties}
+          style={{ width: `${width}%`, height: `${height}%`, '--book': bookColours[i], '--i': i } as CSSProperties}
         />
       );
     });

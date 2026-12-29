@@ -3,7 +3,9 @@
  * mock-ups and meant to be replaced by the final art. They're baked into src/ui/standins, one folder on its own;
  * its README says how to swap them. Drawn as plain SVG with one filter, the mock-ups' own, not paper.mjs's.
  */
+import { PICTURES as BALLOON } from './balloon.mjs';
 import { raw } from './parts.mjs';
+import { PICTURES as REDWOOD } from './redwood.mjs';
 
 const PAPER =
   '<filter id="p" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">' +
@@ -83,6 +85,17 @@ const tag = (width, height, fill = CREAM) => {
 };
 const disc = (size, x, y, r, fill) => picture(size, size, `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" filter="url(#p)"/>`);
 
+/**
+ * The opening screen's bookcase (screens/launchShelf.css): see-through grain laid over the plain colours of its wood
+ * and books, so one small picture suits every colour, by day and night. Paper is a tile; wood is stretched along a board.
+ */
+const specks = (id, seed, frequency, colour, channel, gain, floor) =>
+  `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="3" seed="${seed}" result="n${id}"/>` +
+  `<feColorMatrix in="n${id}" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${channel === 'r' ? gain : 0} 0 0 ${channel === 'r' ? 0 : gain} ${floor}" result="a${id}"/>` +
+  `<feFlood flood-color="${colour}"/><feComposite in2="a${id}" operator="in" result="${id}"/>`;
+const grain = (width, height, margin, layers) =>
+  [raw(`<rect x="${-margin}" y="${-margin}" width="${width + margin * 2}" height="${height + margin * 2}" filter="url(#g)"/>`, `<filter id="g" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${layers}<feMerge><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge></filter>`)];
+
 export const PICTURES = {
   'standin-shelf': picture(160, 170, shelf),
   'standin-library': picture(170, 170, library),
@@ -93,6 +106,13 @@ export const PICTURES = {
   'standin-tag-wide': tag(346, 58),
   'standin-tag-filter': tag(100, 58),
   'standin-tag-chosen': tag(100, 58, '#2f6f8f'),
+  'standin-tag-scan': tag(374, 104, '#2f6f8f'),
+  'standin-tile': tag(166, 166),
+  // The children's sky, behind the opening screen too: its own copies, as the journeys' pictures are never precached.
+  'standin-sun': REDWOOD.sun,
+  'standin-clouds': BALLOON['clouds-low'],
+  'standin-paper': { width: 64, height: 64, pixels: 2, tile: 'xy', draw: () => grain(64, 64, 64, specks('dark', 4, '.9', '#2a1608', 'a', 0.5, -0.17) + specks('light', 9, '.8', '#fff', 'r', 0.5, -0.17)) },
+  'standin-wood': { width: 240, height: 24, pixels: 2, draw: () => grain(240, 24, 0, specks('dark', 7, '.012 .32', '#3a1c08', 'a', 1.5, -0.62) + specks('light', 3, '.02 .4', '#ffe9c4', 'r', 1.1, -0.5)) },
   'standin-plank': picture(382, 34, rect(8, 6, 366, 14, 3, '#c98a52') + rect(8, 18, 366, 6, 2, '#a5653a')),
   'standin-plank-wide': picture(1000, 34, rect(8, 6, 984, 14, 3, '#c98a52') + rect(8, 18, 984, 6, 2, '#a5653a')),
   'standin-disc': disc(64, 31, 30, 26, CREAM),
