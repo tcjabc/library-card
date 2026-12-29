@@ -43,7 +43,8 @@ function layout(steps: number): Layout {
     height: first + BELOW,
     disc,
     rest: (step) => (step <= 0 ? { x: -93, y: first + 194, side: 1 } : step === steps ? { x: -91, y: last - 25, side: 1 } : { x: disc(step).x, y: disc(step).y - FEET, side: 1 }),
-    start: { x: 7, y: first + 220 },
+    // On the start stone, clear of the Hop! button in the corner.
+    start: { x: -91, y: first + 206 },
     end: { x: TOWER, y: last - 398 },
     under: [
       { pic: 'wall', x: TOWER + 2, y: last - WALL_TOP, h: foot + 20 - last + WALL_TOP, tile: 'y' },

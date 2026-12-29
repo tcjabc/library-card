@@ -28,7 +28,8 @@ function layout(steps: number): Layout {
     height: first + BELOW,
     disc,
     rest: (step) => ({ x: BESIDE, y: step <= 0 ? first + 142 : disc(step).y + FEET, side: 1 }),
-    start: { x: 0, y: first + 158 },
+    // A little left of the chain, clear of the Hop! button above an iPhone's home bar.
+    start: { x: -20, y: first + 158 },
     end: { x: 0, y: last - 330 },
     under: [
       { pic: 'world-glow', x: -20, y: last - TOP + RADIUS - 300 },
